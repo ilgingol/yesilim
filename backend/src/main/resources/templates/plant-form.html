@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Yeşilim - Bitki</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<header>
+    <h1>🌿 Yeşilim</h1>
+</header>
+
+<main>
+    <h2 th:text="${plant.id == null} ? 'Yeni bitki' : 'Bitkiyi düzenle'">Yeni bitki</h2>
+
+    <form id="plant-form" th:action="@{/plants}" th:object="${plant}" method="post">
+        <input type="hidden" th:field="*{id}">
+
+        <label for="name">Bitki adı</label>
+        <input id="name" type="text" th:field="*{name}">
+        <span class="error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+
+        <label for="species">Tür (isteğe bağlı)</label>
+        <input id="species" type="text" th:field="*{species}">
+
+        <label for="wateringIntervalDays">Kaç günde bir sulanır?</label>
+        <input id="wateringIntervalDays" type="number" min="1" max="60" th:field="*{wateringIntervalDays}">
+        <span class="error" th:if="${#fields.hasErrors('wateringIntervalDays')}" th:errors="*{wateringIntervalDays}"></span>
+
+        <label for="lastWatered">Son sulama tarihi</label>
+        <input id="lastWatered" type="date" th:field="*{lastWatered}">
+        <span class="error" th:if="${#fields.hasErrors('lastWatered')}" th:errors="*{lastWatered}"></span>
+
+        <label class="checkbox">
+            <input id="outdoor" type="checkbox" th:field="*{outdoor}">
+            Dış mekânda (yağmurdan etkilenir)
+        </label>
+
+        <div class="form-actions">
+            <button id="save-plant" type="submit" class="button">Kaydet</button>
+            <a th:href="@{/}">Vazgeç</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

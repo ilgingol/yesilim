@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Yeşilim - Bitkilerim</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<header>
+    <h1>🌿 Yeşilim</h1>
+    <p>Hava durumuna göre bitki bakım takvimi</p>
+</header>
+
+<main>
+    <div class="toolbar">
+        <h2>Bitkilerim</h2>
+        <a id="add-plant" class="button" th:href="@{/plants/new}">+ Bitki ekle</a>
+    </div>
+
+    <p id="empty-message" th:if="${#lists.isEmpty(plants)}">Henüz bitki eklemediniz.</p>
+
+    <table id="plant-table" th:unless="${#lists.isEmpty(plants)}">
+        <thead>
+        <tr>
+            <th>Bitki</th>
+            <th>Yer</th>
+            <th>Son sulama</th>
+            <th>Sonraki sulama</th>
+            <th>Not</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="item : ${plants}" class="plant-row">
+            <td>
+                <strong class="plant-name" th:text="${item.plant.name}">Fesleğen</strong>
+                <div class="muted" th:text="${item.plant.species}">Ocimum basilicum</div>
+            </td>
+            <td th:text="${item.plant.outdoor} ? 'Dış mekân' : 'İç mekân'">İç mekân</td>
+            <td th:text="${#temporals.format(item.plant.lastWatered, 'dd.MM.yyyy')}">01.01.2026</td>
+            <td class="next-watering" th:text="${#temporals.format(item.plan.nextWatering, 'dd.MM.yyyy')}">03.01.2026</td>
+            <td class="reason" th:text="${item.plan.reason}">Normal sulama takvimi</td>
+            <td class="actions">
+                <form th:action="@{/plants/{id}/water(id=${item.plant.id})}" method="post">
+                    <button type="submit" class="water-button">💧 Suladım</button>
+                </form>
+                <a th:href="@{/plants/{id}/edit(id=${item.plant.id})}">Düzenle</a>
+                <form th:action="@{/plants/{id}/delete(id=${item.plant.id})}" method="post">
+                    <button type="submit" class="link-button">Sil</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>
