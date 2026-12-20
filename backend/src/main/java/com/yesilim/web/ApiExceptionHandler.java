@@ -9,6 +9,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -60,6 +62,19 @@ public class ApiExceptionHandler {
     public ProblemDetail invalidField(InvalidFieldException e) {
         ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Geçersiz istek", "Bazı alanlar hatalı");
         problem.setProperty("errors", Map.of(e.getField(), e.getMessage()));
+        return problem;
+    }
+
+    /** Sunucunun çok parçalı istek sınırı (application.properties) aşıldığında. */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ProblemDetail uploadTooLarge(MaxUploadSizeExceededException e) {
+        return problem(HttpStatus.PAYLOAD_TOO_LARGE, "Dosya çok büyük", "Fotoğraf en fazla 2 MB olabilir");
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ProblemDetail missingPart(MissingServletRequestPartException e) {
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Geçersiz istek", "Bazı alanlar hatalı");
+        problem.setProperty("errors", Map.of(e.getRequestPartName(), "Dosya seçilmedi"));
         return problem;
     }
 

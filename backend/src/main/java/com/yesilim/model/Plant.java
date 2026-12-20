@@ -1,9 +1,12 @@
 package com.yesilim.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.yesilim.user.AppUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -19,6 +22,7 @@ import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
 import org.springframework.format.annotation.DateTimeFormat;
 
+import java.time.Instant;
 import java.time.LocalDate;
 
 /** Şema: db/migration/V1__bitki_tablosu.sql (sonraki sütunlar V2, V4, V7). */
@@ -68,6 +72,17 @@ public class Plant {
     private Long speciesId;
 
     /** Bitkinin sahibi. Yalnızca sunucu tarafında atanır; API yanıtlarında yer almaz. */
+    /** Sağlık durumu; yalnızca not/sağlık uçlarıyla değişir, bitki formundan gönderilen değer yok sayılır. */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private HealthStatus health = HealthStatus.HEALTHY;
+
+    /** Fotoğrafın son yüklenme zamanı; fotoğraf yoksa boş. Arayüz bunu önbellek sürümü olarak kullanır. */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(name = "photo_updated_at")
+    private Instant photoUpdatedAt;
+
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "owner_id", nullable = false)
@@ -110,6 +125,12 @@ public class Plant {
 
     public Long getSpeciesId() { return speciesId; }
     public void setSpeciesId(Long speciesId) { this.speciesId = speciesId; }
+
+    public HealthStatus getHealth() { return health; }
+    public void setHealth(HealthStatus health) { this.health = health; }
+
+    public Instant getPhotoUpdatedAt() { return photoUpdatedAt; }
+    public void setPhotoUpdatedAt(Instant photoUpdatedAt) { this.photoUpdatedAt = photoUpdatedAt; }
 
     public AppUser getOwner() { return owner; }
     public void setOwner(AppUser owner) { this.owner = owner; }

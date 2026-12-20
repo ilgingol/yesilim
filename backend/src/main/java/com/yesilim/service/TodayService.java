@@ -4,6 +4,7 @@ import com.yesilim.model.CareType;
 import com.yesilim.model.DailyWeather;
 import com.yesilim.model.Location;
 import com.yesilim.model.CurrentWeather;
+import com.yesilim.model.HealthStatus;
 import com.yesilim.model.Plant;
 import com.yesilim.model.Season;
 import com.yesilim.service.PlantService.Overview;
@@ -54,7 +55,12 @@ public class TodayService {
     public record TodaySummary(LocalDate date, Location location, Season season, CurrentWeather current,
                                DailyWeather weather,
                                List<DailyWeather> forecast, List<WeatherAlert> alerts,
-                               List<CareTask> tasks, List<CareTask> upcoming, int plantCount) {
+                               List<CareTask> tasks, List<CareTask> upcoming, List<PlantAttention> needsAttention,
+                               int plantCount) {
+    }
+
+    /** Sağlık durumu "ilgi istiyor" veya "hasta" olarak işaretlenmiş bitki. */
+    public record PlantAttention(Long plantId, String plantName, HealthStatus health) {
     }
 
     @Transactional(readOnly = true)
@@ -86,8 +92,15 @@ public class TodayService {
         List<Plant> plants = overview.plants().stream().map(PlantWithPlan::plant).toList();
         List<WeatherAlert> alerts = alertService.alerts(plants, overview.forecast(), today);
         CurrentWeather current = weatherService.getCurrent(overview.location()).orElse(null);
+        // Önce hasta, sonra ilgi isteyen bitkiler
+        List<PlantAttention> needsAttention = plants.stream()
+                .filter(p -> p.getHealth() != HealthStatus.HEALTHY)
+                .map(p -> new PlantAttention(p.getId(), p.getName(), p.getHealth()))
+                .sorted(Comparator.comparing(PlantAttention::health, Comparator.reverseOrder())
+                        .thenComparing(PlantAttention::plantName))
+                .toList();
         return new TodaySummary(today, overview.location(), overview.season(), current, weather, overview.forecast(), alerts,
-                tasks, upcoming, plants.size());
+                tasks, upcoming, needsAttention, plants.size());
     }
 
     private static void add(CareTask task, LocalDate today, List<CareTask> tasks, List<CareTask> upcoming) {

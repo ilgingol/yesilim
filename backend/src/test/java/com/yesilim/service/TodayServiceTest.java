@@ -4,6 +4,7 @@ import com.yesilim.model.CareType;
 import com.yesilim.model.CurrentWeather;
 import com.yesilim.model.DailyWeather;
 import com.yesilim.model.FertilizingPlan;
+import com.yesilim.model.HealthStatus;
 import com.yesilim.model.Location;
 import com.yesilim.model.Plant;
 import com.yesilim.model.Season;
@@ -152,5 +153,19 @@ class TodayServiceTest {
         when(weatherService.getCurrent(Location.DEFAULT)).thenReturn(Optional.empty());
 
         assertThat(service.summary(OWNER_ID).current()).isNull();
+    }
+
+    @Test
+    void plantsNeedingAttentionAreListedSickFirst() {
+        PlantWithPlan basil = item(1, "Fesleğen", TODAY, 3, TODAY.plusDays(3), null);
+        PlantWithPlan aloe = item(2, "Aloe", TODAY, 10, TODAY.plusDays(10), null);
+        PlantWithPlan cactus = item(3, "Kaktüs", TODAY, 30, TODAY.plusDays(30), null);
+        basil.plant().setHealth(HealthStatus.NEEDS_ATTENTION);
+        cactus.plant().setHealth(HealthStatus.SICK);
+        givenOverview(List.of(), basil, aloe, cactus);
+
+        assertThat(service.summary(OWNER_ID).needsAttention())
+                .extracting(TodayService.PlantAttention::plantName)
+                .containsExactly("Kaktüs", "Fesleğen");
     }
 }
