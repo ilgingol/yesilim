@@ -1,19 +1,24 @@
 package com.yesilim.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
+import jakarta.validation.constraints.Size;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 
+/** Şema: db/migration/V1__bitki_tablosu.sql */
 @Entity
+@Table(name = "plant")
 public class Plant {
 
     @Id
@@ -21,8 +26,12 @@ public class Plant {
     private Long id;
 
     @NotBlank(message = "Bitki adı boş olamaz")
+    @Size(max = 100, message = "Bitki adı en fazla 100 karakter olabilir")
+    @Column(nullable = false, length = 100)
     private String name;
 
+    @Size(max = 150, message = "Tür adı en fazla 150 karakter olabilir")
+    @Column(length = 150)
     private String species;
 
     /** Normal koşullarda kaç günde bir sulanacağı. */
