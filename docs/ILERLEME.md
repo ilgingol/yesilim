@@ -106,6 +106,7 @@ Branch: `feature/weather`
 - Dış servis kullanılamadığında API `503` (RFC 7807) döner.
 - Testler 49'dan 95'e çıktı (55 unit, 40 entegrasyon), hepsi geçiyor.
 - Gerçek PostgreSQL'de V3 ve V4 migration'ları uygulandı; anahtarsız çalıştırmada Open-Meteo'ya geçiş, İstanbul ve Ankara için ayrı tahminler ve şehir değiştirme tarayıcıda doğrulandı.
+- Gerçek OpenWeatherMap anahtarıyla uçtan uca doğrulandı: anahtar yalnızca geliştiricinin terminalinde gizli girişle ortam değişkeni olarak verildi, açılışta sağlayıcı etkin göründü ve Ankara tahmini OpenWeatherMap'ten alındı (log: "Hava tahmini OpenWeatherMap servisinden alındı (Ankara, 5 gün)").
 
 ### Kararlar
 | Karar | Neden |
@@ -124,5 +125,6 @@ Branch: `feature/weather`
 | Dış servis hatası API'de `503` | İstemci, kendi hatası (`4xx`) ile geçici bir dış sorunu ayırt edebilir; iç ayrıntılar yanıtta yer almaz. |
 
 ### Açık konular
-- OpenWeatherMap ile uçtan uca deneme, anahtar yalnızca geliştiricinin terminalinde ortam değişkeni olarak verilerek yapılacak; CI ve canlı ortam için GitHub Secrets Gün 13'te eklenecek.
+- CI ve canlı ortam için OpenWeatherMap anahtarı Gün 13'te GitHub Secrets / Render ortam değişkeni olarak eklenecek.
+- OpenWeatherMap'in ücretsiz tahmini 3 saatlik dilimlerle başladığından, gece geç saatte o günün tahmini bulunmayabilir; takvim bu günü hava durumu olmadan değerlendirir.
 - HTTP seviyesindeki servis testleri Gün 7'de WireMock ile uygulama bağlamında genişletilecek.
