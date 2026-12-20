@@ -21,7 +21,7 @@ Altta çok sayıda hızlı test, yukarı çıktıkça daha az ama daha gerçekç
 | E2E | Tarayıcıdan kullanıcı akışları | Yalnızca dış hava servisi | Selenium | `e2e-tests/` | _Gün 8_ |
 | AI Agent | LLM'in ürettiği senaryolar | – | Ücretsiz LLM API / Ollama | `ai-agent/` | _Gün 10_ |
 
-## Mevcut testler (132)
+## Mevcut testler (143)
 
 Entegrasyon testlerinde şema, üretimle aynı Flyway migration'larıyla oluşturulur (H2, PostgreSQL kipi).
 Entegrasyon testleri gerçek güvenlik yapılandırmasıyla çalışır: kullanıcı API üzerinden kayıt olur,
@@ -34,7 +34,7 @@ test edilir; gerçek ağa çıkılmaz.
 | `WateringSchedulerTest` | Unit | 8 | Normal takvim, gecikme, yağmurda erteleme, art arda yağmur, iç mekân, eşik altı yağış, sıcakta öne çekme, bugünden önceye çekmeme |
 | `FertilizingSchedulerTest` | Unit | 8 | Aralık yoksa plan yok, normal takvim, gecikme, hiç gübrelenmemiş, yağmurda ve sıcakta erteleme, iç mekânın havadan etkilenmemesi, erteleme üst sınırı |
 | `TodayServiceTest` | Unit | 5 | Bugün/yaklaşan ayrımı, gecikenlerin işaretlenip öne alınması, gübrelemenin ayrı iş olması, günün havası, bugünün tahmini yoksa boş hava |
-| `PlantServiceTest` | Unit | 12 | Bakım geçmişine kayıt, aynı gün tekrarın tek kayıt olması, başkasının bitkisinin geçmişi, "Suladım", "Gübreledim", olmayan/başkasının bitkisi, sahip atama, güncelleme, kullanıcının şehrine göre tahmin, varsayılan konum, bitki yoksa hava servisinin çağrılmaması |
+| `PlantServiceTest` | Unit | 13 | Katalogda olmayan türün reddi, bakım geçmişine kayıt, aynı gün tekrarın tek kayıt olması, başkasının bitkisinin geçmişi, "Suladım", "Gübreledim", olmayan/başkasının bitkisi, sahip atama, güncelleme, kullanıcının şehrine göre tahmin, varsayılan konum, bitki yoksa hava servisinin çağrılmaması |
 | `ResilientWeatherServiceTest` | Unit | 8 | Ana servis, yedeğe geçiş, hepsi çökünce boş tahmin, devre dışı sağlayıcı, önbellek süresi, hataların önbelleğe alınmaması, şehir bazlı önbellek, yakın koordinatlar |
 | `OpenWeatherMapProviderTest` | Unit | 6 | 3 saatlik verinin yerel güne göre toplanması (saat dilimi, yağmur + kar), istek parametreleri, geçersiz anahtar (anahtar mesajda görünmez), boş yanıt, anahtarsız devre dışı |
 | `OpenMeteoWeatherProviderTest` | Unit | 2 | Hava API yanıtının okunması, eksik veri |
@@ -45,13 +45,16 @@ test edilir; gerçek ağa çıkılmaz.
 | `PlantApiIT` | Integration | 13 | Bakım geçmişi (günde bir kayıt, sıralama), geçmişin gizliliği ve bitkiyle silinmesi, ekle + listele, hava tahmininin plana etkisi, doğrulama hataları, güncelle + sula + sil, token'sız erişim, kullanıcılar arası izolasyon, gübreleme takvimi ve "Gübreledim", geçersiz gübreleme aralığı, tahminin kullanıcının şehri için istenmesi |
 | `AccountApiIT` | Integration | 8 | Varsayılan şehir, şehir arama, kısa aramanın dış servise gitmemesi, arama servisi kapalıyken 503, konum değiştirme, geçersiz koordinat, tahmin ucu, token zorunluluğu |
 | `AuthApiIT` | Integration | 7 | Kayıt (şifre özeti dönmez), tekrar kayıt (409), geçersiz kayıt (400), giriş + `/me`, hatalı girişte aynı yanıt, değiştirilmiş token, süresi dolmuş token |
+| `CatalogApiIT` | Integration | 4 | 32 türün Türkçe alfabetik sırada listelenmesi ve önbellek başlığı, bitkinin türe bağlanıp bağlantının kaldırılması, olmayan türde alan hatası, token zorunluluğu |
 | `TodayApiIT` | Integration | 5 | Yeni kullanıcı, geciken ve yaklaşan işler, sulayınca işin listeden çıkması, günün havası, token zorunluluğu |
 | `FrontendIT` | Integration | 11 | Arayüz adreslerinin index.html'e yönlendirilmesi (8 adres), güvenlik başlıkları (CSP vb.), API'nin hâlâ token istemesi, olmayan dosyada 404 |
-| `format.test.ts` | Frontend unit | 7 | Göreli tarih ("Yarın", "3 gün önce"), ay/yıl ve yaz saati geçişi, hava eşikleri |
+| `format.test.ts` | Frontend unit | 8 | Tür alt başlığının tekrar etmemesi, Göreli tarih ("Yarın", "3 gün önce"), ay/yıl ve yaz saati geçişi, hava eşikleri |
 | `api.test.ts` | Frontend unit | 7 | Süresi dolmuş/bozuk token, Bearer başlığı, RFC 7807 hatalarının okunması, 401'de oturum kapatma, ağ hatası, URL kodlama |
 | `LoginPage.test.tsx` | Frontend unit | 2 | Başarılı giriş ve yönlendirme, hatalı girişte mesaj |
 | `TodayPage.test.tsx` | Frontend unit | 5 | İşlerin listelenmesi, "Suladım" sonrası yenileme, bitkisiz kullanıcı, tahmin yokken mesaj, hata sonrası tekrar deneme |
-| `PlantFormPage.test.tsx` | Frontend unit | 4 | Formun API isteğine çevrilmesi, gübreleme alanları, sunucu alan hatalarının gösterimi, kaydedip yönlendirme |
+| `PlantDetailPage.test.tsx` | Frontend unit | 2 | Katalog bakım bilgisi ve evcil hayvan uyarısı, katalogsuz bitkide kartın olmaması, geçmiş |
+| `ThemeToggle.test.tsx` | Frontend unit | 1 | Tema değişimi ve tercihin hatırlanması |
+| `PlantFormPage.test.tsx` | Frontend unit | 6 | Katalogdan seçince değerlerin dolması ve türün gönderilmesi, kullanıcının yazdığı adın korunması, formun API isteğine çevrilmesi, gübreleme alanları, sunucu alan hatalarının gösterimi, kaydedip yönlendirme |
 
 Frontend testleri Vitest + Testing Library ile, sahte `fetch` kullanılarak çalışır (`cd frontend && npm test`).
 

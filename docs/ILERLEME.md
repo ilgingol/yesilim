@@ -171,3 +171,28 @@ Branch: `feature/react-ui`
 - Arayüz test kapsamı Gün 6'da JaCoCo ile birlikte raporlanacak (Vitest coverage).
 - Selenium testleri (Gün 8–9) arayüzdeki `data-testid`'leri kullanacak.
 
+## 21 Aralık 2026 – Gün 5b (1/4): Bitki kataloğu ve görsel tasarım
+
+Gün 5 incelemesinde uygulamanın kullanıcı tarafı yetersiz bulundu. Plan önündeki zaman kullanılarak dört ek parça kararlaştırıldı:
+(1) bitki kataloğu + canlı tasarım, (2) hava uyarıları + mevsime göre sulama, (3) notlar, sağlık durumu, fotoğraf,
+(4) takvim + istatistik. Her parça sonunda gözden geçirilir.
+
+### Yapılanlar
+- `V6__bitki_katalogu.sql`: 32 türlük katalog (sulama/gübreleme aralığı, ışık, zorluk, evcil hayvan zehirliliği, iç/dış mekân, ipucu); `GET /api/species`.
+- `V7__bitki_tur_baglantisi.sql`: bitki isteğe bağlı olarak katalogdaki türe bağlanır; olmayan tür alan hatasıyla `400` alır.
+- Formda katalogdan arama ve seçme; seçilen türün önerilen değerleri doldurulur, kullanıcının yazdığı ad korunur.
+- Kategori başına el çizimi SVG illüstrasyonlar ve renkler; bitki kartlarında ışık ve zehirlilik rozetleri; ayrıntı sayfasında "Bakım bilgisi" kartı.
+- Karanlık tema (tercih saklanır), giriş animasyonları.
+- Testler 143'e çıktı (64 backend unit, 48 entegrasyon, 31 arayüz). Gerçek PostgreSQL'de V6–V7 uygulandı; tarayıcıda katalogdan seçme, kartlar ve karanlık tema denendi.
+
+### Kararlar
+| Karar | Neden |
+|---|---|
+| Katalog veritabanında, migration ile yüklenen salt okunur tablo | Tek doğruluk kaynağı; bitkiler yabancı anahtarla bağlanır, veritabanı tutarlılığı korur. Kod değişmeden yeni tür eklenebilir (yeni migration). |
+| Katalog bağlantısı isteğe bağlı; serbest tür adı korunuyor | Katalogda olmayan bitkiler de eklenebilmeli; eski kayıtlar bozulmaz. |
+| Önerilen değerler forma doldurulur ama değiştirilebilir | Katalog bir başlangıç noktasıdır; her evin ışığı ve iklimi farklıdır. |
+| Evcil hayvan zehirliliği ASPCA listesine dayanıyor | Güvenlikle ilgili bir bilgi kaynaksız verilmemeli. |
+| İllüstrasyonlar kodda SVG; fotoğraf/dış görsel yok | Telif sorunu yok, CSP ile uyumlu (`img-src 'self'`), hafif ve temaya göre uyumlu. |
+| Türkçe sıralama Java `Collator` ile | Veritabanının sıralama ayarına bağlı kalmadan "Ç, Ş, Ü" doğru yerde olur (testle doğrulandı). |
+| Karanlık tema CSS değişkenleriyle; marka renkleri sabit | Bileşen stilleri tek bir yerden iki temaya uyar; yeşil zemin + beyaz yazı her iki temada okunur. |
+

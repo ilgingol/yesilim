@@ -27,6 +27,7 @@ Spring Security ─┬─ /api/**   : JWT (Bearer) doğrulaması, durumsuz
 |---|---|---|
 | Güvenlik | Kimlik doğrulama, token üretimi, giriş yapan kullanıcının belirlenmesi | `com.yesilim.security` |
 | Kullanıcı | Kayıt, şifre özeti, kullanıcı sorguları | `com.yesilim.user` |
+| Katalog | Bitki türleri ve önerilen bakım profilleri | `com.yesilim.catalog` |
 | Arayüz | Sayfalar, oturum, API istemcisi; derlenip jar'a gömülür | `frontend/src` |
 | Web | HTTP isteklerini karşılar, doğrulama hatalarını döner | `com.yesilim.web` |
 | Servis | İş akışı: bitkileri getir, hava tahminini al, takvimi hesapla | `com.yesilim.service` |
@@ -46,6 +47,8 @@ Hibernate şemayı değiştirmez, yalnızca entity'lerle uyumunu doğrular (`ddl
 | V3 | `V3__kullanici_konumu.sql` | Kullanıcının şehri ve koordinatları (varsayılan İstanbul); koordinat aralığı kısıtları |
 | V4 | `V4__gubreleme_takvimi.sql` | İsteğe bağlı gübreleme aralığı (7–180 gün) ve son gübreleme tarihi |
 | V5 | `V5__bakim_gecmisi.sql` | `care_event` tablosu: sulama/gübreleme geçmişi; bitkiyle birlikte silinir, aynı gün aynı işlem bir kez kaydedilir |
+| V6 | `V6__bitki_katalogu.sql` | `plant_species`: 32 türün bakım profili (sulama/gübreleme aralığı, ışık, zorluk, evcil hayvan zehirliliği, ipucu); salt okunur referans verisi |
+| V7 | `V7__bitki_tur_baglantisi.sql` | `plant.species_id`: bitkinin katalogdaki türü (isteğe bağlı) |
 
 Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 
@@ -110,6 +113,7 @@ Hatalar RFC 7807 (`application/problem+json`) biçiminde döner.
 | POST | `/api/plants/{id}/water` | Son sulamayı bugüne çek |
 | POST | `/api/plants/{id}/fertilize` | Son gübrelemeyi bugüne çek |
 | GET | `/api/plants/{id}/history` | Bakım geçmişi (en yeni önce, en fazla 50 kayıt) |
+| GET | `/api/species` | Bitki kataloğu, Türkçe alfabetik sırada (tarayıcıda 1 saat önbelleğe alınabilir) |
 | GET | `/api/today` | "Bugün" paneli: bugünkü işler (gecikenler önce), 3 gün içinde yaklaşanlar, günün havası |
 | GET | `/api/cities?query=Ankara` | Şehir ara (en az 2 harf; servis kapalıysa `503`) |
 | PUT | `/api/me/location` | Hava durumu şehrini değiştir |
@@ -118,7 +122,8 @@ Hatalar RFC 7807 (`application/problem+json`) biçiminde döner.
 
 ## Arayüz
 
-React 19 + TypeScript (Vite). Sayfalar: Bugün, Bitkilerim, bitki ayrıntısı (bakım geçmişi), bitki formu, Ayarlar,
+React 19 + TypeScript (Vite). Her kategori için el çizimi SVG bitki illüstrasyonu (dış görsel yok), açık/karanlık tema
+(seçim tarayıcıda saklanır, yoksa işletim sisteminin tercihi), sade giriş animasyonları (`prefers-reduced-motion`'a uyar). Sayfalar: Bugün, Bitkilerim, bitki ayrıntısı (bakım geçmişi), bitki formu, Ayarlar,
 giriş/kayıt. Mobilde alt menüye geçen duyarlı tasarım. Önemli öğelerde `data-testid` bulunur (Selenium için).
 
 | Ortam | Nasıl çalışır |
