@@ -86,6 +86,42 @@ export const seasonInfo: Record<Season, { label: string; note: string }> = {
   AUTUMN: { label: 'Sonbahar', note: 'Normal sulama aralıkları' },
 };
 
+const monthTitleFormat = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric' });
+
+/** "2026-12" → "Aralık 2026". */
+export function monthTitle(month: string): string {
+  const [year, m] = month.split('-').map(Number);
+  return monthTitleFormat.format(new Date(year, m - 1, 1));
+}
+
+/** Ayı `delta` ay kaydırır: shiftMonth("2026-12", 1) → "2027-01". */
+export function shiftMonth(month: string, delta: number): string {
+  const [year, m] = month.split('-').map(Number);
+  const date = new Date(year, m - 1 + delta, 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** İki ay arasındaki fark (b − a). */
+export function monthsBetween(a: string, b: string): number {
+  const [ya, ma] = a.split('-').map(Number);
+  const [yb, mb] = b.split('-').map(Number);
+  return (yb - ya) * 12 + (mb - ma);
+}
+
+/**
+ * Pazartesiden başlayan takvim ızgarası: ayın günleri ISO tarih olarak, ilk haftanın boş günleri `null`.
+ * Son hafta da 7 güne tamamlanır.
+ */
+export function monthGrid(month: string): (string | null)[] {
+  const [year, m] = month.split('-').map(Number);
+  const leading = (new Date(year, m - 1, 1).getDay() + 6) % 7;
+  const days = new Date(year, m, 0).getDate();
+  const cells: (string | null)[] = Array(leading).fill(null);
+  for (let d = 1; d <= days; d++) cells.push(`${month}-${String(d).padStart(2, '0')}`);
+  while (cells.length % 7 !== 0) cells.push(null);
+  return cells;
+}
+
 export function todayIso(): string {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');

@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Link } from 'react-router-dom';
-import { House, LogOut, MapPin, Settings, Sprout } from 'lucide-react';
+import { BarChart3, CalendarDays, House, LogOut, MapPin, Settings, Sprout } from 'lucide-react';
 import { useAuth } from '../auth';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
@@ -7,6 +7,8 @@ import { ThemeToggle } from './ThemeToggle';
 const navItems = [
   { to: '/', label: 'Bugün', icon: House, end: true },
   { to: '/bitkiler', label: 'Bitkilerim', icon: Sprout, end: false },
+  { to: '/takvim', label: 'Takvim', icon: CalendarDays, end: false },
+  { to: '/istatistik', label: 'İstatistik', icon: BarChart3, end: false },
   { to: '/ayarlar', label: 'Ayarlar', icon: Settings, end: false },
 ];
 

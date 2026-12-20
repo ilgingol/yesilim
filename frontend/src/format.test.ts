@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysFrom, relativeDay, speciesSubtitle, weatherKind } from './format';
+import { daysFrom, monthGrid, monthTitle, monthsBetween, relativeDay, shiftMonth, speciesSubtitle, weatherKind } from './format';
 
 describe('relativeDay', () => {
   it.each([
@@ -36,5 +36,22 @@ describe('speciesSubtitle', () => {
     expect(speciesSubtitle('Mutfaktaki', 'Fesleğen', 'Ocimum basilicum')).toBe('Fesleğen');
     expect(speciesSubtitle('fesleğen ', 'Fesleğen', 'Ocimum basilicum')).toBe('Ocimum basilicum');
     expect(speciesSubtitle('Kaktüsüm', undefined, null)).toBeNull();
+  });
+});
+
+describe('takvim yardımcıları', () => {
+  it('ayları yıl sınırında da doğru kaydırır ve farkını hesaplar', () => {
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01');
+    expect(shiftMonth('2026-01', -1)).toBe('2025-12');
+    expect(monthsBetween('2026-12', '2027-12')).toBe(12);
+    expect(monthTitle('2027-01')).toBe('Ocak 2027');
+  });
+
+  it('ızgara pazartesiden başlar ve tam haftalara tamamlanır', () => {
+    const grid = monthGrid('2026-02'); // 1 Şubat 2026 pazar, 28 gün
+    expect(grid.slice(0, 7)).toEqual([null, null, null, null, null, null, '2026-02-01']);
+    expect(grid).toHaveLength(35);
+    expect(grid.filter(Boolean)).toHaveLength(28);
+    expect(grid.at(-1)).toBeNull();
   });
 });

@@ -10,6 +10,8 @@ import { PlantsPage } from './pages/PlantsPage';
 import { PlantDetailPage } from './pages/PlantDetailPage';
 import { PlantFormPage } from './pages/PlantFormPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { CalendarPage } from './pages/CalendarPage';
+import { StatisticsPage } from './pages/StatisticsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 /** Giriş yapılmamışsa giriş sayfasına yönlendirir; girişten sonra kullanıcı istediği sayfaya döner. */
@@ -40,6 +42,8 @@ export function App() {
         <Route path="bitkiler/yeni" element={<PlantFormPage />} />
         <Route path="bitkiler/:id" element={<PlantDetailPage />} />
         <Route path="bitkiler/:id/duzenle" element={<PlantFormPage />} />
+        <Route path="takvim" element={<CalendarPage />} />
+        <Route path="istatistik" element={<StatisticsPage />} />
         <Route path="ayarlar" element={<SettingsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

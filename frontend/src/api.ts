@@ -1,7 +1,4 @@
-import type {
-  CareEvent, City, HealthStatus, Location, Species, Plant, PlantInput, PlantNote, PlantWithPlan, Problem, TodaySummary,
-  TokenResponse, User,
-} from './types';
+import type { CalendarMonth, CareEvent, City, HealthStatus, Location, Plant, PlantInput, PlantNote, PlantWithPlan, Problem, Species, Statistics, TodaySummary, TokenResponse, User } from './types';
 
 const TOKEN_KEY = 'yesilim.token';
 
@@ -144,6 +141,9 @@ export const api = {
     speciesCache = null;
     throw e;
   })),
+
+  calendar: (month?: string) => request<CalendarMonth>('GET', month ? `/api/calendar?month=${month}` : '/api/calendar'),
+  statistics: (days: number) => request<Statistics>('GET', `/api/stats?days=${days}`),
 
   searchCities: (query: string) => request<City[]>('GET', `/api/cities?query=${encodeURIComponent(query)}`),
   changeLocation: (location: Location) => request<User>('PUT', '/api/me/location', location),

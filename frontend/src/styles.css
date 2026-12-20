@@ -42,6 +42,8 @@
   --tint-tree: #e9f0dd;
   --tint-default: #edf4ec;
 
+  --series-water: #2f74c0;
+  --series-fertilize: #b7791f;
   --radius: 14px;
   --radius-small: 9px;
   --shadow: 0 1px 2px rgba(22, 61, 34, 0.06), 0 4px 16px rgba(22, 61, 34, 0.06);
@@ -51,6 +53,8 @@
 
 /* Karanlık tema: aynı değişken adları, koyu değerler. Bileşen stilleri değişmez. */
 :root[data-theme='dark'] {
+  --series-water: #4f95dc;
+  --series-fertilize: #c98d2e;
   color-scheme: dark;
   --green-900: #cfe9cf;
   --green-700: #7cc483;
@@ -784,6 +788,130 @@ p { margin: 0; }
 .plant-grid > li:nth-child(3) { animation-delay: 0.1s; }
 .plant-grid > li:nth-child(n + 4) { animation-delay: 0.15s; }
 
+/* ---------- Takvim ---------- */
+
+.calendar-toolbar { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+.calendar-title { font-size: 1.15rem; min-width: 9.5rem; text-align: center; }
+.calendar-toolbar .button-small { margin-left: auto; }
+.icon-button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.calendar-legend { list-style: none; margin: 0 0 0.9rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.82rem; color: var(--text-muted); }
+.calendar-legend li { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+.calendar-grid { display: flex; flex-direction: column; gap: 4px; }
+.calendar-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.calendar-weekday { text-align: center; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); padding-bottom: 0.2rem; }
+
+.calendar-day {
+  display: flex; flex-direction: column; align-items: stretch; gap: 0.25rem;
+  min-height: 72px; padding: 0.35rem; border: 1px solid var(--border); border-radius: var(--radius-small);
+  background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.calendar-day:hover { border-color: var(--green-600); }
+.calendar-day:focus-visible { outline: 3px solid rgba(59, 129, 72, 0.35); outline-offset: 1px; }
+.calendar-empty { border: 0; background: transparent; cursor: default; }
+.calendar-day.is-past .calendar-date { color: var(--text-muted); }
+.calendar-day.is-today .calendar-date { background: var(--brand); color: #fff; }
+:root[data-theme='dark'] .calendar-day.is-today .calendar-date { color: var(--background); }
+.calendar-day.is-selected { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand) inset; }
+.calendar-date { align-self: flex-start; min-width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+.calendar-marks { display: flex; flex-wrap: wrap; gap: 3px; }
+
+.cal-chip {
+  display: inline-flex; align-items: center; gap: 1px; height: 18px; min-width: 18px; padding: 0 4px;
+  border-radius: 999px; font-size: 0.7rem; font-weight: 700; line-height: 1; justify-content: center; border: 1.5px solid transparent;
+}
+.cal-chip-large { width: 34px; height: 34px; flex-shrink: 0; }
+.cal-water { --chip: var(--series-water); }
+.cal-fertilize { --chip: var(--series-fertilize); }
+.cal-neutral { --chip: var(--text-muted); }
+/* Yapıldı: dolu; planlı: çerçeveli; gecikti: kırmızı çerçeve. Renk tek başına anlam taşımaz (ayrıntıda yazıyla). */
+.cal-done { background: var(--chip); color: var(--surface); }
+.cal-planned { background: var(--surface); border-color: var(--chip); color: var(--chip); border-style: dashed; }
+.cal-overdue { background: var(--red-50); border-color: var(--red-600); color: var(--red-600); }
+
+.day-entry { display: flex; align-items: center; gap: 0.75rem; }
+.day-entry-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.status-pill { font-size: 0.78rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 999px; }
+.status-done { background: var(--green-100); color: var(--green-700); }
+.status-planned { background: var(--blue-50); color: var(--blue-600); }
+.status-overdue { background: var(--red-50); color: var(--red-600); }
+
+/* ---------- İstatistik ---------- */
+
+.stats-warning { display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1rem; border-radius: var(--radius-small); background: var(--amber-50); color: var(--amber-600); font-weight: 600; margin: 0; }
+
+.stat-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.75rem; }
+.stat-tile { display: flex; flex-direction: column; gap: 0.2rem; padding: 1rem 1.1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.stat-label { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-muted); font-size: 0.88rem; font-weight: 600; }
+.stat-value { font-size: 2rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.stat-hint { font-size: 0.78rem; color: var(--text-muted); }
+
+.chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.chart-head .card-title { margin-bottom: 0.4rem; }
+.chart-legend { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; gap: 1rem; font-size: 0.85rem; color: var(--text-muted); }
+.chart-legend li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.legend-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.series-water { background: var(--series-water); }
+.series-fertilize { background: var(--series-fertilize); }
+
+.bar-chart { position: relative; height: 220px; margin-left: 1.6rem; padding-bottom: 1.6rem; }
+.bar-grid { position: absolute; inset: 0 0 1.6rem 0; pointer-events: none; }
+.bar-grid span { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); }
+.bar-grid em { position: absolute; left: -1.6rem; top: -0.55rem; width: 1.3rem; text-align: right; font-style: normal; font-size: 0.72rem; color: var(--text-muted); }
+.bars { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; }
+.bar-column { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 1.6rem; outline: none; border-radius: 6px; }
+.bar-column.is-active { background: var(--green-50); }
+.bar-column:focus-visible { box-shadow: 0 0 0 2px var(--green-600) inset; }
+.bar-stack { display: flex; flex-direction: column; gap: 2px; width: min(60%, 28px); }
+.bar-segment { min-height: 3px; }
+.bar-stack .bar-segment:first-child { border-radius: 4px 4px 0 0; }
+.bar-label { position: absolute; bottom: 0.1rem; font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; }
+.chart-tooltip {
+  position: absolute; bottom: calc(100% - 1rem); left: 50%; transform: translateX(-50%); z-index: 2;
+  display: flex; flex-direction: column; gap: 0.15rem; padding: 0.5rem 0.7rem; min-width: 9.5rem;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-small);
+  box-shadow: var(--shadow); font-size: 0.8rem; white-space: nowrap; pointer-events: none;
+}
+.chart-tooltip span { display: flex; align-items: center; gap: 0.35rem; }
+.chart-tooltip b { margin-left: auto; padding-left: 0.6rem; font-variant-numeric: tabular-nums; }
+.bars li:first-child .chart-tooltip, .bars li:nth-child(2) .chart-tooltip { left: 0; transform: none; }
+.bars li:nth-last-child(-n+2) .chart-tooltip { left: auto; right: 0; transform: none; }
+.chart-empty { position: absolute; inset: 0 0 1.6rem; display: grid; place-items: center; margin: 0; }
+
+.stats-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
+.health-bar { display: flex; gap: 2px; height: 10px; margin-bottom: 0.9rem; }
+.health-bar span { border-radius: 4px; }
+.health-bar .health-healthy, .health-dot.health-healthy { background: var(--green-600); }
+.health-bar .health-attention, .health-dot.health-attention { background: var(--amber-600); }
+.health-bar .health-sick, .health-dot.health-sick { background: var(--red-600); }
+.health-counts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; }
+.health-counts li { display: flex; align-items: center; gap: 0.5rem; }
+.health-counts b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.health-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+.table-scroll { overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.data-table th, .data-table td { padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--border); text-align: left; }
+.data-table thead th { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+.data-table tbody th { font-weight: 600; }
+.data-table tbody th .health-badge { margin-left: 0.4rem; }
+.data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.data-table tbody tr:last-child > * { border-bottom: 0; }
+.meter-cell { display: inline-flex; align-items: center; gap: 0.5rem; font-variant-numeric: tabular-nums; }
+.meter { width: 64px; height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.meter span { display: block; height: 100%; background: var(--green-600); border-radius: 999px; }
+
+@media (max-width: 760px) {
+  .calendar-day { min-height: 54px; padding: 0.2rem; }
+  .calendar-date { min-width: 1.4rem; height: 1.4rem; font-size: 0.78rem; }
+  .cal-chip { height: 16px; min-width: 16px; padding: 0 3px; font-size: 0.65rem; }
+  .cal-chip.cal-chip-large { width: 34px; height: 34px; }
+  .stats-grid { grid-template-columns: 1fr; }
+  .stat-value { font-size: 1.6rem; }
+  .stat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
@@ -808,7 +936,7 @@ p { margin: 0; }
     border-top: 1px solid var(--border);
   }
 
-  .nav-link { flex-direction: column; gap: 0.1rem; font-size: 0.75rem; padding: 0.35rem 0.9rem; border-radius: 12px; }
+  .nav-link { flex-direction: column; gap: 0.1rem; font-size: 0.72rem; padding: 0.35rem 0.55rem; border-radius: 12px; }
   .today-grid, .detail-grid { grid-template-columns: 1fr; }
   .hero { padding: 1.35rem; }
   .hero h1 { font-size: 1.6rem; }

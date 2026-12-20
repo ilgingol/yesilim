@@ -139,6 +139,54 @@ export interface TodaySummary {
   plantCount: number;
 }
 
+export type CalendarStatus = 'DONE' | 'PLANNED' | 'OVERDUE';
+
+export interface CalendarEntry {
+  date: string;
+  plantId: number;
+  plantName: string;
+  type: CareType;
+  status: CalendarStatus;
+}
+
+/** Bir ayın takvimi; `month` "2026-12" biçiminde. */
+export interface CalendarMonth {
+  month: string;
+  today: string;
+  entries: CalendarEntry[];
+}
+
+export interface WeeklyActivity {
+  weekStart: string;
+  watered: number;
+  fertilized: number;
+}
+
+export interface PlantStats {
+  plantId: number;
+  plantName: string;
+  watered: number;
+  fertilized: number;
+  onTimePercent: number | null;
+  health: HealthStatus;
+}
+
+export interface Statistics {
+  periodDays: number;
+  from: string;
+  to: string;
+  plantCount: number;
+  wateredCount: number;
+  fertilizedCount: number;
+  noteCount: number;
+  /** Değerlendirilecek sulama yoksa boş. */
+  onTimePercent: number | null;
+  overdueNow: number;
+  health: Record<HealthStatus, number>;
+  weekly: WeeklyActivity[];
+  plants: PlantStats[];
+}
+
 export interface CareEvent {
   id: number;
   type: CareType;
