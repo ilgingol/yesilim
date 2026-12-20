@@ -16,7 +16,7 @@ herhangi bir aşama başarısız olursa sonrakiler çalışmaz, deploy yapılmaz
 ## Teknoloji
 
 Java 21 · Spring Boot 3.5 · Maven · PostgreSQL 17 · Flyway · Docker Compose · JUnit 5 · Mockito ·
-AssertJ · Spring Security (JWT) · GitHub Actions · OpenWeatherMap (ana) + Open-Meteo (yedek) hava API'leri. Planlanan: React, Testcontainers, WireMock, Selenium, JaCoCo, Checkstyle, Render.
+AssertJ · Spring Security (JWT) · GitHub Actions · OpenWeatherMap (ana) + Open-Meteo (yedek) hava API'leri · React 19 + TypeScript (Vite) · Vitest. Planlanan: Testcontainers, WireMock, Selenium, JaCoCo, Checkstyle, Render.
 
 ## Komutlar
 
@@ -27,6 +27,9 @@ AssertJ · Spring Security (JWT) · GitHub Actions · OpenWeatherMap (ana) + Ope
 | Unit testler | `mvn test` |
 | Entegrasyon testleri | `mvn verify -DskipUnitTests=true` |
 | Hepsi | `mvn verify` |
+| Arayüzü jar'a gömerek paketle (backend/) | `mvn package -Pfrontend` |
+| Arayüz geliştirme (frontend/) | `npm run dev` (port 5173, `/api` → 8080) |
+| Arayüz testleri (frontend/) | `npm test` |
 
 ## Kurallar
 

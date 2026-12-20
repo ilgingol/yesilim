@@ -16,11 +16,12 @@ Altta çok sayıda hızlı test, yukarı çıktıkça daha az ama daha gerçekç
 | Seviye | Ne test edilir | Sahte (mock) olan | Araç | Dosya adı | Komut |
 |---|---|---|---|---|---|
 | Unit | Tek bir sınıf | Tüm bağımlılıklar | JUnit 5, Mockito, AssertJ | `*Test.java` | `mvn test` |
+| Unit (arayüz) | Tek bir bileşen veya modül | API (`fetch`) | Vitest, Testing Library | `*.test.ts(x)` | `npm test` |
 | Integration | Controller → Service → Repository → DB zinciri | Yalnızca dış hava servisi | Spring Boot Test, MockMvc, H2 (→ Testcontainers) | `*IT.java` | `mvn verify -DskipUnitTests=true` |
 | E2E | Tarayıcıdan kullanıcı akışları | Yalnızca dış hava servisi | Selenium | `e2e-tests/` | _Gün 8_ |
 | AI Agent | LLM'in ürettiği senaryolar | – | Ücretsiz LLM API / Ollama | `ai-agent/` | _Gün 10_ |
 
-## Mevcut testler (95)
+## Mevcut testler (132)
 
 Entegrasyon testlerinde şema, üretimle aynı Flyway migration'larıyla oluşturulur (H2, PostgreSQL kipi).
 Entegrasyon testleri gerçek güvenlik yapılandırmasıyla çalışır: kullanıcı API üzerinden kayıt olur,
@@ -32,7 +33,8 @@ test edilir; gerçek ağa çıkılmaz.
 |---|---|---|---|
 | `WateringSchedulerTest` | Unit | 8 | Normal takvim, gecikme, yağmurda erteleme, art arda yağmur, iç mekân, eşik altı yağış, sıcakta öne çekme, bugünden önceye çekmeme |
 | `FertilizingSchedulerTest` | Unit | 8 | Aralık yoksa plan yok, normal takvim, gecikme, hiç gübrelenmemiş, yağmurda ve sıcakta erteleme, iç mekânın havadan etkilenmemesi, erteleme üst sınırı |
-| `PlantServiceTest` | Unit | 9 | "Suladım", "Gübreledim", olmayan/başkasının bitkisi, sahip atama, güncelleme, kullanıcının şehrine göre tahmin, varsayılan konum, bitki yoksa hava servisinin çağrılmaması |
+| `TodayServiceTest` | Unit | 5 | Bugün/yaklaşan ayrımı, gecikenlerin işaretlenip öne alınması, gübrelemenin ayrı iş olması, günün havası, bugünün tahmini yoksa boş hava |
+| `PlantServiceTest` | Unit | 12 | Bakım geçmişine kayıt, aynı gün tekrarın tek kayıt olması, başkasının bitkisinin geçmişi, "Suladım", "Gübreledim", olmayan/başkasının bitkisi, sahip atama, güncelleme, kullanıcının şehrine göre tahmin, varsayılan konum, bitki yoksa hava servisinin çağrılmaması |
 | `ResilientWeatherServiceTest` | Unit | 8 | Ana servis, yedeğe geçiş, hepsi çökünce boş tahmin, devre dışı sağlayıcı, önbellek süresi, hataların önbelleğe alınmaması, şehir bazlı önbellek, yakın koordinatlar |
 | `OpenWeatherMapProviderTest` | Unit | 6 | 3 saatlik verinin yerel güne göre toplanması (saat dilimi, yağmur + kar), istek parametreleri, geçersiz anahtar (anahtar mesajda görünmez), boş yanıt, anahtarsız devre dışı |
 | `OpenMeteoWeatherProviderTest` | Unit | 2 | Hava API yanıtının okunması, eksik veri |
@@ -40,11 +42,18 @@ test edilir; gerçek ağa çıkılmaz.
 | `UserServiceTest` | Unit | 4 | E-posta normalizasyonu ve BCrypt özeti, varsayılan konum, aynı e-postayla kayıt, Türkçe yerel ayardan bağımsızlık, konum değiştirme |
 | `AuthServiceTest` | Unit | 3 | Doğru bilgiyle token, yanlış şifre, kayıtsız e-postada aynı hata |
 | `TokenServiceTest` | Unit | 4 | Token içeriği ve süresi, başka anahtarla imzalı token reddi, kısa anahtar reddi, anahtar yoksa rastgele anahtar |
-| `PlantApiIT` | Integration | 11 | Ekle + listele, hava tahmininin plana etkisi, doğrulama hataları, güncelle + sula + sil, token'sız erişim, kullanıcılar arası izolasyon, gübreleme takvimi ve "Gübreledim", geçersiz gübreleme aralığı, tahminin kullanıcının şehri için istenmesi |
+| `PlantApiIT` | Integration | 13 | Bakım geçmişi (günde bir kayıt, sıralama), geçmişin gizliliği ve bitkiyle silinmesi, ekle + listele, hava tahmininin plana etkisi, doğrulama hataları, güncelle + sula + sil, token'sız erişim, kullanıcılar arası izolasyon, gübreleme takvimi ve "Gübreledim", geçersiz gübreleme aralığı, tahminin kullanıcının şehri için istenmesi |
 | `AccountApiIT` | Integration | 8 | Varsayılan şehir, şehir arama, kısa aramanın dış servise gitmemesi, arama servisi kapalıyken 503, konum değiştirme, geçersiz koordinat, tahmin ucu, token zorunluluğu |
 | `AuthApiIT` | Integration | 7 | Kayıt (şifre özeti dönmez), tekrar kayıt (409), geçersiz kayıt (400), giriş + `/me`, hatalı girişte aynı yanıt, değiştirilmiş token, süresi dolmuş token |
-| `WebSecurityIT` | Integration | 8 | Girişsiz yönlendirme, açık sayfalar, formla kayıt + giriş, tekrar kayıt hatası, yanlış şifre, CSRF'siz form reddi, web'de eklenen bitkinin izolasyonu, çıkış |
-| `WebPagesIT` | Integration | 6 | Hava şeridi ve şehir, tahmin yokken bilgi mesajı, "Gübreledim" butonu, şehir arayıp seçme, arama hatası mesajı, geçersiz konumun kaydedilmemesi |
+| `TodayApiIT` | Integration | 5 | Yeni kullanıcı, geciken ve yaklaşan işler, sulayınca işin listeden çıkması, günün havası, token zorunluluğu |
+| `FrontendIT` | Integration | 11 | Arayüz adreslerinin index.html'e yönlendirilmesi (8 adres), güvenlik başlıkları (CSP vb.), API'nin hâlâ token istemesi, olmayan dosyada 404 |
+| `format.test.ts` | Frontend unit | 7 | Göreli tarih ("Yarın", "3 gün önce"), ay/yıl ve yaz saati geçişi, hava eşikleri |
+| `api.test.ts` | Frontend unit | 7 | Süresi dolmuş/bozuk token, Bearer başlığı, RFC 7807 hatalarının okunması, 401'de oturum kapatma, ağ hatası, URL kodlama |
+| `LoginPage.test.tsx` | Frontend unit | 2 | Başarılı giriş ve yönlendirme, hatalı girişte mesaj |
+| `TodayPage.test.tsx` | Frontend unit | 5 | İşlerin listelenmesi, "Suladım" sonrası yenileme, bitkisiz kullanıcı, tahmin yokken mesaj, hata sonrası tekrar deneme |
+| `PlantFormPage.test.tsx` | Frontend unit | 4 | Formun API isteğine çevrilmesi, gübreleme alanları, sunucu alan hatalarının gösterimi, kaydedip yönlendirme |
+
+Frontend testleri Vitest + Testing Library ile, sahte `fetch` kullanılarak çalışır (`cd frontend && npm test`).
 
 ## İlkeler
 

@@ -8,7 +8,7 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 | Duyurudaki madde | Projede karşılığı | Durum |
 |---|---|---|
 | Java | Java 21, Spring Boot 3.5 (`backend/`, `e2e-tests/`, `ai-agent/`) | ✅ |
-| Web uygulaması | Spring Boot REST API + React arayüzü, Render'da canlı | 🔄 API hazır · React Gün 5 · canlı Gün 13 |
+| Web uygulaması | Spring Boot REST API + React arayüzü, Render'da canlı | 🔄 API ve React arayüzü hazır · canlı Gün 13 |
 | JUnit | JUnit 5 + Mockito + AssertJ | ✅ |
 | Selenium | `e2e-tests/` – Selenium WebDriver, Page Object deseni | ⏳ Gün 8–9 |
 | CI/CD platformu ve otomasyon aracı | GitHub Actions (`.github/workflows/ci.yml`), Maven, Docker | 🔄 Unit + Integration çalışıyor |
@@ -77,7 +77,7 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 
 | Madde | Karşılığı | Durum |
 |---|---|---|
-| Otomatik build | Maven ile jar, React derlemesi jar'a gömülü | ⏳ Gün 13 |
+| Otomatik build | Maven ile jar, React derlemesi jar'a gömülü | 🔄 `mvn package -Pfrontend` hazır · Docker Gün 13 |
 | Paketleme ve dağıtım | Dockerfile → Docker imajı | ⏳ Gün 13 |
 | Test/canlı ortama deploy | Render'a otomatik deploy (yalnızca tüm aşamalar yeşilse, yalnızca `main`'de) | ⏳ Gün 13 |
 | Deploy'un başarılı olduğunun doğrulanması | Deploy sonrası sağlık kontrolü: `/actuator/health` ve ana sayfa yanıt veriyor mu | ⏳ Gün 13 |
