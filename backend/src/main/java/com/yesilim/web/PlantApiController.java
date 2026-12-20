@@ -1,5 +1,7 @@
 package com.yesilim.web;
 
+import com.yesilim.model.CareEvent;
+import com.yesilim.model.CareType;
 import com.yesilim.model.Plant;
 import com.yesilim.security.CurrentUser;
 import com.yesilim.service.PlantService;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /** Bitki API'si. Tüm uçlar JWT ile kimlik doğrulaması gerektirir ve yalnızca kullanıcının kendi bitkileriyle çalışır. */
@@ -44,6 +47,18 @@ public class PlantApiController {
     @ResponseStatus(HttpStatus.CREATED)
     public Plant create(Authentication auth, @Valid @RequestBody Plant plant) {
         return service.create(CurrentUser.id(auth), plant);
+    }
+
+    /** Bakım geçmişindeki tek kayıt. */
+    public record CareEventResponse(Long id, CareType type, LocalDate date) {
+        static CareEventResponse of(CareEvent event) {
+            return new CareEventResponse(event.getId(), event.getType(), event.getOccurredOn());
+        }
+    }
+
+    @GetMapping("/{id}/history")
+    public List<CareEventResponse> history(Authentication auth, @PathVariable Long id) {
+        return service.history(CurrentUser.id(auth), id).stream().map(CareEventResponse::of).toList();
     }
 
     @PutMapping("/{id}")

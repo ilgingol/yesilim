@@ -1,8 +1,11 @@
 package com.yesilim.service;
 
+import com.yesilim.model.CareEvent;
+import com.yesilim.model.CareType;
 import com.yesilim.model.DailyWeather;
 import com.yesilim.model.Location;
 import com.yesilim.model.Plant;
+import com.yesilim.repository.CareEventRepository;
 import com.yesilim.repository.PlantRepository;
 import com.yesilim.user.AppUser;
 import com.yesilim.user.UserRepository;
@@ -10,6 +13,7 @@ import com.yesilim.weather.WeatherService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -39,6 +43,8 @@ class PlantServiceTest {
     @Mock
     private PlantRepository repository;
     @Mock
+    private CareEventRepository careEventRepository;
+    @Mock
     private UserRepository userRepository;
     @Mock
     private WeatherService weatherService;
@@ -48,7 +54,7 @@ class PlantServiceTest {
     @BeforeEach
     void setUp() {
         Clock fixed = Clock.fixed(TODAY.atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
-        service = new PlantService(repository, userRepository, weatherService, new WateringScheduler(),
+        service = new PlantService(repository, careEventRepository, userRepository, weatherService, new WateringScheduler(),
                 new FertilizingScheduler(), fixed);
     }
 
@@ -60,6 +66,40 @@ class PlantServiceTest {
         Plant result = service.markWatered(OWNER_ID, 1L);
 
         assertThat(result.getLastWatered()).isEqualTo(TODAY);
+    }
+
+    @Test
+    void markWateredRecordsCareEvent() {
+        Plant plant = new Plant("Fesleğen", null, 2, false, TODAY.minusDays(4));
+        when(repository.findByIdAndOwnerId(1L, OWNER_ID)).thenReturn(Optional.of(plant));
+
+        service.markWatered(OWNER_ID, 1L);
+
+        ArgumentCaptor<CareEvent> saved = ArgumentCaptor.forClass(CareEvent.class);
+        verify(careEventRepository).save(saved.capture());
+        assertThat(saved.getValue().getType()).isEqualTo(CareType.WATERED);
+        assertThat(saved.getValue().getOccurredOn()).isEqualTo(TODAY);
+        assertThat(saved.getValue().getPlant()).isSameAs(plant);
+    }
+
+    @Test
+    void repeatedCareOnSameDayIsRecordedOnce() {
+        Plant plant = new Plant("Fesleğen", null, 2, false, TODAY.minusDays(4));
+        when(repository.findByIdAndOwnerId(1L, OWNER_ID)).thenReturn(Optional.of(plant));
+        when(careEventRepository.existsByPlantIdAndTypeAndOccurredOn(any(), any(), any())).thenReturn(true);
+
+        service.markFertilized(OWNER_ID, 1L);
+
+        assertThat(plant.getLastFertilized()).isEqualTo(TODAY);
+        verify(careEventRepository, never()).save(any());
+    }
+
+    @Test
+    void historyOfOtherUsersPlantIsTreatedAsMissing() {
+        when(repository.findByIdAndOwnerId(1L, OTHER_USER_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.history(OTHER_USER_ID, 1L)).isInstanceOf(NoSuchElementException.class);
+        verifyNoInteractions(careEventRepository);
     }
 
     @Test
