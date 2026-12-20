@@ -4,7 +4,9 @@ import { Armchair, PawPrint, Plus, Search, Sprout, Trees } from 'lucide-react';
 import { api } from '../api';
 import { CareButton } from '../components/CareButton';
 import { lightIcon, lightLabel } from '../components/CareInfo';
-import { PlantArt, categoryClass } from '../components/PlantArt';
+import { categoryClass } from '../components/PlantArt';
+import { HealthBadge } from '../components/HealthBadge';
+import { PlantVisual } from '../components/PlantVisual';
 import { ErrorState } from '../components/ErrorState';
 import { Spinner } from '../components/Spinner';
 import { formatShortDate, relativeDay, speciesSubtitle, todayIso } from '../format';
@@ -71,7 +73,8 @@ function PlantCard({ item, species, onChange }: { item: PlantWithPlan; species: 
   return (
     <li className="plant-card" data-testid="plant-card">
       <Link to={`/bitkiler/${plant.id}`} className={`plant-card-art ${categoryClass(species?.category ?? null)}`} tabIndex={-1} aria-hidden="true">
-        <PlantArt category={species?.category ?? null} size={92} />
+        <PlantVisual plantId={plant.id} plantName={plant.name} photoVersion={plant.photoUpdatedAt}
+          category={species?.category ?? null} size={92} />
         <span className="art-badges">
           {species && <LightBadge species={species} />}
           {species?.toxicToPets && <span className="art-badge art-badge-warning" title="Evcil hayvanlar için zehirli"><PawPrint size={14} /></span>}
@@ -81,6 +84,7 @@ function PlantCard({ item, species, onChange }: { item: PlantWithPlan; species: 
         <div>
           <Link to={`/bitkiler/${plant.id}`} className="plant-name">{plant.name}</Link>
           {subtitle && <p className="plant-species">{subtitle}</p>}
+          {plant.health !== 'HEALTHY' && <HealthBadge health={plant.health} />}
         </div>
         <span className="badge">
           {plant.outdoor ? <><Trees size={14} /> Dış mekân</> : <><Armchair size={14} /> İç mekân</>}

@@ -4,7 +4,11 @@ import { ArrowLeft, Droplet, History, Pencil, Sprout, Trash2 } from 'lucide-reac
 import { api, ApiError } from '../api';
 import { CareButton } from '../components/CareButton';
 import { CareInfo } from '../components/CareInfo';
-import { PlantArt, categoryClass } from '../components/PlantArt';
+import { categoryClass } from '../components/PlantArt';
+import { HealthBadge } from '../components/HealthBadge';
+import { PhotoControls } from '../components/PhotoControls';
+import { PlantJournal } from '../components/PlantJournal';
+import { PlantVisual } from '../components/PlantVisual';
 import { ErrorState } from '../components/ErrorState';
 import { Spinner } from '../components/Spinner';
 import { useToast } from '../components/Toast';
@@ -12,7 +16,7 @@ import { careDoneLabel, formatLongDate, formatShortDate, relativeDay, speciesSub
 import { useAsync } from '../useAsync';
 import { useCatalog } from '../useCatalog';
 
-/** Bitki ayrıntısı: bakım planları, bilgiler ve bakım geçmişi. */
+/** Bitki ayrıntısı: fotoğraf, bakım planları, bilgiler, sağlık ve notlar, bakım geçmişi. */
 export function PlantDetailPage() {
   const id = Number(useParams().id);
   const navigate = useNavigate();
@@ -52,13 +56,16 @@ export function PlantDetailPage() {
       <div className="page-header detail-header">
         <div className="detail-identity">
           <span className={`detail-art ${categoryClass(species?.category ?? null)}`}>
-            <PlantArt category={species?.category ?? null} size={84} />
+            <PlantVisual plantId={plant.id} plantName={plant.name} photoVersion={plant.photoUpdatedAt}
+              category={species?.category ?? null} size={84} />
           </span>
           <div>
             <h1 data-testid="plant-title">{plant.name}</h1>
             <p className="muted">
               {speciesSubtitle(plant.name, species?.commonName, plant.species) ?? 'Tür belirtilmedi'} · {plant.outdoor ? 'Dış mekân' : 'İç mekân'}
             </p>
+            {plant.health !== 'HEALTHY' && <HealthBadge health={plant.health} />}
+            <PhotoControls plant={plant} onChange={reload} />
           </div>
         </div>
         <div className="actions">
@@ -112,6 +119,8 @@ export function PlantDetailPage() {
       </div>
 
       {species && <CareInfo species={species} />}
+
+      <PlantJournal plant={plant} onPlantChange={reload} />
 
       <section className="card">
         <h2 className="card-title"><History size={18} /> Bakım geçmişi</h2>

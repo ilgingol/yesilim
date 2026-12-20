@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CalendarRange, CircleCheck, Droplet, MapPin, Plus, Sprout } from 'lucide-react';
+import { CalendarRange, CircleCheck, Droplet, HeartPulse, MapPin, Plus, Sprout } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { CareButton } from '../components/CareButton';
@@ -7,6 +7,7 @@ import { ErrorState } from '../components/ErrorState';
 import { Spinner } from '../components/Spinner';
 import { ForecastStrip, WeatherIcon } from '../components/Weather';
 import { WeatherAlerts } from '../components/WeatherAlerts';
+import { HealthBadge } from '../components/HealthBadge';
 import { careLabel, formatLongDate, relativeDay, seasonInfo, weatherKind, weatherText } from '../format';
 import type { CareTask, CurrentWeather, DailyWeather } from '../types';
 import { useAsync } from '../useAsync';
@@ -44,6 +45,20 @@ export function TodayPage() {
       </section>
 
       <WeatherAlerts alerts={data.alerts} />
+
+      {data.needsAttention.length > 0 && (
+        <section className="card attention" data-testid="needs-attention">
+          <h2 className="card-title"><HeartPulse size={18} /> İlgi bekleyen bitkiler</h2>
+          <ul className="attention-list">
+            {data.needsAttention.map((item) => (
+              <li key={item.plantId}>
+                <Link to={`/bitkiler/${item.plantId}`}>{item.plantName}</Link>
+                <HealthBadge health={item.health} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {data.plantCount === 0 ? (
         <section className="empty-state" data-testid="no-plants">

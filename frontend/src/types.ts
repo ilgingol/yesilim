@@ -83,10 +83,31 @@ export interface Plant {
   fertilizingIntervalDays: number | null;
   lastFertilized: string | null;
   speciesId: number | null;
+  /** Sunucu yönetir; bitki formundan değiştirilemez. */
+  health: HealthStatus;
+  /** Fotoğrafın son yüklenme zamanı; fotoğraf yoksa boş. */
+  photoUpdatedAt: string | null;
+}
+
+export type HealthStatus = 'HEALTHY' | 'NEEDS_ATTENTION' | 'SICK';
+
+export interface PlantNote {
+  id: number;
+  body: string;
+  /** Not yazılırken bildirilen durum; boşsa durum değişmedi. */
+  health: HealthStatus | null;
+  createdAt: string;
+}
+
+export interface PlantAttention {
+  plantId: number;
+  plantName: string;
+  health: HealthStatus;
 }
 
 /** Bitki oluşturma/güncelleme isteği; kimlik sunucu tarafından atanır. */
-export type PlantInput = Omit<Plant, 'id'>;
+/** Bitki formunun gönderdiği alanlar; sağlık durumu ve fotoğraf ayrı uçlarla yönetilir. */
+export type PlantInput = Omit<Plant, 'id' | 'health' | 'photoUpdatedAt'>;
 
 export interface PlantWithPlan {
   plant: Plant;
@@ -114,6 +135,7 @@ export interface TodaySummary {
   alerts: WeatherAlert[];
   tasks: CareTask[];
   upcoming: CareTask[];
+  needsAttention: PlantAttention[];
   plantCount: number;
 }
 

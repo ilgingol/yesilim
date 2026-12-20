@@ -38,6 +38,10 @@ export function mockApi(routes: Record<string, Handler | { status?: number; body
     const route = routes[key];
     if (!route) throw new Error(`Beklenmeyen istek: ${key}`);
     const { status = 200, body } = typeof route === 'function' ? route(init, url) : route;
+    // İkili yanıt (ör. fotoğraf). jsdom'un Blob'u Node'un Response'uyla uyumlu olmadığından bayt dizisi kullanılır.
+    if (body instanceof Uint8Array) {
+      return new Response(body as Uint8Array<ArrayBuffer>, { status, headers: { 'Content-Type': 'image/png' } });
+    }
     return new Response(body === undefined ? null : JSON.stringify(body), {
       status,
       headers: { 'Content-Type': 'application/json' },

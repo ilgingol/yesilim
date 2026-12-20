@@ -853,3 +853,53 @@ p { margin: 0; }
 .alert-body p { font-size: 0.92rem; }
 .alert-plants { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.5rem; padding: 0; list-style: none; }
 .alert-plants li { padding: 0.12rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: var(--surface); }
+
+/* Fotoğraf, sağlık durumu ve bakım günlüğü */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+/* Fotoğraf, kutunun boyutunu değiştirmeden kutuyu doldurur (taşmaz, oranı korunarak kırpılır). */
+.plant-card-art, .detail-art { position: relative; overflow: hidden; }
+.plant-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.plant-card-art:has(.plant-photo) { height: 168px; }
+.plant-card:hover .plant-photo { transform: scale(1.03); }
+.plant-photo { transition: transform 0.25s ease; }
+.art-badges { z-index: 1; }
+.photo-controls { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+.health-badge { gap: 0.3rem; margin-top: 0.35rem; }
+.health-healthy { background: var(--green-100); color: var(--brand); }
+.health-attention { background: var(--amber-50); color: var(--amber-600); }
+.health-sick { background: var(--red-50); color: var(--red-600); }
+.health-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin-bottom: 1rem; }
+.health-option {
+  padding: 0.55rem 0.5rem; border-radius: var(--radius-small); border: 1px solid var(--border);
+  background: var(--surface); color: var(--text-muted); font-weight: 600; cursor: pointer;
+}
+.health-option.selected { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; }
+.health-option.selected.health-healthy, .health-option.selected.health-attention, .health-option.selected.health-sick { color: inherit; }
+.health-option.health-healthy.selected { background: var(--green-100); color: var(--brand); }
+.health-option.health-attention.selected { background: var(--amber-50); color: var(--amber-600); }
+.health-option.health-sick.selected { background: var(--red-50); color: var(--red-600); }
+.note-form textarea {
+  width: 100%; resize: vertical; padding: 0.6rem 0.75rem; border-radius: var(--radius-small);
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit;
+}
+.note-meta { display: flex; justify-content: space-between; margin-top: 0.25rem; }
+.note-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.5rem; }
+.note-actions .button { margin-left: auto; }
+.chip {
+  padding: 0.25rem 0.7rem; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text-muted); font-size: 0.82rem; cursor: pointer;
+}
+.chip-selected { border-color: var(--brand); color: var(--brand); font-weight: 600; }
+.notes { list-style: none; padding: 0; margin: 1.1rem 0 0; display: grid; gap: 0.6rem; }
+.note { padding: 0.7rem 0.85rem; border-radius: var(--radius-small); background: var(--background); }
+.note-head { display: flex; align-items: center; gap: 0.5rem; }
+.note-head .health-badge { margin-top: 0; }
+.note-head .icon-button { margin-left: auto; }
+.note p { margin-top: 0.3rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.attention-list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; }
+.attention-list li { display: flex; align-items: center; gap: 0.5rem; }
+.attention-list .health-badge { margin-top: 0; }
+

@@ -1,4 +1,4 @@
-import type { CareType, DailyWeather, Season } from './types';
+import type { CareType, DailyWeather, HealthStatus, Season } from './types';
 
 /** "2026-12-21" biçimindeki tarihi saat diliminden etkilenmeden yerel tarihe çevirir. */
 export function parseDate(iso: string): Date {
@@ -67,6 +67,17 @@ export const weatherText: Record<WeatherKind, string> = {
   hot: 'Çok sıcak',
   sunny: 'Açık',
 };
+
+export const healthInfo: Record<HealthStatus, { label: string; className: string }> = {
+  HEALTHY: { label: 'Sağlıklı', className: 'health-healthy' },
+  NEEDS_ATTENTION: { label: 'İlgi istiyor', className: 'health-attention' },
+  SICK: { label: 'Hasta', className: 'health-sick' },
+};
+
+/** Not zamanı: "21 Ara 14:05". */
+export function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
 
 export const seasonInfo: Record<Season, { label: string; note: string }> = {
   WINTER: { label: 'Kış', note: 'Sulama aralıkları %50 uzatıldı' },

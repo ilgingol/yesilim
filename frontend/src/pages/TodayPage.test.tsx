@@ -11,6 +11,7 @@ const summary = (overrides: Partial<TodaySummary> = {}): TodaySummary => ({
   season: 'WINTER',
   alerts: [],
   current: null,
+  needsAttention: [],
   weather: { date: '2026-12-21', maxTemperature: 8, precipitationMm: 0 },
   forecast: [{ date: '2026-12-21', maxTemperature: 8, precipitationMm: 0 }],
   tasks: [],
@@ -172,5 +173,26 @@ describe('TodayPage', () => {
     await screen.findByTestId('today-weather');
     expect(screen.getByTestId('today-temperature')).toHaveTextContent('8°');
     expect(screen.getByTestId('today-weather')).not.toHaveTextContent('şu an');
+  });
+
+  it('ilgi bekleyen bitkileri listeler', async () => {
+    signIn();
+    mockApi({
+      'GET /api/auth/me': { body: demoUser },
+      'GET /api/today': {
+        body: summary({
+          needsAttention: [
+            { plantId: 3, plantName: 'Kaktüs', health: 'SICK' },
+            { plantId: 1, plantName: 'Fesleğen', health: 'NEEDS_ATTENTION' },
+          ],
+        }),
+      },
+    });
+    renderPage(<TodayPage />);
+
+    const section = await screen.findByTestId('needs-attention');
+    expect(within(section).getByRole('link', { name: 'Kaktüs' })).toHaveAttribute('href', '/bitkiler/3');
+    expect(within(section).getAllByTestId('health-badge').map((b) => b.textContent?.trim()))
+      .toEqual(['Hasta', 'İlgi istiyor']);
   });
 });
