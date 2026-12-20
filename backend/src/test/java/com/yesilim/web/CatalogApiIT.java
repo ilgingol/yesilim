@@ -38,7 +38,8 @@ class CatalogApiIT extends ApiIntegrationTest {
     void catalogIsListedInTurkishAlphabeticalOrder() throws Exception {
         mvc.perform(withToken(get("/api/species"), token))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Cache-Control", containsString("max-age=3600")))
+                .andExpect(header().string("Cache-Control", containsString("no-cache")))
+                .andExpect(header().exists("ETag"))
                 .andExpect(jsonPath("$", hasSize(32)))
                 .andExpect(jsonPath("$[0].commonName").value("Afrika menekşesi"))
                 // Türkçe sırada "Ç", "B" ve "C"den sonra gelir (Afrika…Boston, sonra Çilek)
@@ -77,5 +78,14 @@ class CatalogApiIT extends ApiIntegrationTest {
     @Test
     void catalogRequiresToken() throws Exception {
         mvc.perform(get("/api/species")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void unchangedCatalogIsNotDownloadedAgain() throws Exception {
+        String etag = mvc.perform(withToken(get("/api/species"), token))
+                .andReturn().getResponse().getHeader("ETag");
+
+        mvc.perform(withToken(get("/api/species"), token).header("If-None-Match", etag))
+                .andExpect(status().isNotModified());
     }
 }

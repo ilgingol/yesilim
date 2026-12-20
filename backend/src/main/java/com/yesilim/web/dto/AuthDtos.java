@@ -2,6 +2,7 @@ package com.yesilim.web.dto;
 
 import com.yesilim.model.Location;
 import com.yesilim.user.AppUser;
+import com.yesilim.user.Role;
 import jakarta.validation.constraints.NotBlank;
 
 import java.time.Instant;
@@ -24,9 +25,9 @@ public final class AuthDtos {
     }
 
     /** Kullanıcı bilgisi; şifre özeti hiçbir yanıtta yer almaz. */
-    public record UserResponse(Long id, String email, String displayName, Location location) {
+    public record UserResponse(Long id, String email, String displayName, Location location, Role role) {
         public static UserResponse of(AppUser user) {
-            return new UserResponse(user.getId(), user.getEmail(), user.getDisplayName(), user.getLocation());
+            return new UserResponse(user.getId(), user.getEmail(), user.getDisplayName(), user.getLocation(), user.getRole());
         }
     }
 }

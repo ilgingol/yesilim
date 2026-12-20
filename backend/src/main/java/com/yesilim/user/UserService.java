@@ -16,11 +16,14 @@ public class UserService {
     private final UserRepository repository;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
+    private final AdminAccounts adminAccounts;
 
-    public UserService(UserRepository repository, PasswordEncoder passwordEncoder, Clock clock) {
+    public UserService(UserRepository repository, PasswordEncoder passwordEncoder, Clock clock,
+                       AdminAccounts adminAccounts) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
         this.clock = clock;
+        this.adminAccounts = adminAccounts;
     }
 
     /**
@@ -42,6 +45,9 @@ public class UserService {
                 passwordEncoder.encode(request.getPassword()),
                 request.getDisplayName().trim(),
                 clock.instant());
+        if (adminAccounts.isConfiguredAdmin(email)) {
+            user.changeRole(Role.ADMIN);
+        }
         return repository.save(user);
     }
 

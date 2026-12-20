@@ -38,7 +38,8 @@ class UserServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new UserService(repository, encoder, Clock.fixed(NOW, ZoneOffset.UTC));
+        service = new UserService(repository, encoder, Clock.fixed(NOW, ZoneOffset.UTC),
+                new AdminAccounts(" Yonetici@Ornek.com , ", repository));
         originalLocale = Locale.getDefault();
     }
 
@@ -88,5 +89,26 @@ class UserServiceTest {
         Locale.setDefault(Locale.forLanguageTag("tr-TR"));
 
         assertThat(UserService.normalizeEmail("ILGIN@ORNEK.COM")).isEqualTo("ilgin@ornek.com");
+    }
+
+    @Test
+    void newUsersAreRegularUsersByDefault() {
+        when(repository.existsByEmail("ayse@ornek.com")).thenReturn(false);
+        when(repository.save(any(AppUser.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AppUser user = service.register(new RegisterRequest("ayse@ornek.com", "gizli-sifre-1", "Ayşe"));
+
+        assertThat(user.getRole()).isEqualTo(Role.USER);
+        assertThat(user.isAdmin()).isFalse();
+    }
+
+    @Test
+    void configuredAdminEmailRegistersAsAdminRegardlessOfCase() {
+        when(repository.existsByEmail("yonetici@ornek.com")).thenReturn(false);
+        when(repository.save(any(AppUser.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AppUser user = service.register(new RegisterRequest(" YONETICI@ornek.com", "gizli-sifre-1", "Yönetici"));
+
+        assertThat(user.getRole()).isEqualTo(Role.ADMIN);
     }
 }

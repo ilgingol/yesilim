@@ -1,5 +1,7 @@
 package com.yesilim.security;
 
+import com.yesilim.user.Role;
+import com.yesilim.user.UserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -22,6 +24,9 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
  *       yalnızca API üzerinden ve token ile olur. Sıkı bir Content-Security-Policy, sayfaya yalnızca
  *       uygulamanın kendi betiklerinin yüklenmesine izin verir.</li>
  * </ol>
+ * <p>Role bağlı uçlar ayrıca {@link RoleAccess} ile denetlenir: {@code /api/admin/**} yalnızca yönetici,
+ * {@code /api/catalog/**} (katalog düzenleme) yalnızca bahçıvan içindir. Token'sız istek 401, yetkisi olmayan
+ * kullanıcı 403 alır. Kataloğu okumak ({@code GET /api/species}) tüm kullanıcılara açıktır.</p>
  */
 @Configuration
 @EnableWebSecurity
@@ -40,12 +45,14 @@ public class SecurityConfig {
 
     @Bean
     @Order(1)
-    SecurityFilterChain apiSecurity(HttpSecurity http) throws Exception {
+    SecurityFilterChain apiSecurity(HttpSecurity http, UserRepository userRepository) throws Exception {
         http.securityMatcher("/api/**")
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers("/api/admin/**").access(new RoleAccess(userRepository, Role.ADMIN))
+                        .requestMatchers("/api/catalog/**").access(new RoleAccess(userRepository, Role.GARDENER))
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()));
         return http.build();

@@ -1,6 +1,7 @@
 package com.yesilim.web;
 
 import com.yesilim.catalog.InvalidFieldException;
+import com.yesilim.catalog.SpeciesInUseException;
 import com.yesilim.user.EmailAlreadyUsedException;
 import com.yesilim.weather.ExternalServiceException;
 import org.springframework.http.HttpStatus;
@@ -33,6 +34,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(EmailAlreadyUsedException.class)
     public ProblemDetail emailAlreadyUsed(EmailAlreadyUsedException e) {
         return problem(HttpStatus.CONFLICT, "E-posta zaten kayıtlı", e.getMessage());
+    }
+
+    @ExceptionHandler(SpeciesInUseException.class)
+    public ProblemDetail speciesInUse(SpeciesInUseException e) {
+        return problem(HttpStatus.CONFLICT, "Tür kullanımda", e.getMessage());
     }
 
     @ExceptionHandler(BadCredentialsException.class)
