@@ -1,0 +1,52 @@
+import { NavLink, Outlet, Link } from 'react-router-dom';
+import { House, LogOut, MapPin, Settings, Sprout } from 'lucide-react';
+import { useAuth } from '../auth';
+import { Logo } from './Logo';
+
+const navItems = [
+  { to: '/', label: 'Bugün', icon: House, end: true },
+  { to: '/bitkiler', label: 'Bitkilerim', icon: Sprout, end: false },
+  { to: '/ayarlar', label: 'Ayarlar', icon: Settings, end: false },
+];
+
+/** Giriş yapılmış sayfaların ortak iskeleti: üst bar, gezinme (mobilde alt bar) ve içerik. */
+export function Layout() {
+  const { user, logout } = useAuth();
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <div className="topbar-inner">
+          <Link to="/" className="brand" aria-label="Yeşilim ana sayfa">
+            <Logo />
+            <span>Yeşilim</span>
+          </Link>
+
+          <nav className="nav" aria-label="Ana menü">
+            {navItems.map(({ to, label, icon: Icon, end }) => (
+              <NavLink key={to} to={to} end={end} className="nav-link" data-testid={`nav-${to.replace('/', '') || 'today'}`}>
+                <Icon size={18} />
+                <span>{label}</span>
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="topbar-user">
+            <Link to="/ayarlar" className="city-chip" data-testid="current-city" title="Konumu değiştir">
+              <MapPin size={15} />
+              {user?.location.cityName}
+            </Link>
+            <span className="user-name" data-testid="current-user">{user?.displayName}</span>
+            <button type="button" className="icon-button" onClick={logout} aria-label="Çıkış yap" title="Çıkış yap" data-testid="logout">
+              <LogOut size={18} />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="content">
+        <Outlet />
+      </main>
+    </div>
+  );
+}

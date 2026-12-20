@@ -1,0 +1,62 @@
+import type { CareType, DailyWeather } from './types';
+
+/** "2026-12-21" biçimindeki tarihi saat diliminden etkilenmeden yerel tarihe çevirir. */
+export function parseDate(iso: string): Date {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/** Bugünden itibaren gün farkı: 0 bugün, 1 yarın, -1 dün. */
+export function daysFrom(today: string, date: string): number {
+  return Math.round((parseDate(date).getTime() - parseDate(today).getTime()) / 86_400_000);
+}
+
+const longDate = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+const shortDate = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' });
+const weekday = new Intl.DateTimeFormat('tr-TR', { weekday: 'short' });
+
+export const formatLongDate = (iso: string) => longDate.format(parseDate(iso));
+export const formatShortDate = (iso: string) => shortDate.format(parseDate(iso));
+export const formatWeekday = (iso: string) => weekday.format(parseDate(iso));
+
+/** Kullanıcıya yakın bir dille göreli tarih: "Bugün", "Yarın", "3 gün sonra", "2 gün önce". */
+export function relativeDay(today: string, date: string): string {
+  const diff = daysFrom(today, date);
+  if (diff === 0) return 'Bugün';
+  if (diff === 1) return 'Yarın';
+  if (diff === -1) return 'Dün';
+  return diff > 0 ? `${diff} gün sonra` : `${-diff} gün önce`;
+}
+
+export const careLabel: Record<CareType, string> = {
+  WATERED: 'Sulama',
+  FERTILIZED: 'Gübreleme',
+};
+
+export const careDoneLabel: Record<CareType, string> = {
+  WATERED: 'Sulandı',
+  FERTILIZED: 'Gübrelendi',
+};
+
+export type WeatherKind = 'rain' | 'drizzle' | 'hot' | 'sunny';
+
+/** Uygulamanın kurallarıyla aynı eşikler: ≥ 5 mm yağmurlu, ≥ 30 °C sıcak (WateringScheduler). */
+export function weatherKind(day: DailyWeather): WeatherKind {
+  if (day.precipitationMm >= 5) return 'rain';
+  if (day.precipitationMm > 0) return 'drizzle';
+  if (day.maxTemperature >= 30) return 'hot';
+  return 'sunny';
+}
+
+export const weatherText: Record<WeatherKind, string> = {
+  rain: 'Yağmurlu',
+  drizzle: 'Hafif yağışlı',
+  hot: 'Çok sıcak',
+  sunny: 'Açık',
+};
+
+export function todayIso(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
