@@ -1,0 +1,43 @@
+# Sunum Notları
+
+## Proje özeti
+
+**Yeşilim**, bitkilerin sulama takvimini hava durumuna göre otomatik ayarlayan bir web uygulamasıdır.
+Projenin odağı, bu uygulamanın her değişiklikte otomatik olarak test edilip yayına alındığı bir
+CI/CD hattı ve bu hatta çalışan yapay zekâ destekli bir test ajanıdır.
+
+## Demo akışı (yaklaşık 3 dakika)
+
+| # | Bölüm | Gösterilen |
+|---|---|---|
+| 1 | Uygulama | Bitki ekleme; yağmurlu günde sulamanın ertelenmesi; "Bugün" paneli |
+| 2 | Pipeline | Altı aşamalı akış ([CI_CD.md](CI_CD.md)) |
+| 3 | Başarılı çalıştırma | Küçük bir değişikliğin push edilmesi; GitHub Actions'ta aşamaların sırayla tamamlanması |
+| 4 | Hata senaryosu | Sulama kuralına kasıtlı hata eklenmesi; unit testin hatayı yakalaması ve deploy'un **yapılmaması** |
+| 5 | AI test ajanı | Ajanın ürettiği senaryolar ve test raporu |
+| 6 | Süreç | Issues panosu, Pull Request'ler, commit geçmişi, canlı uygulama |
+
+## Sık sorulan sorular
+
+**Unit test ile integration test arasındaki fark nedir?**
+Unit test tek bir sınıfı, bağımlılıklarını sahte nesnelerle (mock) değiştirerek izole biçimde test eder.
+Integration test gerçek Spring uygulamasını başlatır; controller, servis, repository ve veritabanı
+birlikte çalışır.
+
+**Testlerde hava durumu servisi neden sahte nesneyle değiştirildi?**
+Gerçek servis her gün farklı veri döndürür ve ağ bağlantısına bağlıdır. Testlerin deterministik olması,
+yani her çalıştırmada aynı sonucu vermesi gerekir.
+
+**Testlerde "bugün" nasıl sabitlendi?**
+`Clock` nesnesi Spring bean'i olarak tanımlandı; testlerde `Clock.fixed(...)` ile sabit bir tarih kullanılır.
+
+**Hava durumu servisi yanıt vermezse ne olur?**
+Uygulama çalışmaya devam eder: OpenWeatherMap'e ulaşılamazsa Open-Meteo'ya geçilir; o da yanıt vermezse
+hata loglanır ve takvim hava durumu olmadan, temel kurala göre hesaplanır.
+
+**Pipeline'da bir test başarısız olursa ne olur?**
+Sonraki aşamalar `needs:` bağımlılığı nedeniyle çalışmaz, deploy yapılmaz ve Pull Request birleştirilemez.
+
+**AI test ajanını geleneksel testlerden ayıran nedir?**
+Geleneksel testler önceden yazılmış senaryoları çalıştırır. Ajan ise senaryoları gereksinimlerden kendisi
+üretir, uç durumları dener, eksik testleri tespit eder ve hata loglarını yorumlar.
