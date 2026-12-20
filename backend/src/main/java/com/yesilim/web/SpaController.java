@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class SpaController {
 
-    @GetMapping({"/", "/giris", "/kayit", "/bitkiler", "/bitkiler/**", "/ayarlar"})
+    @GetMapping({"/", "/giris", "/kayit", "/bitkiler", "/bitkiler/**", "/takvim", "/istatistik", "/ayarlar"})
     public String index() {
         return "forward:/index.html";
     }

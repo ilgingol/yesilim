@@ -3,6 +3,8 @@ package com.yesilim.repository;
 import com.yesilim.model.CareEvent;
 import com.yesilim.model.CareType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -13,4 +15,13 @@ public interface CareEventRepository extends JpaRepository<CareEvent, Long> {
     List<CareEvent> findTop50ByPlantIdOrderByOccurredOnDescIdDesc(Long plantId);
 
     boolean existsByPlantIdAndTypeAndOccurredOn(Long plantId, CareType type, LocalDate occurredOn);
+
+    /** Kullanıcının tüm bitkilerinin verilen tarih aralığındaki (iki uç dahil) bakım kayıtları; bitkiyle birlikte yüklenir. */
+    @Query("""
+            select e from CareEvent e join fetch e.plant p
+            where p.owner.id = :ownerId and e.occurredOn between :from and :to
+            order by e.occurredOn, e.id
+            """)
+    List<CareEvent> findForOwnerBetween(@Param("ownerId") Long ownerId, @Param("from") LocalDate from,
+                                        @Param("to") LocalDate to);
 }
