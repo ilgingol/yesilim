@@ -1,5 +1,7 @@
 package com.yesilim.service;
 
+import com.yesilim.catalog.CatalogService;
+import com.yesilim.catalog.InvalidFieldException;
 import com.yesilim.model.CareEvent;
 import com.yesilim.model.CareType;
 import com.yesilim.model.DailyWeather;
@@ -35,17 +37,19 @@ public class PlantService {
     private final WeatherService weatherService;
     private final WateringScheduler wateringScheduler;
     private final FertilizingScheduler fertilizingScheduler;
+    private final CatalogService catalogService;
     private final Clock clock;
 
     public PlantService(PlantRepository repository, CareEventRepository careEventRepository, UserRepository userRepository,
                         WeatherService weatherService, WateringScheduler wateringScheduler,
-                        FertilizingScheduler fertilizingScheduler, Clock clock) {
+                        FertilizingScheduler fertilizingScheduler, CatalogService catalogService, Clock clock) {
         this.repository = repository;
         this.careEventRepository = careEventRepository;
         this.userRepository = userRepository;
         this.weatherService = weatherService;
         this.wateringScheduler = wateringScheduler;
         this.fertilizingScheduler = fertilizingScheduler;
+        this.catalogService = catalogService;
         this.clock = clock;
     }
 
@@ -108,6 +112,7 @@ public class PlantService {
 
     /** Yeni bitki oluşturur; istemcinin gönderdiği kimlik dikkate alınmaz. */
     public Plant create(long ownerId, Plant plant) {
+        requireKnownSpecies(plant);
         plant.setId(null);
         plant.setOwner(userRepository.getReferenceById(ownerId));
         return repository.save(plant);
@@ -115,9 +120,16 @@ public class PlantService {
 
     /** Kullanıcının kendi bitkisini günceller. */
     public Plant update(long ownerId, Long id, Plant changes) {
+        requireKnownSpecies(changes);
         Plant existing = get(ownerId, id);
         existing.updateFrom(changes);
         return existing;
+    }
+
+    private void requireKnownSpecies(Plant plant) {
+        if (plant.getSpeciesId() != null && !catalogService.exists(plant.getSpeciesId())) {
+            throw new InvalidFieldException("speciesId", "Katalogda böyle bir bitki türü yok");
+        }
     }
 
     public void delete(long ownerId, Long id) {

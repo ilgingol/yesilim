@@ -1,5 +1,6 @@
 package com.yesilim.web;
 
+import com.yesilim.catalog.InvalidFieldException;
 import com.yesilim.user.EmailAlreadyUsedException;
 import com.yesilim.weather.ExternalServiceException;
 import org.springframework.http.HttpStatus;
@@ -17,7 +18,7 @@ import java.util.NoSuchElementException;
 
 /**
  * API hatalarını RFC 7807 "Problem Details" biçiminde döndürür (application/problem+json).
- * Yalnızca REST controller'lara uygulanır; web sayfalarının hata akışı etkilenmez.
+ * Yalnızca REST controller'lara uygulanır.
  */
 @RestControllerAdvice(annotations = RestController.class)
 public class ApiExceptionHandler {
@@ -52,6 +53,13 @@ public class ApiExceptionHandler {
         }
         ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Geçersiz istek", "Bazı alanlar hatalı");
         problem.setProperty("errors", errors);
+        return problem;
+    }
+
+    @ExceptionHandler(InvalidFieldException.class)
+    public ProblemDetail invalidField(InvalidFieldException e) {
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Geçersiz istek", "Bazı alanlar hatalı");
+        problem.setProperty("errors", Map.of(e.getField(), e.getMessage()));
         return problem;
     }
 

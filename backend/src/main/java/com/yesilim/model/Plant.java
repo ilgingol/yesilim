@@ -21,7 +21,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 
-/** Şema: db/migration/V1__bitki_tablosu.sql */
+/** Şema: db/migration/V1__bitki_tablosu.sql (sonraki sütunlar V2, V4, V7). */
 @Entity
 @Table(name = "plant")
 public class Plant {
@@ -62,6 +62,10 @@ public class Plant {
     @PastOrPresent(message = "Son gübreleme tarihi gelecekte olamaz")
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate lastFertilized;
+
+    /** Katalogdaki tür (isteğe bağlı); bakım bilgisi ve çizim için kullanılır. */
+    @Column(name = "species_id")
+    private Long speciesId;
 
     /** Bitkinin sahibi. Yalnızca sunucu tarafında atanır; API yanıtlarında yer almaz. */
     @JsonIgnore
@@ -104,6 +108,9 @@ public class Plant {
     public LocalDate getLastFertilized() { return lastFertilized; }
     public void setLastFertilized(LocalDate lastFertilized) { this.lastFertilized = lastFertilized; }
 
+    public Long getSpeciesId() { return speciesId; }
+    public void setSpeciesId(Long speciesId) { this.speciesId = speciesId; }
+
     public AppUser getOwner() { return owner; }
     public void setOwner(AppUser owner) { this.owner = owner; }
 
@@ -116,5 +123,6 @@ public class Plant {
         this.lastWatered = source.lastWatered;
         this.fertilizingIntervalDays = source.fertilizingIntervalDays;
         this.lastFertilized = source.lastFertilized;
+        this.speciesId = source.speciesId;
     }
 }
