@@ -1,10 +1,12 @@
 package com.yesilim.service;
 
 import com.yesilim.model.DailyWeather;
+import com.yesilim.model.Location;
 import com.yesilim.model.Plant;
 import com.yesilim.repository.PlantRepository;
 import com.yesilim.user.AppUser;
 import com.yesilim.user.UserRepository;
+import com.yesilim.weather.WeatherService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -46,7 +48,8 @@ class PlantServiceTest {
     @BeforeEach
     void setUp() {
         Clock fixed = Clock.fixed(TODAY.atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
-        service = new PlantService(repository, userRepository, weatherService, new WateringScheduler(), fixed);
+        service = new PlantService(repository, userRepository, weatherService, new WateringScheduler(),
+                new FertilizingScheduler(), fixed);
     }
 
     @Test
@@ -113,12 +116,34 @@ class PlantServiceTest {
     void listWithPlansUsesForecast() {
         Plant outdoor = new Plant("Domates", null, 2, true, TODAY);
         when(repository.findAllByOwnerIdOrderByNameAsc(OWNER_ID)).thenReturn(List.of(outdoor));
-        when(weatherService.getForecast()).thenReturn(List.of(new DailyWeather(TODAY.plusDays(2), 22, 15)));
+        Location ankara = new Location("Ankara", 39.92, 32.85);
+        AppUser owner = new AppUser("ayse@ornek.com", "hash", "Ayşe", Instant.EPOCH);
+        owner.changeLocation(ankara);
+        when(userRepository.findById(OWNER_ID)).thenReturn(Optional.of(owner));
+        when(weatherService.getForecast(ankara)).thenReturn(List.of(new DailyWeather(TODAY.plusDays(2), 22, 15)));
 
         List<PlantService.PlantWithPlan> result = service.listWithPlans(OWNER_ID);
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).plan().nextWatering()).isEqualTo(TODAY.plusDays(3));
+        assertThat(result.get(0).fertilizing()).isNull();
+    }
+
+    @Test
+    void forecastFallsBackToDefaultLocationWhenUserIsMissing() {
+        when(userRepository.findById(OWNER_ID)).thenReturn(Optional.empty());
+        when(weatherService.getForecast(Location.DEFAULT)).thenReturn(List.of());
+
+        assertThat(service.forecast(OWNER_ID)).isEmpty();
+    }
+
+    @Test
+    void markFertilizedSetsLastFertilizedToToday() {
+        Plant plant = new Plant("Limon", null, 3, false, TODAY);
+        plant.setFertilizingIntervalDays(30);
+        when(repository.findByIdAndOwnerId(1L, OWNER_ID)).thenReturn(Optional.of(plant));
+
+        assertThat(service.markFertilized(OWNER_ID, 1L).getLastFertilized()).isEqualTo(TODAY);
     }
 
     @Test

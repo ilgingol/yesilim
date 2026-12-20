@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Yeşilim - Ayarlar</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main class="settings">
+    <h2>Konum</h2>
+    <p>Hava tahmini ve bakım takvimi bu şehre göre hesaplanır.</p>
+
+    <p id="location-saved" class="alert alert-success" th:if="${param.saved}">Konumunuz güncellendi.</p>
+    <p id="location-invalid" class="alert alert-error" th:if="${param.invalid}">Seçilen konum geçersiz.</p>
+
+    <p class="current-location">
+        Şu anki şehir: <strong id="settings-city" th:text="${currentUser.location.cityName}">İstanbul</strong>
+    </p>
+
+    <form id="city-search-form" class="search-form" th:action="@{/settings}" method="get">
+        <label for="query">Şehir ara</label>
+        <div class="search-row">
+            <input id="query" name="query" type="search" placeholder="Örn. Ankara" th:value="${query}" required minlength="2" maxlength="100">
+            <button id="city-search-button" type="submit" class="button">Ara</button>
+        </div>
+    </form>
+
+    <p id="search-error" class="alert alert-error" th:if="${searchError}" th:text="${searchError}">Hata</p>
+    <p id="no-results" th:if="${cities != null and #lists.isEmpty(cities) and searchError == null}">Sonuç bulunamadı.</p>
+
+    <ul id="city-results" class="city-results" th:if="${cities != null and !#lists.isEmpty(cities)}">
+        <li class="city-result" th:each="city : ${cities}">
+            <div>
+                <strong class="city-name" th:text="${city.name}">Ankara</strong>
+                <span class="muted" th:text="${(city.region != null ? city.region + ', ' : '') + (city.country != null ? city.country : '')}">Ankara, Türkiye</span>
+            </div>
+            <form th:action="@{/settings/location}" method="post">
+                <input type="hidden" name="cityName" th:value="${city.name}">
+                <input type="hidden" name="latitude" th:value="${city.latitude}">
+                <input type="hidden" name="longitude" th:value="${city.longitude}">
+                <button type="submit" class="button select-city">Seç</button>
+            </form>
+        </li>
+    </ul>
+
+    <p><a th:href="@{/}">← Bitkilerime dön</a></p>
+</main>
+</body>
+</html>

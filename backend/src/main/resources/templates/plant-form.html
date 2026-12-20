@@ -7,15 +7,7 @@
     <link rel="stylesheet" th:href="@{/style.css}">
 </head>
 <body>
-<header class="app-header">
-    <h1>🌿 Yeşilim</h1>
-    <div class="user-menu">
-        <span id="current-user" th:text="${currentUserName}">Kullanıcı</span>
-        <form th:action="@{/logout}" method="post">
-            <button id="logout-button" type="submit" class="header-button">Çıkış yap</button>
-        </form>
-    </div>
-</header>
+<header th:replace="~{fragments/header :: header}"></header>
 
 <main>
     <h2 th:text="${plant.id == null} ? 'Yeni bitki' : 'Bitkiyi düzenle'">Yeni bitki</h2>
@@ -37,6 +29,17 @@
         <label for="lastWatered">Son sulama tarihi</label>
         <input id="lastWatered" type="date" th:field="*{lastWatered}">
         <span class="error" th:if="${#fields.hasErrors('lastWatered')}" th:errors="*{lastWatered}"></span>
+
+        <fieldset class="optional-group">
+            <legend>Gübreleme (isteğe bağlı)</legend>
+            <label for="fertilizingIntervalDays">Kaç günde bir gübrelenir?</label>
+            <input id="fertilizingIntervalDays" type="number" min="7" max="180" placeholder="Örn. 30" th:field="*{fertilizingIntervalDays}">
+            <span class="error" th:if="${#fields.hasErrors('fertilizingIntervalDays')}" th:errors="*{fertilizingIntervalDays}"></span>
+
+            <label for="lastFertilized">Son gübreleme tarihi</label>
+            <input id="lastFertilized" type="date" th:field="*{lastFertilized}">
+            <span class="error" th:if="${#fields.hasErrors('lastFertilized')}" th:errors="*{lastFertilized}"></span>
+        </fieldset>
 
         <label class="checkbox">
             <input id="outdoor" type="checkbox" th:field="*{outdoor}">

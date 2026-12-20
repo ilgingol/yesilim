@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Oturum açmış sayfaların ortak üst bilgisi: uygulama adı, kullanıcı, şehir ve çıkış -->
+<header th:fragment="header" class="app-header">
+    <div>
+        <h1><a class="brand" th:href="@{/}">🌿 Yeşilim</a></h1>
+        <p>Hava durumuna göre bitki bakım takvimi</p>
+    </div>
+    <div class="user-menu" th:if="${currentUser != null}">
+        <a id="current-city" class="header-link" th:href="@{/settings}" title="Şehri değiştir"
+           th:text="'📍 ' + ${currentUser.location.cityName}">📍 İstanbul</a>
+        <span id="current-user" th:text="${currentUser.displayName}">Kullanıcı</span>
+        <form th:action="@{/logout}" method="post">
+            <button id="logout-button" type="submit" class="header-button">Çıkış yap</button>
+        </form>
+    </div>
+</header>
+</body>
+</html>

@@ -53,6 +53,16 @@ public class Plant {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate lastWatered;
 
+    /** Kaç günde bir gübrelendiği. Boşsa gübreleme takip edilmez. */
+    @Min(value = 7, message = "Gübreleme aralığı en az 7 gün olmalı")
+    @Max(value = 180, message = "Gübreleme aralığı en fazla 180 gün olabilir")
+    private Integer fertilizingIntervalDays;
+
+    /** Son gübreleme tarihi. Boşsa bitki henüz gübrelenmemiştir. */
+    @PastOrPresent(message = "Son gübreleme tarihi gelecekte olamaz")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate lastFertilized;
+
     /** Bitkinin sahibi. Yalnızca sunucu tarafında atanır; API yanıtlarında yer almaz. */
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -88,6 +98,12 @@ public class Plant {
     public LocalDate getLastWatered() { return lastWatered; }
     public void setLastWatered(LocalDate lastWatered) { this.lastWatered = lastWatered; }
 
+    public Integer getFertilizingIntervalDays() { return fertilizingIntervalDays; }
+    public void setFertilizingIntervalDays(Integer fertilizingIntervalDays) { this.fertilizingIntervalDays = fertilizingIntervalDays; }
+
+    public LocalDate getLastFertilized() { return lastFertilized; }
+    public void setLastFertilized(LocalDate lastFertilized) { this.lastFertilized = lastFertilized; }
+
     public AppUser getOwner() { return owner; }
     public void setOwner(AppUser owner) { this.owner = owner; }
 
@@ -98,5 +114,7 @@ public class Plant {
         this.wateringIntervalDays = source.wateringIntervalDays;
         this.outdoor = source.outdoor;
         this.lastWatered = source.lastWatered;
+        this.fertilizingIntervalDays = source.fertilizingIntervalDays;
+        this.lastFertilized = source.lastFertilized;
     }
 }

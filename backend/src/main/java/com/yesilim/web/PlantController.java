@@ -3,10 +3,8 @@ package com.yesilim.web;
 import com.yesilim.model.Plant;
 import com.yesilim.security.CurrentUser;
 import com.yesilim.service.PlantService;
-import com.yesilim.user.AppUserPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -30,14 +28,11 @@ public class PlantController {
         this.clock = clock;
     }
 
-    @ModelAttribute("currentUserName")
-    public String currentUserName(@AuthenticationPrincipal AppUserPrincipal principal) {
-        return principal == null ? null : principal.getDisplayName();
-    }
-
     @GetMapping("/")
     public String list(Authentication auth, Model model) {
-        model.addAttribute("plants", service.listWithPlans(CurrentUser.id(auth)));
+        long userId = CurrentUser.id(auth);
+        model.addAttribute("plants", service.listWithPlans(userId));
+        model.addAttribute("forecast", service.forecast(userId));
         return "plants";
     }
 
@@ -73,6 +68,12 @@ public class PlantController {
     @PostMapping("/plants/{id}/water")
     public String water(Authentication auth, @PathVariable Long id) {
         service.markWatered(CurrentUser.id(auth), id);
+        return "redirect:/";
+    }
+
+    @PostMapping("/plants/{id}/fertilize")
+    public String fertilize(Authentication auth, @PathVariable Long id) {
+        service.markFertilized(CurrentUser.id(auth), id);
         return "redirect:/";
     }
 

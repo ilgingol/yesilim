@@ -1,6 +1,8 @@
 package com.yesilim.user;
 
+import com.yesilim.model.Location;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -32,6 +34,10 @@ public class AppUser {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    /** Hava tahmininin alındığı konum. */
+    @Embedded
+    private Location location = Location.DEFAULT;
+
     protected AppUser() {
     }
 
@@ -47,4 +53,9 @@ public class AppUser {
     public String getPasswordHash() { return passwordHash; }
     public String getDisplayName() { return displayName; }
     public Instant getCreatedAt() { return createdAt; }
+    public Location getLocation() { return location; }
+
+    public void changeLocation(Location location) {
+        this.location = location;
+    }
 }

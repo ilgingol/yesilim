@@ -1,0 +1,57 @@
+package com.yesilim.web;
+
+import com.yesilim.model.DailyWeather;
+import com.yesilim.security.CurrentUser;
+import com.yesilim.service.PlantService;
+import com.yesilim.user.LocationRequest;
+import com.yesilim.user.UserService;
+import com.yesilim.weather.CitySearchService;
+import com.yesilim.weather.CitySearchService.City;
+import com.yesilim.web.dto.AuthDtos.UserResponse;
+import jakarta.validation.Valid;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/** Kullanıcının konumu, şehir arama ve kullanıcının konumuna göre hava tahmini. */
+@RestController
+public class AccountApiController {
+
+    static final int MIN_QUERY_LENGTH = 2;
+    static final int MAX_QUERY_LENGTH = 100;
+
+    private final UserService userService;
+    private final CitySearchService citySearchService;
+    private final PlantService plantService;
+
+    public AccountApiController(UserService userService, CitySearchService citySearchService, PlantService plantService) {
+        this.userService = userService;
+        this.citySearchService = citySearchService;
+        this.plantService = plantService;
+    }
+
+    /** Şehir arar. Çok kısa veya çok uzun aramalar dış servise gönderilmeden boş sonuç döner. */
+    @GetMapping("/api/cities")
+    public List<City> searchCities(@RequestParam(name = "query", defaultValue = "") String query) {
+        String q = query.trim();
+        if (q.length() < MIN_QUERY_LENGTH || q.length() > MAX_QUERY_LENGTH) {
+            return List.of();
+        }
+        return citySearchService.search(q);
+    }
+
+    @PutMapping("/api/me/location")
+    public UserResponse changeLocation(Authentication auth, @Valid @RequestBody LocationRequest request) {
+        return UserResponse.of(userService.changeLocation(CurrentUser.id(auth), request.toLocation()));
+    }
+
+    @GetMapping("/api/me/forecast")
+    public List<DailyWeather> forecast(Authentication auth) {
+        return plantService.forecast(CurrentUser.id(auth));
+    }
+}

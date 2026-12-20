@@ -1,4 +1,4 @@
-package com.yesilim.service;
+package com.yesilim.weather;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yesilim.model.DailyWeather;
@@ -9,7 +9,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class OpenMeteoWeatherServiceTest {
+class OpenMeteoWeatherProviderTest {
 
     @Test
     void parsesDailyForecast() throws Exception {
@@ -21,7 +21,7 @@ class OpenMeteoWeatherServiceTest {
                 }}
                 """;
 
-        List<DailyWeather> result = OpenMeteoWeatherService.parse(new ObjectMapper().readTree(json));
+        List<DailyWeather> result = OpenMeteoWeatherProvider.parse(new ObjectMapper().readTree(json));
 
         assertThat(result).containsExactly(
                 new DailyWeather(LocalDate.of(2026, 6, 10), 24.5, 0.0),
@@ -30,7 +30,7 @@ class OpenMeteoWeatherServiceTest {
 
     @Test
     void missingDailyGivesEmptyList() throws Exception {
-        assertThat(OpenMeteoWeatherService.parse(new ObjectMapper().readTree("{}"))).isEmpty();
-        assertThat(OpenMeteoWeatherService.parse(null)).isEmpty();
+        assertThat(OpenMeteoWeatherProvider.parse(new ObjectMapper().readTree("{}"))).isEmpty();
+        assertThat(OpenMeteoWeatherProvider.parse(null)).isEmpty();
     }
 }

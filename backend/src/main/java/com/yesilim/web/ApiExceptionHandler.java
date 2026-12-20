@@ -1,6 +1,7 @@
 package com.yesilim.web;
 
 import com.yesilim.user.EmailAlreadyUsedException;
+import com.yesilim.weather.ExternalServiceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -34,6 +35,13 @@ public class ApiExceptionHandler {
     @ExceptionHandler(BadCredentialsException.class)
     public ProblemDetail badCredentials(BadCredentialsException e) {
         return problem(HttpStatus.UNAUTHORIZED, "Giriş başarısız", e.getMessage());
+    }
+
+    @ExceptionHandler(ExternalServiceException.class)
+    public ProblemDetail externalService(ExternalServiceException e) {
+        // İç hata ayrıntısı (adres, istisna) istemciye gönderilmez; yalnızca hangi servisin kullanılamadığı söylenir.
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Dış servis kullanılamıyor",
+                e.getService() + " şu anda yanıt vermiyor, lütfen daha sonra tekrar deneyin");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

@@ -2,6 +2,7 @@ package com.yesilim.web;
 
 import com.jayway.jsonpath.JsonPath;
 import com.yesilim.model.DailyWeather;
+import com.yesilim.model.Location;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -11,6 +12,8 @@ import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -66,7 +69,7 @@ class PlantApiIT extends ApiIntegrationTest {
     @Test
     void forecastAffectsOutdoorPlantPlan() throws Exception {
         LocalDate today = LocalDate.now();
-        when(weatherService.getForecast()).thenReturn(List.of(new DailyWeather(today.plusDays(1), 18, 20)));
+        when(weatherService.getForecast(any())).thenReturn(List.of(new DailyWeather(today.plusDays(1), 18, 20)));
 
         mvc.perform(withToken(post("/api/plants"), token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -145,5 +148,63 @@ class PlantApiIT extends ApiIntegrationTest {
         mvc.perform(withToken(get("/api/plants/{id}", aysePlant), token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Fesleğen"));
+    }
+
+    @Test
+    void fertilizingScheduleAndFertilizeAction() throws Exception {
+        LocalDate today = LocalDate.now();
+        String body = mvc.perform(withToken(post("/api/plants"), token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json("""
+                                {"name": "Limon", "wateringIntervalDays": 3, "outdoor": false, "lastWatered": "%s",
+                                 "fertilizingIntervalDays": 30, "lastFertilized": "%s"}
+                                """, today, today.minusDays(10))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.fertilizingIntervalDays").value(30))
+                .andReturn().getResponse().getContentAsString();
+        long id = JsonPath.parse(body).read("$.id", Long.class);
+
+        mvc.perform(withToken(get("/api/plants"), token))
+                .andExpect(jsonPath("$[0].fertilizing.nextFertilizing").value(today.plusDays(20).toString()));
+
+        mvc.perform(withToken(post("/api/plants/{id}/fertilize", id), token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lastFertilized").value(today.toString()));
+        mvc.perform(withToken(get("/api/plants"), token))
+                .andExpect(jsonPath("$[0].fertilizing.nextFertilizing").value(today.plusDays(30).toString()));
+    }
+
+    @Test
+    void plantWithoutFertilizingIntervalHasNoFertilizingPlan() throws Exception {
+        createPlant(token, "Kaktüs");
+
+        mvc.perform(withToken(get("/api/plants"), token))
+                .andExpect(jsonPath("$[0].fertilizing").doesNotExist());
+    }
+
+    @Test
+    void invalidFertilizingIntervalIsRejected() throws Exception {
+        mvc.perform(withToken(post("/api/plants"), token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json("""
+                                {"name": "Limon", "wateringIntervalDays": 3, "lastWatered": "%s", "fertilizingIntervalDays": 3}
+                                """, LocalDate.now())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.fertilizingIntervalDays").exists());
+    }
+
+    @Test
+    void forecastIsRequestedForTheUsersCity() throws Exception {
+        createPlant(token, "Fesleğen");
+        mvc.perform(withToken(put("/api/me/location"), token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"cityName": "Ankara", "latitude": 39.92, "longitude": 32.85}
+                                """))
+                .andExpect(status().isOk());
+
+        mvc.perform(withToken(get("/api/plants"), token)).andExpect(status().isOk());
+
+        verify(weatherService).getForecast(new Location("Ankara", 39.92, 32.85));
     }
 }

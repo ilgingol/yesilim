@@ -88,3 +88,43 @@ Branch: `feature/auth`
 ### Açık konular
 - Giriş denemelerine hız sınırı (rate limiting) henüz yok; canlıya çıkmadan önce değerlendirilecek.
 - Web sayfaları geçicidir; Gün 5'te React arayüzü aynı JWT API'sini kullanacak.
+
+---
+
+## 20 Aralık 2026 – Gün 4: Yedekli hava durumu, şehir seçimi, gübreleme
+
+Branch: `feature/weather`
+
+### Yapılanlar
+- Hava durumu kodu `com.yesilim.weather` paketine taşındı ve yeniden tasarlandı:
+  - `WeatherProvider` arayüzü; `OpenWeatherMapProvider` (ana) ve `OpenMeteoWeatherProvider` (yedek).
+  - `ResilientWeatherService`: sağlayıcıları sırayla dener, başarılı yanıtı konum başına 30 dk önbellekte tutar.
+  - OpenWeatherMap'in 3 saatlik tahminleri şehrin yerel gününe göre günlük değerlere çevriliyor.
+- `V3__kullanici_konumu.sql`: kullanıcının şehri ve koordinatları; şehir arama (Open-Meteo Geocoding), `/settings` sayfası ve `PUT /api/me/location`.
+- `V4__gubreleme_takvimi.sql`: isteğe bağlı gübreleme aralığı ve son gübreleme tarihi; `FertilizingScheduler`, "Gübreledim" butonu ve `POST /api/plants/{id}/fertilize`.
+- Ana sayfada 5 günlük hava şeridi; üst bilgide seçili şehir. Ortak üst bilgi Thymeleaf fragment'ına taşındı.
+- Dış servis kullanılamadığında API `503` (RFC 7807) döner.
+- Testler 49'dan 95'e çıktı (55 unit, 40 entegrasyon), hepsi geçiyor.
+- Gerçek PostgreSQL'de V3 ve V4 migration'ları uygulandı; anahtarsız çalıştırmada Open-Meteo'ya geçiş, İstanbul ve Ankara için ayrı tahminler ve şehir değiştirme tarayıcıda doğrulandı.
+- Gerçek OpenWeatherMap anahtarıyla uçtan uca doğrulandı: anahtar yalnızca geliştiricinin terminalinde gizli girişle ortam değişkeni olarak verildi, açılışta sağlayıcı etkin göründü ve Ankara tahmini OpenWeatherMap'ten alındı (log: "Hava tahmini OpenWeatherMap servisinden alındı (Ankara, 5 gün)").
+
+### Kararlar
+| Karar | Neden |
+|---|---|
+| Sağlayıcılar `WeatherProvider` arayüzü arkasında, `@Order` ile öncelik sırası | Yeni bir hava servisi eklemek mevcut kodu değiştirmeyi gerektirmez (açık/kapalı ilkesi). Yedeğe geçiş mantığı tek bir yerde ve servislerden bağımsız test edilir. |
+| Sağlayıcı hata durumunda **istisna fırlatır**, boş liste dönmez | "Servis çöktü" ile "tahmin boş" ayrılabilir; yedeğe geçiş kararı açıkça verilir. Boş yanıt da hata sayılır. |
+| Anahtar yoksa OpenWeatherMap **devre dışı** sayılır | Uygulama anahtarsız da çalışır (yerel geliştirme, CI); gereksiz başarısız istek yapılmaz. Açılışta hangi sağlayıcıların etkin olduğu loglanır. |
+| Bağlantı 3 sn, okuma 5 sn zaman aşımı | Zaman aşımı olmazsa yanıt vermeyen ana servis kullanıcıyı uzun süre bekletir ve yedeğe geçiş anlamsızlaşır. |
+| Konum başına 30 dk önbellek; hatalar önbelleğe alınmaz | Hava tahmini dakikalar içinde değişmez. Ücretsiz plan sınırları korunur, sayfa hızlanır. Hata önbelleğe alınsaydı servis düzeldikten sonra 30 dk boyunca boş tahmin görünürdü. Yakın koordinatlar (~1 km) aynı kaydı paylaşır. Önbellek sınırlıdır (1000 konum). |
+| Harici kütüphane yerine küçük, `Clock` ile çalışan bir önbellek | Tek ihtiyaç süreli saklama; bağımlılık eklemeden deterministik olarak test edilebiliyor. Birden fazla sunucuya çıkıldığında Redis gibi paylaşımlı bir önbelleğe geçilebilir. |
+| API anahtarı istek adresinde olduğundan hata mesajlarına adres yazılmaz | Spring'in hata mesajları istek adresini içerebilir; anahtarın loglara sızması test ile engellendi. |
+| Şehir arama için Open-Meteo Geocoding | Ücretsiz, anahtarsız, Türkçe sonuç verir ve ek bir gizli bilgi gerektirmez. |
+| Konum `@Embeddable` bir `Location` kaydı (record), varsayılan İstanbul | Şehir adı ve koordinatlar birlikte anlamlıdır ve birlikte değişir. Mevcut kullanıcılar migration'daki varsayılanla geçerli bir konuma sahip olur. |
+| Konum ve gübreleme için **iki ayrı migration** (V3, V4) | Her migration tek bir mantıksal değişiklik içerir; geçmişi okumak ve gerekirse geri almak kolaylaşır. |
+| Gübreleme isteğe bağlı; dış mekânda yağmurlu ve ≥ 30 °C günlerde ertelenir, en fazla 7 gün | Her bitki gübre istemez. Yağmur gübreyi yıkar, aşırı sıcakta kök yanığı riski artar. Üst sınır, uzun yağmurlu dönemlerde gübrelemenin süresiz ertelenmesini önler. |
+| Dış servis hatası API'de `503` | İstemci, kendi hatası (`4xx`) ile geçici bir dış sorunu ayırt edebilir; iç ayrıntılar yanıtta yer almaz. |
+
+### Açık konular
+- CI ve canlı ortam için OpenWeatherMap anahtarı Gün 13'te GitHub Secrets / Render ortam değişkeni olarak eklenecek.
+- OpenWeatherMap'in ücretsiz tahmini 3 saatlik dilimlerle başladığından, gece geç saatte o günün tahmini bulunmayabilir; takvim bu günü hava durumu olmadan değerlendirir.
+- HTTP seviyesindeki servis testleri Gün 7'de WireMock ile uygulama bağlamında genişletilecek.

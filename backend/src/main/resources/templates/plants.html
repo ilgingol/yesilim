@@ -7,20 +7,22 @@
     <link rel="stylesheet" th:href="@{/style.css}">
 </head>
 <body>
-<header class="app-header">
-    <div>
-        <h1>🌿 Yeşilim</h1>
-        <p>Hava durumuna göre bitki bakım takvimi</p>
-    </div>
-    <div class="user-menu">
-        <span id="current-user" th:text="${currentUserName}">Kullanıcı</span>
-        <form th:action="@{/logout}" method="post">
-            <button id="logout-button" type="submit" class="header-button">Çıkış yap</button>
-        </form>
-    </div>
-</header>
+<header th:replace="~{fragments/header :: header}"></header>
 
 <main>
+    <section id="forecast" class="forecast" th:unless="${#lists.isEmpty(forecast)}">
+        <div class="forecast-day" th:each="day, stat : ${forecast}" th:if="${stat.index < 5}">
+            <div class="forecast-date" th:text="${#temporals.format(day.date, 'EEE d MMM', new java.util.Locale('tr'))}">Pzt 21 Ara</div>
+            <div class="forecast-icon"
+                 th:text="${day.precipitationMm >= 5} ? '🌧️' : (${day.precipitationMm > 0} ? '🌦️' : (${day.maxTemperature >= 30} ? '🔥' : '☀️'))">☀️</div>
+            <div class="forecast-temp" th:text="${#numbers.formatDecimal(day.maxTemperature, 1, 0)} + '°'">12°</div>
+            <div class="forecast-rain muted" th:text="${#numbers.formatDecimal(day.precipitationMm, 1, 1)} + ' mm'">0,0 mm</div>
+        </div>
+    </section>
+    <p id="forecast-unavailable" class="alert alert-info" th:if="${#lists.isEmpty(forecast)}">
+        Hava durumu şu anda alınamıyor; takvim hava durumu olmadan hesaplandı.
+    </p>
+
     <div class="toolbar">
         <h2>Bitkilerim</h2>
         <a id="add-plant" class="button" th:href="@{/plants/new}">+ Bitki ekle</a>
@@ -33,9 +35,8 @@
         <tr>
             <th>Bitki</th>
             <th>Yer</th>
-            <th>Son sulama</th>
             <th>Sonraki sulama</th>
-            <th>Not</th>
+            <th>Sonraki gübreleme</th>
             <th></th>
         </tr>
         </thead>
@@ -44,14 +45,26 @@
             <td>
                 <strong class="plant-name" th:text="${item.plant.name}">Fesleğen</strong>
                 <div class="muted" th:text="${item.plant.species}">Ocimum basilicum</div>
+                <div class="muted" th:text="'Son sulama: ' + ${#temporals.format(item.plant.lastWatered, 'dd.MM.yyyy')}">Son sulama: 01.01.2026</div>
             </td>
             <td th:text="${item.plant.outdoor} ? 'Dış mekân' : 'İç mekân'">İç mekân</td>
-            <td th:text="${#temporals.format(item.plant.lastWatered, 'dd.MM.yyyy')}">01.01.2026</td>
-            <td class="next-watering" th:text="${#temporals.format(item.plan.nextWatering, 'dd.MM.yyyy')}">03.01.2026</td>
-            <td class="reason" th:text="${item.plan.reason}">Normal sulama takvimi</td>
+            <td>
+                <strong class="next-watering" th:text="${#temporals.format(item.plan.nextWatering, 'dd.MM.yyyy')}">03.01.2026</strong>
+                <div class="reason muted" th:text="${item.plan.reason}">Normal sulama takvimi</div>
+            </td>
+            <td>
+                <th:block th:if="${item.fertilizing != null}">
+                    <strong class="next-fertilizing" th:text="${#temporals.format(item.fertilizing.nextFertilizing, 'dd.MM.yyyy')}">10.01.2026</strong>
+                    <div class="fertilizing-reason muted" th:text="${item.fertilizing.reason}">Normal gübreleme takvimi</div>
+                </th:block>
+                <span class="muted" th:if="${item.fertilizing == null}">Takip edilmiyor</span>
+            </td>
             <td class="actions">
                 <form th:action="@{/plants/{id}/water(id=${item.plant.id})}" method="post">
                     <button type="submit" class="water-button">💧 Suladım</button>
+                </form>
+                <form th:if="${item.fertilizing != null}" th:action="@{/plants/{id}/fertilize(id=${item.plant.id})}" method="post">
+                    <button type="submit" class="fertilize-button">🌱 Gübreledim</button>
                 </form>
                 <a th:href="@{/plants/{id}/edit(id=${item.plant.id})}">Düzenle</a>
                 <form th:action="@{/plants/{id}/delete(id=${item.plant.id})}" method="post">
