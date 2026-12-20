@@ -1,0 +1,22 @@
+# Derleme çıktıları
+target/
+build/
+
+# Yerel veritabanı
+data/
+
+# IDE dosyaları
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Gizli bilgiler (API anahtarları vb.)
+.env
+application-local.properties
+
+# İşletim sistemi
+.DS_Store
+Thumbs.db
