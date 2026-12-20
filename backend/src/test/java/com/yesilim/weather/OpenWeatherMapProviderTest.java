@@ -1,6 +1,7 @@
 package com.yesilim.weather;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yesilim.model.CurrentWeather;
 import com.yesilim.model.DailyWeather;
 import com.yesilim.model.Location;
 import org.junit.jupiter.api.BeforeEach;
@@ -108,5 +109,32 @@ class OpenWeatherMapProviderTest {
         assertThat(new OpenWeatherMapProvider(restClient, "   ").isEnabled()).isFalse();
         assertThat(new OpenWeatherMapProvider(restClient, null).isEnabled()).isFalse();
         assertThat(new OpenWeatherMapProvider(restClient, "anahtar").isEnabled()).isTrue();
+    }
+
+    @Test
+    void parsesCurrentWeatherAndConvertsWindToKmh() throws Exception {
+        String json = """
+                {"main": {"temp": -0.8, "feels_like": -4.1}, "wind": {"speed": 2.5}, "name": "Ankara"}
+                """;
+
+        assertThat(OpenWeatherMapProvider.parseCurrent(new ObjectMapper().readTree(json)))
+                .isEqualTo(new CurrentWeather(-0.8, -4.1, 9.0, "OpenWeatherMap"));
+        assertThat(OpenWeatherMapProvider.parseCurrent(new ObjectMapper().readTree("{\"cod\": 200}"))).isNull();
+    }
+
+    @Test
+    void currentWeatherRequestUsesWeatherEndpoint() {
+        server.expect(requestTo(startsWith("https://owm.test/data/2.5/weather")))
+                .andExpect(queryParam("lat", "41.01"))
+                .andExpect(queryParam("units", "metric"))
+                .andRespond(withSuccess("""
+                        {"main": {"temp": 12.3}}
+                        """, MediaType.APPLICATION_JSON));
+
+        CurrentWeather current = new OpenWeatherMapProvider(restClient, "test-anahtari").fetchCurrent(ISTANBUL);
+
+        assertThat(current.temperature()).isEqualTo(12.3);
+        assertThat(current.feelsLike()).isNull();
+        server.verify();
     }
 }

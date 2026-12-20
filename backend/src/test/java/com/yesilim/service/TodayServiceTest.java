@@ -1,6 +1,7 @@
 package com.yesilim.service;
 
 import com.yesilim.model.CareType;
+import com.yesilim.model.CurrentWeather;
 import com.yesilim.model.DailyWeather;
 import com.yesilim.model.FertilizingPlan;
 import com.yesilim.model.Location;
@@ -11,6 +12,7 @@ import com.yesilim.service.PlantService.Overview;
 import com.yesilim.service.PlantService.PlantWithPlan;
 import com.yesilim.service.TodayService.CareTask;
 import com.yesilim.service.TodayService.TodaySummary;
+import com.yesilim.weather.WeatherService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,6 +23,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -33,13 +36,15 @@ class TodayServiceTest {
 
     @Mock
     private PlantService plantService;
+    @Mock
+    private WeatherService weatherService;
 
     private TodayService service;
 
     @BeforeEach
     void setUp() {
         Clock fixed = Clock.fixed(TODAY.atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
-        service = new TodayService(plantService, new WeatherAlertService(), fixed);
+        service = new TodayService(plantService, new WeatherAlertService(), weatherService, fixed);
     }
 
     private static PlantWithPlan item(long id, String name, LocalDate lastWatered, int interval, LocalDate nextWatering,
@@ -130,5 +135,22 @@ class TodayServiceTest {
             assertThat(alert.type()).isEqualTo(WeatherAlertService.AlertType.FROST);
             assertThat(alert.plantNames()).containsExactly("Domates");
         });
+    }
+
+    @Test
+    void currentWeatherIsIncludedWhenAvailable() {
+        givenOverview(List.of());
+        CurrentWeather now = new CurrentWeather(-0.4, -3.3, 4.6, "Open-Meteo");
+        when(weatherService.getCurrent(Location.DEFAULT)).thenReturn(Optional.of(now));
+
+        assertThat(service.summary(OWNER_ID).current()).isEqualTo(now);
+    }
+
+    @Test
+    void missingCurrentWeatherIsNull() {
+        givenOverview(List.of());
+        when(weatherService.getCurrent(Location.DEFAULT)).thenReturn(Optional.empty());
+
+        assertThat(service.summary(OWNER_ID).current()).isNull();
     }
 }

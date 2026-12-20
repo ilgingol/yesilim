@@ -3,11 +3,13 @@ package com.yesilim.service;
 import com.yesilim.model.CareType;
 import com.yesilim.model.DailyWeather;
 import com.yesilim.model.Location;
+import com.yesilim.model.CurrentWeather;
 import com.yesilim.model.Plant;
 import com.yesilim.model.Season;
 import com.yesilim.service.PlantService.Overview;
 import com.yesilim.service.PlantService.PlantWithPlan;
 import com.yesilim.service.WeatherAlertService.WeatherAlert;
+import com.yesilim.weather.WeatherService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,11 +32,14 @@ public class TodayService {
 
     private final PlantService plantService;
     private final WeatherAlertService alertService;
+    private final WeatherService weatherService;
     private final Clock clock;
 
-    public TodayService(PlantService plantService, WeatherAlertService alertService, Clock clock) {
+    public TodayService(PlantService plantService, WeatherAlertService alertService, WeatherService weatherService,
+                        Clock clock) {
         this.plantService = plantService;
         this.alertService = alertService;
+        this.weatherService = weatherService;
         this.clock = clock;
     }
 
@@ -42,7 +47,12 @@ public class TodayService {
     public record CareTask(long plantId, String plantName, CareType type, LocalDate dueDate, String reason, boolean overdue) {
     }
 
-    public record TodaySummary(LocalDate date, Location location, Season season, DailyWeather weather,
+    /**
+     * @param current anlık hava; alınamazsa {@code null}
+     * @param weather bugünün günlük tahmini (en yüksek/en düşük, yağış); yoksa {@code null}
+     */
+    public record TodaySummary(LocalDate date, Location location, Season season, CurrentWeather current,
+                               DailyWeather weather,
                                List<DailyWeather> forecast, List<WeatherAlert> alerts,
                                List<CareTask> tasks, List<CareTask> upcoming, int plantCount) {
     }
@@ -75,7 +85,8 @@ public class TodayService {
         DailyWeather weather = overview.forecast().stream().filter(d -> d.date().equals(today)).findFirst().orElse(null);
         List<Plant> plants = overview.plants().stream().map(PlantWithPlan::plant).toList();
         List<WeatherAlert> alerts = alertService.alerts(plants, overview.forecast(), today);
-        return new TodaySummary(today, overview.location(), overview.season(), weather, overview.forecast(), alerts,
+        CurrentWeather current = weatherService.getCurrent(overview.location()).orElse(null);
+        return new TodaySummary(today, overview.location(), overview.season(), current, weather, overview.forecast(), alerts,
                 tasks, upcoming, plants.size());
     }
 

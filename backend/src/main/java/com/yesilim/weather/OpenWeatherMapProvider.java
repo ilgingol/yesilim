@@ -1,6 +1,7 @@
 package com.yesilim.weather;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.yesilim.model.CurrentWeather;
 import com.yesilim.model.DailyWeather;
 import com.yesilim.model.Location;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -82,6 +83,44 @@ public class OpenWeatherMapProvider implements WeatherProvider {
      * 3 saatlik tahminleri yerel güne göre gruplar: günün en yüksek sıcaklığı ve toplam yağış (yağmur + kar).
      * Tarihler, yanıttaki şehir saat dilimine (city.timezone, saniye) göre hesaplanır.
      */
+    @Override
+    public CurrentWeather fetchCurrent(Location location) {
+        JsonNode root;
+        try {
+            root = restClient.get()
+                    .uri(uri -> uri.path("/data/2.5/weather")
+                            .queryParam("lat", location.latitude())
+                            .queryParam("lon", location.longitude())
+                            .queryParam("units", "metric")
+                            .queryParam("appid", apiKey)
+                            .build())
+                    .retrieve()
+                    .body(JsonNode.class);
+        } catch (RestClientException e) {
+            // Mesaja istek adresi eklenmez: adres API anahtarını içerir ve loglara yazılmamalıdır.
+            throw new ExternalServiceException(NAME, "istek başarısız (" + e.getClass().getSimpleName() + ")", e);
+        }
+        CurrentWeather current = parseCurrent(root);
+        if (current == null) {
+            throw new ExternalServiceException(NAME, "yanıtta anlık hava verisi yok");
+        }
+        return current;
+    }
+
+    /** "Current weather" yanıtı; sıcaklık yoksa {@code null}. Rüzgâr m/sn gelir, km/s'e çevrilir. */
+    static CurrentWeather parseCurrent(JsonNode root) {
+        JsonNode main = root == null ? null : root.get("main");
+        if (main == null || !main.path("temp").isNumber()) {
+            return null;
+        }
+        JsonNode feelsLike = main.path("feels_like");
+        JsonNode wind = root.path("wind").path("speed");
+        return new CurrentWeather(main.get("temp").asDouble(),
+                feelsLike.isNumber() ? feelsLike.asDouble() : null,
+                wind.isNumber() ? round(wind.asDouble() * METERS_PER_SECOND_TO_KMH) : null,
+                NAME);
+    }
+
     static List<DailyWeather> parse(JsonNode root) {
         if (root == null || !root.path("list").isArray()) {
             return List.of();

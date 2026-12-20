@@ -1,5 +1,6 @@
 package com.yesilim.weather;
 
+import com.yesilim.model.CurrentWeather;
 import com.yesilim.model.DailyWeather;
 import com.yesilim.model.Location;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ class ResilientWeatherServiceTest {
         private final List<DailyWeather> forecast;
         private boolean failing;
         final AtomicInteger calls = new AtomicInteger();
+        final AtomicInteger currentCalls = new AtomicInteger();
 
         FakeProvider(String name, boolean enabled, List<DailyWeather> forecast) {
             this.name = name;
@@ -48,6 +50,15 @@ class ResilientWeatherServiceTest {
                 throw new ExternalServiceException(name, "servis çöktü");
             }
             return forecast;
+        }
+
+        @Override
+        public CurrentWeather fetchCurrent(Location location) {
+            currentCalls.incrementAndGet();
+            if (failing) {
+                throw new ExternalServiceException(name, "servis çöktü");
+            }
+            return new CurrentWeather(forecast.getFirst().maxTemperature() - 10, null, null, name);
         }
     }
 
@@ -72,7 +83,7 @@ class ResilientWeatherServiceTest {
     private final MutableClock clock = new MutableClock();
 
     private ResilientWeatherService service(WeatherProvider... providers) {
-        return new ResilientWeatherService(List.of(providers), clock, Duration.ofMinutes(30));
+        return new ResilientWeatherService(List.of(providers), clock, Duration.ofMinutes(30), Duration.ofMinutes(10));
     }
 
     @Test
@@ -140,6 +151,36 @@ class ResilientWeatherServiceTest {
         service.getForecast(new Location("Ankara", 39.92, 32.85));
 
         assertThat(primary.calls).hasValue(2);
+    }
+
+    @Test
+    void currentWeatherFallsBackToNextProvider() {
+        primary.failing = true;
+
+        assertThat(service(primary, backup).getCurrent(ISTANBUL))
+                .hasValueSatisfying(c -> assertThat(c.source()).isEqualTo("Yedek"));
+    }
+
+    @Test
+    void currentWeatherIsEmptyWhenAllProvidersFail() {
+        primary.failing = true;
+        backup.failing = true;
+
+        assertThat(service(primary, backup).getCurrent(ISTANBUL)).isEmpty();
+    }
+
+    @Test
+    void currentWeatherHasShorterCacheThanForecast() {
+        ResilientWeatherService service = service(primary);
+
+        service.getForecast(ISTANBUL);
+        service.getCurrent(ISTANBUL);
+        clock.advance(Duration.ofMinutes(11));
+        service.getForecast(ISTANBUL);
+        service.getCurrent(ISTANBUL);
+
+        assertThat(primary.calls).hasValue(1);
+        assertThat(primary.currentCalls).hasValue(2);
     }
 
     @Test

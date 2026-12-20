@@ -1,6 +1,7 @@
 package com.yesilim.web;
 
 import com.jayway.jsonpath.JsonPath;
+import com.yesilim.model.CurrentWeather;
 import com.yesilim.model.DailyWeather;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -8,6 +9,7 @@ import org.springframework.http.MediaType;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
@@ -86,7 +88,20 @@ class TodayApiIT extends ApiIntegrationTest {
         mvc.perform(withToken(get("/api/today"), token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.weather.maxTemperature").value(27.5))
-                .andExpect(jsonPath("$.forecast", hasSize(1)));
+                .andExpect(jsonPath("$.forecast", hasSize(1)))
+                .andExpect(jsonPath("$.current").doesNotExist());
+    }
+
+    @Test
+    void currentWeatherIsReturnedWhenAvailable() throws Exception {
+        when(weatherService.getCurrent(any())).thenReturn(Optional.of(new CurrentWeather(-0.4, -3.3, 4.6, "Open-Meteo")));
+
+        mvc.perform(withToken(get("/api/today"), token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.current.temperature").value(-0.4))
+                .andExpect(jsonPath("$.current.feelsLike").value(-3.3))
+                .andExpect(jsonPath("$.current.windKmh").value(4.6))
+                .andExpect(jsonPath("$.current.source").value("Open-Meteo"));
     }
 
     @Test

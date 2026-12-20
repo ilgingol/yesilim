@@ -1,6 +1,7 @@
 package com.yesilim.weather;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yesilim.model.CurrentWeather;
 import com.yesilim.model.DailyWeather;
 import org.junit.jupiter.api.Test;
 
@@ -52,5 +53,18 @@ class OpenMeteoWeatherProviderTest {
     void missingDailyGivesEmptyList() throws Exception {
         assertThat(OpenMeteoWeatherProvider.parse(new ObjectMapper().readTree("{}"))).isEmpty();
         assertThat(OpenMeteoWeatherProvider.parse(null)).isEmpty();
+    }
+
+    @Test
+    void parsesCurrentWeather() throws Exception {
+        String json = """
+                {"current": {"time": "2026-12-21T01:15", "temperature_2m": -0.4,
+                             "apparent_temperature": -3.3, "wind_speed_10m": 4.6}}
+                """;
+
+        assertThat(OpenMeteoWeatherProvider.parseCurrent(new ObjectMapper().readTree(json)))
+                .isEqualTo(new CurrentWeather(-0.4, -3.3, 4.6, "Open-Meteo"));
+        assertThat(OpenMeteoWeatherProvider.parseCurrent(new ObjectMapper().readTree("{\"current\": {}}"))).isNull();
+        assertThat(OpenMeteoWeatherProvider.parseCurrent(null)).isNull();
     }
 }
