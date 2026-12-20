@@ -50,7 +50,7 @@ class PlantApiIT extends ApiIntegrationTest {
     private long createPlant(String accessToken, String name) throws Exception {
         String body = mvc.perform(withToken(post("/api/plants"), accessToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(plantJson(name, 3, false, LocalDate.now())))
+                        .content(plantJson(name, 3, false, TODAY)))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.parse(body).read("$.id", Long.class);
@@ -60,7 +60,7 @@ class PlantApiIT extends ApiIntegrationTest {
     void createAndListPlant() throws Exception {
         mvc.perform(withToken(post("/api/plants"), token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(plantJson("Fesleğen", 2, false, LocalDate.now())))
+                        .content(plantJson("Fesleğen", 2, false, TODAY)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").exists())
                 .andExpect(jsonPath("$.name").value("Fesleğen"))
@@ -69,12 +69,12 @@ class PlantApiIT extends ApiIntegrationTest {
         mvc.perform(withToken(get("/api/plants"), token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].plan.nextWatering").value(LocalDate.now().plusDays(2).toString()));
+                .andExpect(jsonPath("$[0].plan.nextWatering").value(TODAY.plusDays(2).toString()));
     }
 
     @Test
     void forecastAffectsOutdoorPlantPlan() throws Exception {
-        LocalDate today = LocalDate.now();
+        LocalDate today = TODAY;
         when(weatherService.getForecast(any())).thenReturn(List.of(new DailyWeather(today.plusDays(1), 18, 20)));
 
         mvc.perform(withToken(post("/api/plants"), token)
@@ -91,7 +91,7 @@ class PlantApiIT extends ApiIntegrationTest {
     void invalidPlantIsRejectedWithFieldErrors() throws Exception {
         mvc.perform(withToken(post("/api/plants"), token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(plantJson("", 0, false, LocalDate.now())))
+                        .content(plantJson("", 0, false, TODAY)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.name").exists())
                 .andExpect(jsonPath("$.errors.wateringIntervalDays").exists());
@@ -101,7 +101,7 @@ class PlantApiIT extends ApiIntegrationTest {
     void tooLongNameIsRejected() throws Exception {
         mvc.perform(withToken(post("/api/plants"), token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(plantJson("a".repeat(101), 3, false, LocalDate.now())))
+                        .content(plantJson("a".repeat(101), 3, false, TODAY)))
                 .andExpect(status().isBadRequest());
     }
 
@@ -111,13 +111,13 @@ class PlantApiIT extends ApiIntegrationTest {
 
         mvc.perform(withToken(put("/api/plants/{id}", id), token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(plantJson("Aloe Vera", 10, false, LocalDate.now().minusDays(5))))
+                        .content(plantJson("Aloe Vera", 10, false, TODAY.minusDays(5))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Aloe Vera"));
 
         mvc.perform(withToken(post("/api/plants/{id}/water", id), token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.lastWatered").value(LocalDate.now().toString()));
+                .andExpect(jsonPath("$.lastWatered").value(TODAY.toString()));
 
         mvc.perform(withToken(delete("/api/plants/{id}", id), token)).andExpect(status().isNoContent());
         mvc.perform(withToken(get("/api/plants/{id}", id), token))
@@ -140,7 +140,7 @@ class PlantApiIT extends ApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[0].type").value("FERTILIZED"))
-                .andExpect(jsonPath("$[0].date").value(LocalDate.now().toString()))
+                .andExpect(jsonPath("$[0].date").value(TODAY.toString()))
                 .andExpect(jsonPath("$[1].type").value("WATERED"));
     }
 
@@ -161,7 +161,7 @@ class PlantApiIT extends ApiIntegrationTest {
         mvc.perform(get("/api/plants")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/plants")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(plantJson("Fesleğen", 2, false, LocalDate.now())))
+                        .content(plantJson("Fesleğen", 2, false, TODAY)))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -176,7 +176,7 @@ class PlantApiIT extends ApiIntegrationTest {
         mvc.perform(withToken(get("/api/plants/{id}", aysePlant), mehmet)).andExpect(status().isNotFound());
         mvc.perform(withToken(put("/api/plants/{id}", aysePlant), mehmet)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(plantJson("Ele geçirildi", 3, false, LocalDate.now())))
+                        .content(plantJson("Ele geçirildi", 3, false, TODAY)))
                 .andExpect(status().isNotFound());
         mvc.perform(withToken(post("/api/plants/{id}/water", aysePlant), mehmet)).andExpect(status().isNotFound());
         mvc.perform(withToken(delete("/api/plants/{id}", aysePlant), mehmet)).andExpect(status().isNotFound());
@@ -189,7 +189,7 @@ class PlantApiIT extends ApiIntegrationTest {
 
     @Test
     void fertilizingScheduleAndFertilizeAction() throws Exception {
-        LocalDate today = LocalDate.now();
+        LocalDate today = TODAY;
         String body = mvc.perform(withToken(post("/api/plants"), token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json("""
@@ -225,7 +225,7 @@ class PlantApiIT extends ApiIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json("""
                                 {"name": "Limon", "wateringIntervalDays": 3, "lastWatered": "%s", "fertilizingIntervalDays": 3}
-                                """, LocalDate.now())))
+                                """, TODAY)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.fertilizingIntervalDays").exists());
     }

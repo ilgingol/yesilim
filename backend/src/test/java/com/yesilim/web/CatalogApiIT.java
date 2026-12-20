@@ -31,7 +31,7 @@ class CatalogApiIT extends ApiIntegrationTest {
     private String plantJson(String name, Long speciesId) {
         return json("""
                 {"name": "%s", "wateringIntervalDays": 2, "outdoor": false, "lastWatered": "%s", "speciesId": %s}
-                """, name, LocalDate.now(), speciesId);
+                """, name, TODAY, speciesId);
     }
 
     @Test

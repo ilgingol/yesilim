@@ -127,7 +127,7 @@ class AuthApiIT extends ApiIntegrationTest {
     void expiredTokenIsRejected() throws Exception {
         register("ayse@ornek.com", "Ayşe");
         long userId = userRepository.findByEmail("ayse@ornek.com").orElseThrow().getId();
-        Instant issuedAt = Instant.now().minus(2, ChronoUnit.HOURS);
+        Instant issuedAt = TODAY.atTime(9, 0).atZone(ZONE).toInstant().minus(2, ChronoUnit.HOURS);
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(TokenService.ISSUER)
                 .subject("ayse@ornek.com")

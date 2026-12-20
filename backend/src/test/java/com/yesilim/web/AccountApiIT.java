@@ -101,7 +101,7 @@ class AccountApiIT extends ApiIntegrationTest {
 
     @Test
     void forecastEndpointReturnsDailyForecast() throws Exception {
-        LocalDate today = LocalDate.now();
+        LocalDate today = TODAY;
         when(weatherService.getForecast(any())).thenReturn(List.of(new DailyWeather(today, 18.5, 2.0)));
 
         mvc.perform(withToken(get("/api/me/forecast"), token))

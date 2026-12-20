@@ -19,11 +19,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class TokenServiceTest {
 
     private static final String SECRET = "test-icin-en-az-otuz-iki-karakterlik-anahtar";
-    private static final Instant NOW = Instant.now();
+    private static final Instant NOW = Instant.parse("2026-04-15T06:00:00Z");
+    private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
 
     private final JwtConfig config = new JwtConfig();
     private final SecretKey key = JwtConfig.createSigningKey(SECRET);
-    private final JwtDecoder decoder = config.jwtDecoder(key);
+    private final JwtDecoder decoder = config.jwtDecoder(key, CLOCK);
 
     private AppUser user() {
         AppUser user = new AppUser("ayse@ornek.com", "hash", "Ayşe", NOW);
@@ -32,7 +33,7 @@ class TokenServiceTest {
     }
 
     private TokenService tokenService(SecretKey signingKey) {
-        return new TokenService(config.jwtEncoder(signingKey), Clock.fixed(NOW, ZoneOffset.UTC), Duration.ofHours(8));
+        return new TokenService(config.jwtEncoder(signingKey), CLOCK, Duration.ofHours(8));
     }
 
     @Test
@@ -52,6 +53,17 @@ class TokenServiceTest {
         String forged = tokenService(otherKey).issue(user()).value();
 
         assertThatThrownBy(() -> decoder.decode(forged)).isInstanceOf(JwtException.class);
+    }
+
+    @Test
+    void tokenExpiryIsCheckedWithTheApplicationClock() {
+        String token = tokenService(key).issue(user()).value();
+        Clock nineHoursLater = Clock.offset(CLOCK, Duration.ofHours(9));
+
+        assertThat(decoder.decode(token).getSubject()).isEqualTo("ayse@ornek.com");
+        assertThatThrownBy(() -> config.jwtDecoder(key, nineHoursLater).decode(token))
+                .isInstanceOf(JwtException.class)
+                .hasMessageContaining("expired");
     }
 
     @Test
