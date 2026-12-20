@@ -5,6 +5,7 @@ import com.yesilim.model.DailyWeather;
 import com.yesilim.model.FertilizingPlan;
 import com.yesilim.model.Location;
 import com.yesilim.model.Plant;
+import com.yesilim.model.Season;
 import com.yesilim.model.WateringPlan;
 import com.yesilim.service.PlantService.Overview;
 import com.yesilim.service.PlantService.PlantWithPlan;
@@ -38,18 +39,19 @@ class TodayServiceTest {
     @BeforeEach
     void setUp() {
         Clock fixed = Clock.fixed(TODAY.atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
-        service = new TodayService(plantService, fixed);
+        service = new TodayService(plantService, new WeatherAlertService(), fixed);
     }
 
     private static PlantWithPlan item(long id, String name, LocalDate lastWatered, int interval, LocalDate nextWatering,
                                       FertilizingPlan fertilizing) {
         Plant plant = new Plant(name, null, interval, false, lastWatered);
         plant.setId(id);
-        return new PlantWithPlan(plant, new WateringPlan(nextWatering, "Normal sulama takvimi"), fertilizing);
+        boolean overdue = lastWatered.plusDays(interval).isBefore(TODAY);
+        return new PlantWithPlan(plant, new WateringPlan(nextWatering, "Normal sulama takvimi", overdue), fertilizing);
     }
 
     private void givenOverview(List<DailyWeather> forecast, PlantWithPlan... plants) {
-        when(plantService.overview(OWNER_ID)).thenReturn(new Overview(Location.DEFAULT, forecast, List.of(plants)));
+        when(plantService.overview(OWNER_ID)).thenReturn(new Overview(Location.DEFAULT, Season.SUMMER, forecast, List.of(plants)));
     }
 
     @Test
@@ -112,5 +114,21 @@ class TodayServiceTest {
         givenOverview(List.of(new DailyWeather(TODAY.plusDays(1), 20, 0)));
 
         assertThat(service.summary(OWNER_ID).weather()).isNull();
+    }
+
+    @Test
+    void weatherAlertsAndSeasonAreIncluded() {
+        Plant tomato = new Plant("Domates", null, 2, true, TODAY);
+        tomato.setId(9L);
+        PlantWithPlan outdoor = new PlantWithPlan(tomato, new WateringPlan(TODAY.plusDays(2), "Normal sulama takvimi"), null);
+        givenOverview(List.of(new DailyWeather(TODAY.plusDays(1), 4, -2.0, 0, 10.0)), outdoor);
+
+        TodaySummary summary = service.summary(OWNER_ID);
+
+        assertThat(summary.season()).isEqualTo(Season.SUMMER);
+        assertThat(summary.alerts()).singleElement().satisfies(alert -> {
+            assertThat(alert.type()).isEqualTo(WeatherAlertService.AlertType.FROST);
+            assertThat(alert.plantNames()).containsExactly("Domates");
+        });
     }
 }

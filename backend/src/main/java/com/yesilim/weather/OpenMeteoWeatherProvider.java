@@ -50,7 +50,7 @@ public class OpenMeteoWeatherProvider implements WeatherProvider {
                     .uri(uri -> uri.path("/v1/forecast")
                             .queryParam("latitude", location.latitude())
                             .queryParam("longitude", location.longitude())
-                            .queryParam("daily", "temperature_2m_max,precipitation_sum")
+                            .queryParam("daily", "temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max")
                             .queryParam("timezone", "auto")
                             .queryParam("forecast_days", 7)
                             .build())
@@ -75,12 +75,22 @@ public class OpenMeteoWeatherProvider implements WeatherProvider {
         JsonNode dates = daily.get("time");
         JsonNode temps = daily.get("temperature_2m_max");
         JsonNode rain = daily.get("precipitation_sum");
+        JsonNode minTemps = daily.path("temperature_2m_min");
+        JsonNode wind = daily.path("wind_speed_10m_max"); // Open-Meteo varsayılan birimi km/s
         for (int i = 0; i < dates.size(); i++) {
             result.add(new DailyWeather(
                     LocalDate.parse(dates.get(i).asText()),
                     temps.get(i).asDouble(),
-                    rain.get(i).asDouble()));
+                    optional(minTemps, i),
+                    rain.get(i).asDouble(),
+                    optional(wind, i)));
         }
         return result;
+    }
+
+    /** Alan yoksa veya o gün için değer boşsa {@code null}. */
+    private static Double optional(JsonNode values, int index) {
+        JsonNode value = values.path(index);
+        return value.isNumber() ? value.asDouble() : null;
     }
 }

@@ -4,8 +4,10 @@ import com.yesilim.model.CareType;
 import com.yesilim.model.DailyWeather;
 import com.yesilim.model.Location;
 import com.yesilim.model.Plant;
+import com.yesilim.model.Season;
 import com.yesilim.service.PlantService.Overview;
 import com.yesilim.service.PlantService.PlantWithPlan;
+import com.yesilim.service.WeatherAlertService.WeatherAlert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,10 +29,12 @@ public class TodayService {
     static final int UPCOMING_DAYS = 3;
 
     private final PlantService plantService;
+    private final WeatherAlertService alertService;
     private final Clock clock;
 
-    public TodayService(PlantService plantService, Clock clock) {
+    public TodayService(PlantService plantService, WeatherAlertService alertService, Clock clock) {
         this.plantService = plantService;
+        this.alertService = alertService;
         this.clock = clock;
     }
 
@@ -38,7 +42,8 @@ public class TodayService {
     public record CareTask(long plantId, String plantName, CareType type, LocalDate dueDate, String reason, boolean overdue) {
     }
 
-    public record TodaySummary(LocalDate date, Location location, DailyWeather weather, List<DailyWeather> forecast,
+    public record TodaySummary(LocalDate date, Location location, Season season, DailyWeather weather,
+                               List<DailyWeather> forecast, List<WeatherAlert> alerts,
                                List<CareTask> tasks, List<CareTask> upcoming, int plantCount) {
     }
 
@@ -52,7 +57,7 @@ public class TodayService {
         for (PlantWithPlan item : overview.plants()) {
             Plant plant = item.plant();
             add(new CareTask(plant.getId(), plant.getName(), CareType.WATERED, item.plan().nextWatering(),
-                    item.plan().reason(), isOverdue(plant.getLastWatered(), plant.getWateringIntervalDays(), today)),
+                    item.plan().reason(), item.plan().overdue()),
                     today, tasks, upcoming);
             if (item.fertilizing() != null) {
                 add(new CareTask(plant.getId(), plant.getName(), CareType.FERTILIZED, item.fertilizing().nextFertilizing(),
@@ -68,8 +73,10 @@ public class TodayService {
         upcoming.sort(order);
 
         DailyWeather weather = overview.forecast().stream().filter(d -> d.date().equals(today)).findFirst().orElse(null);
-        return new TodaySummary(today, overview.location(), weather, overview.forecast(), tasks, upcoming,
-                overview.plants().size());
+        List<Plant> plants = overview.plants().stream().map(PlantWithPlan::plant).toList();
+        List<WeatherAlert> alerts = alertService.alerts(plants, overview.forecast(), today);
+        return new TodaySummary(today, overview.location(), overview.season(), weather, overview.forecast(), alerts,
+                tasks, upcoming, plants.size());
     }
 
     private static void add(CareTask task, LocalDate today, List<CareTask> tasks, List<CareTask> upcoming) {

@@ -40,7 +40,7 @@ class TodayApiIT extends ApiIntegrationTest {
     void newUserHasNoTasks() throws Exception {
         mvc.perform(withToken(get("/api/today"), token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.date").value(LocalDate.now().toString()))
+                .andExpect(jsonPath("$.date").value(TODAY.toString()))
                 .andExpect(jsonPath("$.location.cityName").value("İstanbul"))
                 .andExpect(jsonPath("$.plantCount").value(0))
                 .andExpect(jsonPath("$.tasks", hasSize(0)))
@@ -49,7 +49,7 @@ class TodayApiIT extends ApiIntegrationTest {
 
     @Test
     void dueAndUpcomingPlantsAreListed() throws Exception {
-        LocalDate today = LocalDate.now();
+        LocalDate today = TODAY;
         createPlant("Fesleğen", 2, today.minusDays(5));   // 3 gün gecikmiş
         createPlant("Aloe", 10, today.minusDays(8));      // 2 gün sonra
         createPlant("Kaktüs", 30, today);                 // listelerde yok
@@ -67,7 +67,7 @@ class TodayApiIT extends ApiIntegrationTest {
 
     @Test
     void wateringRemovesTaskFromToday() throws Exception {
-        createPlant("Fesleğen", 2, LocalDate.now().minusDays(5));
+        createPlant("Fesleğen", 2, TODAY.minusDays(5));
         String id = JsonPath.read(
                 mvc.perform(withToken(get("/api/today"), token)).andReturn().getResponse().getContentAsString(),
                 "$.tasks[0].plantId").toString();
@@ -80,13 +80,38 @@ class TodayApiIT extends ApiIntegrationTest {
 
     @Test
     void todaysWeatherComesFromForecast() throws Exception {
-        LocalDate today = LocalDate.now();
+        LocalDate today = TODAY;
         when(weatherService.getForecast(any())).thenReturn(List.of(new DailyWeather(today, 27.5, 1.2)));
 
         mvc.perform(withToken(get("/api/today"), token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.weather.maxTemperature").value(27.5))
                 .andExpect(jsonPath("$.forecast", hasSize(1)));
+    }
+
+    @Test
+    void frostAlertForOutdoorPlantsAndSeason() throws Exception {
+        mvc.perform(withToken(post("/api/plants"), token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json("""
+                                {"name": "Domates", "wateringIntervalDays": 2, "outdoor": true, "lastWatered": "%s"}
+                                """, TODAY)))
+                .andExpect(status().isCreated());
+        createPlant("Orkide", 7, TODAY);
+        when(weatherService.getForecast(any())).thenReturn(List.of(
+                new DailyWeather(TODAY, 14, 6.0, 0, 12.0),
+                new DailyWeather(TODAY.plusDays(1), 5, -2.6, 0, 20.0)));
+
+        mvc.perform(withToken(get("/api/today"), token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.season").value("SPRING"))
+                .andExpect(jsonPath("$.forecast[1].minTemperature").value(-2.6))
+                .andExpect(jsonPath("$.alerts", hasSize(1)))
+                .andExpect(jsonPath("$.alerts[0].type").value("FROST"))
+                .andExpect(jsonPath("$.alerts[0].severity").value("DANGER"))
+                .andExpect(jsonPath("$.alerts[0].date").value(TODAY.plusDays(1).toString()))
+                .andExpect(jsonPath("$.alerts[0].plantNames", hasSize(1)))
+                .andExpect(jsonPath("$.alerts[0].plantNames[0]").value("Domates"));
     }
 
     @Test

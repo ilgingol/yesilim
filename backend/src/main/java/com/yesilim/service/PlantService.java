@@ -8,6 +8,7 @@ import com.yesilim.model.DailyWeather;
 import com.yesilim.model.FertilizingPlan;
 import com.yesilim.model.Location;
 import com.yesilim.model.Plant;
+import com.yesilim.model.Season;
 import com.yesilim.model.WateringPlan;
 import com.yesilim.repository.CareEventRepository;
 import com.yesilim.repository.PlantRepository;
@@ -61,8 +62,8 @@ public class PlantService {
     public record PlantWithPlan(Plant plant, WateringPlan plan, FertilizingPlan fertilizing) {
     }
 
-    /** Kullanıcının konumu, hava tahmini ve bitkilerinin bakım planları; tek hava sorgusuyla hesaplanır. */
-    public record Overview(Location location, List<DailyWeather> forecast, List<PlantWithPlan> plants) {
+    /** Kullanıcının konumu, mevsim, hava tahmini ve bitkilerinin bakım planları; tek hava sorgusuyla hesaplanır. */
+    public record Overview(Location location, Season season, List<DailyWeather> forecast, List<PlantWithPlan> plants) {
     }
 
     @Transactional(readOnly = true)
@@ -71,12 +72,13 @@ public class PlantService {
         List<Plant> plants = repository.findAllByOwnerIdOrderByNameAsc(ownerId);
         List<DailyWeather> forecast = weatherService.getForecast(location);
         LocalDate today = LocalDate.now(clock);
+        Season season = Season.of(today, location.latitude());
         List<PlantWithPlan> plans = plants.stream()
                 .map(p -> new PlantWithPlan(p,
-                        wateringScheduler.plan(p, forecast, today),
+                        wateringScheduler.plan(p, forecast, today, season),
                         fertilizingScheduler.plan(p, forecast, today).orElse(null)))
                 .toList();
-        return new Overview(location, forecast, plans);
+        return new Overview(location, season, forecast, plans);
     }
 
     @Transactional(readOnly = true)

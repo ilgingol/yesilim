@@ -87,19 +87,26 @@ public class OpenWeatherMapProvider implements WeatherProvider {
             return List.of();
         }
         ZoneOffset offset = ZoneOffset.ofTotalSeconds(root.path("city").path("timezone").asInt(0));
-        Map<LocalDate, double[]> days = new TreeMap<>(); // [0] en yüksek sıcaklık, [1] toplam yağış
+        // [0] en yüksek sıcaklık, [1] toplam yağış, [2] en düşük sıcaklık, [3] en yüksek rüzgâr (m/sn)
+        Map<LocalDate, double[]> days = new TreeMap<>();
         for (JsonNode entry : root.get("list")) {
             LocalDate date = Instant.ofEpochSecond(entry.path("dt").asLong()).atOffset(offset).toLocalDate();
-            double maxTemp = entry.path("main").path("temp_max").asDouble();
+            JsonNode main = entry.path("main");
             double precipitation = entry.path("rain").path("3h").asDouble(0) + entry.path("snow").path("3h").asDouble(0);
-            double[] day = days.computeIfAbsent(date, d -> new double[]{Double.NEGATIVE_INFINITY, 0});
-            day[0] = Math.max(day[0], maxTemp);
+            double[] day = days.computeIfAbsent(date,
+                    d -> new double[]{Double.NEGATIVE_INFINITY, 0, Double.POSITIVE_INFINITY, 0});
+            day[0] = Math.max(day[0], main.path("temp_max").asDouble());
             day[1] += precipitation;
+            day[2] = Math.min(day[2], main.path("temp_min").asDouble(main.path("temp_max").asDouble()));
+            day[3] = Math.max(day[3], entry.path("wind").path("speed").asDouble(0));
         }
         return days.entrySet().stream()
-                .map(e -> new DailyWeather(e.getKey(), e.getValue()[0], round(e.getValue()[1])))
+                .map(e -> new DailyWeather(e.getKey(), e.getValue()[0], round(e.getValue()[2]),
+                        round(e.getValue()[1]), round(e.getValue()[3] * METERS_PER_SECOND_TO_KMH)))
                 .toList();
     }
+
+    private static final double METERS_PER_SECOND_TO_KMH = 3.6;
 
     private static double round(double value) {
         return Math.round(value * 10) / 10.0;
