@@ -28,7 +28,7 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 
 | Madde | Karşılığı | Durum |
 |---|---|---|
-| Kod değişikliklerinin Git ile yönetilmesi | Git; her iş için Issue → branch → Pull Request | 🔄 Yerel repo hazır, GitHub Gün 1 |
+| Kod değişikliklerinin Git ile yönetilmesi | Git; her iş için Issue → branch → Pull Request | ✅ Her aşama ayrı branch ve PR ile |
 | Commit ve push | Conventional Commits biçiminde küçük, anlamlı commit'ler (`CLAUDE.md` kural 2) | ✅ |
 | Push ile pipeline'ın otomatik tetiklenmesi | `on: push` ve `on: pull_request` (main) | ✅ |
 
@@ -36,7 +36,7 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 
 | Madde | Karşılığı | Durum |
 |---|---|---|
-| Java sınıf/metotları için birim testleri | `*Test.java`: sulama kuralları, servisler, hava servisi okuma | ✅ 13 test |
+| Java sınıf/metotları için birim testleri | `*Test.java`: sulama kuralları, servisler, kimlik doğrulama, token, hava servisi okuma | ✅ 27 test |
 | JUnit ile senaryolar | JUnit 5, `@DisplayName` ile Türkçe senaryo adları | ✅ |
 | Başarılı/başarısız sonuçların raporlanması | Surefire raporları artifact olarak saklanır; GitHub'da test özeti; JaCoCo kapsam raporu | 🔄 Kapsam raporu Gün 6 |
 | Hata olursa pipeline'ın durması | `mvn test` başarısız → job kırmızı → sonraki aşamalar çalışmaz; kapsam < %80 ise de durur | 🔄 Kapsam eşiği Gün 6 |
@@ -45,10 +45,10 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 
 | Madde | Karşılığı | Durum |
 |---|---|---|
-| Katmanlar arası etkileşim | `*IT.java`: Controller → Service → Repository → DB gerçek Spring bağlamında | ✅ 5 test |
+| Katmanlar arası etkileşim | `*IT.java`: Güvenlik → Controller → Service → Repository → DB gerçek Spring bağlamında | ✅ 22 test |
 | Veritabanı entegrasyonu | Testcontainers ile **gerçek PostgreSQL** | ⏳ Gün 7 (şu an H2) |
 | Servis entegrasyonu | WireMock ile OpenWeatherMap ve Open-Meteo'nun HTTP seviyesinde taklidi; ana servis çökünce yedeğe geçişin testi | ⏳ Gün 7 |
-| API çağrıları ve veri akışı | MockMvc ile REST uçları: ekle, listele, sula, sil, doğrulama hataları, 404 | ✅ |
+| API çağrıları ve veri akışı | MockMvc ile REST uçları: kayıt, giriş, JWT doğrulama, ekle, listele, güncelle, sula, sil, doğrulama hataları, 401/404/409 | ✅ |
 | Entegrasyon hatalarının tespiti | Ayrı pipeline aşaması, ayrı rapor (Failsafe) | ✅ |
 
 ### 2.4 E2E Test
