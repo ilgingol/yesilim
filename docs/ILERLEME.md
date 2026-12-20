@@ -218,3 +218,16 @@ Gün 5 incelemesinde uygulamanın kullanıcı tarafı yetersiz bulundu. Plan ön
 | Token süresi uygulamanın saatiyle doğrulanıyor | Üretim ve doğrulama aynı saati kullanmalı; ayrıca testte saat sabitlenince token'lar geçerli kalır. |
 | Sıradaki ek: Yönetici rolü (Gün 5c) | Projeyi zenginleştirmek ve yetkilendirmeyi (rol tabanlı erişim) test edebilmek için kararlaştırıldı. |
 
+### Ek: Anlık hava (aynı gün)
+Telefonla karşılaştırmada Ankara için farklı değer görüldü. İnceleme: uygulamanın verisi Open-Meteo ile birebir aynı,
+bağımsız MET Norway tahminiyle 1–2 °C içinde. Farkın asıl nedeni gösterilen değerdi: telefon **şu anki** sıcaklığı
+(-0,4 °C), uygulama günün **en yüksek** sıcaklığını (8 °C) büyük yazıyordu.
+
+| Karar | Neden |
+|---|---|
+| Büyük rakam anlık sıcaklık; altında hissedilen ve günlük en yüksek/en düşük | Kullanıcının alışık olduğu gösterim; telefonla karşılaştırınca kafa karışıklığı olmaz. |
+| Bakım kuralları günlük değerlerle çalışmaya devam ediyor | Sulama ve don kararları anlık değil, günün tamamına göre verilmeli. |
+| Anlık hava 10 dk, tahmin 30 dk önbellekte | Anlık değer daha hızlı değişir; ücretsiz kullanım sınırları yine korunur. |
+| Anlık hava alınamazsa günlük en yüksek gösterilir | Hava servisi kısmen çalışmasa da panel boş kalmaz. |
+| Don uyarısında "gece" yerine "en düşük ... (genellikle sabaha karşı)" | Günün en düşük sıcaklığı çoğunlukla sabaha karşıdır; öğleden sonra "bu gece" yanıltıcıydı. |
+

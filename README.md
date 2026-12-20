@@ -20,6 +20,7 @@ Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulam
 - Modern, mobil uyumlu React arayüzü (telefonda alt menü)
 - **"Bugün" paneli:** günün havası, bugün yapılacak bakım işleri (gecikenler önce) ve önümüzdeki 3 günde yaklaşanlar
 - **Hava uyarıları:** don, kavurucu sıcak, fırtına ve sağanak için dış mekân bitkilerine özel uyarı ve öneri
+- **Anlık hava:** şu anki ve hissedilen sıcaklık, günün en yüksek/en düşük değerleri, rüzgâr
 - **Mevsime göre sulama:** kışın sulama aralıkları uzar, yazın kısalır
 - **Bitki kataloğu:** 32 tür; seçince sulama/gübreleme aralığı otomatik dolar, ışık ihtiyacı, bakım zorluğu,
   evcil hayvanlar için zehirlilik uyarısı ve bakım ipucu gösterilir
@@ -91,7 +92,7 @@ Ayrıntılar: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md)
 
 ## Mevcut durum
 
-- **Testler:** 176 otomatik test (94 backend unit, 49 entegrasyon, 33 arayüz), hepsi geçiyor.
+- **Testler:** 187 otomatik test (102 backend unit, 50 entegrasyon, 35 arayüz), hepsi geçiyor.
 - **Arayüz:** React; Bugün paneli, bitki kartları, bakım geçmişi, şehir seçimi.
 - **Hava durumu:** OpenWeatherMap + Open-Meteo yedeği, önbellek, şehir seçimi.
 - **Veritabanı:** PostgreSQL 17, şema Flyway migration'larıyla sürümleniyor.

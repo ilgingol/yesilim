@@ -73,7 +73,8 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 | Yedek servis | Open-Meteo (anahtarsız). Ana servis hata verirse, boş yanıt dönerse veya anahtar tanımlı değilse otomatik kullanılır |
 | Hiçbiri çalışmazsa | Boş tahmin döner; takvim hava durumu olmadan hesaplanır, sayfada bilgi mesajı gösterilir |
 | Zaman aşımı | Bağlantı 3 sn, okuma 5 sn; yavaş servis kullanıcıyı bekletmez |
-| Önbellek | Başarılı tahmin konum başına 30 dk saklanır (`yesilim.weather.cache-ttl`); hatalar önbelleğe alınmaz |
+| Önbellek | Başarılı tahmin konum başına 30 dk (`yesilim.weather.cache-ttl`), anlık hava 10 dk (`yesilim.weather.current-cache-ttl`) saklanır; hatalar önbelleğe alınmaz |
+| Anlık hava | Sıcaklık, hissedilen sıcaklık ve rüzgâr (OpenWeatherMap "current weather", Open-Meteo `current`); aynı yedeğe geçiş düzeniyle alınır. Arayüzün büyük rakamı anlık sıcaklıktır, bakım kuralları ise günlük en yüksek/en düşük değerlerle çalışır |
 | Konum | Her kullanıcının seçtiği şehir; şehir adı Open-Meteo Geocoding ile koordinata çevrilir |
 | Gizli bilgi | `OPENWEATHERMAP_API_KEY` ortam değişkeni; anahtar loglara ve hata mesajlarına yazılmaz |
 
