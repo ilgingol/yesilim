@@ -1,0 +1,116 @@
+package com.yesilim.service;
+
+import com.yesilim.model.CareType;
+import com.yesilim.model.DailyWeather;
+import com.yesilim.model.FertilizingPlan;
+import com.yesilim.model.Location;
+import com.yesilim.model.Plant;
+import com.yesilim.model.WateringPlan;
+import com.yesilim.service.PlantService.Overview;
+import com.yesilim.service.PlantService.PlantWithPlan;
+import com.yesilim.service.TodayService.CareTask;
+import com.yesilim.service.TodayService.TodaySummary;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class TodayServiceTest {
+
+    private static final LocalDate TODAY = LocalDate.of(2026, 6, 10);
+    private static final long OWNER_ID = 7L;
+
+    @Mock
+    private PlantService plantService;
+
+    private TodayService service;
+
+    @BeforeEach
+    void setUp() {
+        Clock fixed = Clock.fixed(TODAY.atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
+        service = new TodayService(plantService, fixed);
+    }
+
+    private static PlantWithPlan item(long id, String name, LocalDate lastWatered, int interval, LocalDate nextWatering,
+                                      FertilizingPlan fertilizing) {
+        Plant plant = new Plant(name, null, interval, false, lastWatered);
+        plant.setId(id);
+        return new PlantWithPlan(plant, new WateringPlan(nextWatering, "Normal sulama takvimi"), fertilizing);
+    }
+
+    private void givenOverview(List<DailyWeather> forecast, PlantWithPlan... plants) {
+        when(plantService.overview(OWNER_ID)).thenReturn(new Overview(Location.DEFAULT, forecast, List.of(plants)));
+    }
+
+    @Test
+    void groupsTasksIntoTodayAndUpcoming() {
+        givenOverview(List.of(),
+                item(1, "Fesleğen", TODAY.minusDays(2), 2, TODAY, null),
+                item(2, "Aloe", TODAY.minusDays(7), 10, TODAY.plusDays(3), null),
+                item(3, "Kaktüs", TODAY, 30, TODAY.plusDays(30), null));
+
+        TodaySummary summary = service.summary(OWNER_ID);
+
+        assertThat(summary.tasks()).extracting(CareTask::plantName).containsExactly("Fesleğen");
+        assertThat(summary.upcoming()).extracting(CareTask::plantName).containsExactly("Aloe");
+        assertThat(summary.plantCount()).isEqualTo(3);
+        assertThat(summary.date()).isEqualTo(TODAY);
+    }
+
+    @Test
+    void overdueTasksAreMarkedAndListedFirst() {
+        givenOverview(List.of(),
+                item(1, "Aloe", TODAY.minusDays(2), 2, TODAY, null),
+                item(2, "Begonya", TODAY.minusDays(9), 3, TODAY, null));
+
+        List<CareTask> tasks = service.summary(OWNER_ID).tasks();
+
+        assertThat(tasks).extracting(CareTask::plantName).containsExactly("Begonya", "Aloe");
+        assertThat(tasks.get(0).overdue()).isTrue();
+        assertThat(tasks.get(1).overdue()).isFalse();
+    }
+
+    @Test
+    void fertilizingIsAddedAsSeparateTask() {
+        PlantWithPlan withFertilizing = item(1, "Domates", TODAY.minusDays(1), 2, TODAY.plusDays(1),
+                new FertilizingPlan(TODAY, "Henüz gübrelenmedi, bugün gübreleyebilirsiniz"));
+        givenOverview(List.of(), withFertilizing);
+
+        TodaySummary summary = service.summary(OWNER_ID);
+
+        assertThat(summary.tasks()).singleElement().satisfies(task -> {
+            assertThat(task.type()).isEqualTo(CareType.FERTILIZED);
+            assertThat(task.overdue()).isFalse(); // hiç gübrelenmemiş bitki "gecikmiş" sayılmaz
+        });
+        assertThat(summary.upcoming()).extracting(CareTask::type).containsExactly(CareType.WATERED);
+    }
+
+    @Test
+    void todaysWeatherIsPickedFromForecast() {
+        DailyWeather today = new DailyWeather(TODAY, 24.5, 0.0);
+        givenOverview(List.of(today, new DailyWeather(TODAY.plusDays(1), 31, 6)));
+
+        TodaySummary summary = service.summary(OWNER_ID);
+
+        assertThat(summary.weather()).isEqualTo(today);
+        assertThat(summary.forecast()).hasSize(2);
+        assertThat(summary.tasks()).isEmpty();
+    }
+
+    @Test
+    void weatherIsNullWhenForecastHasNoEntryForToday() {
+        givenOverview(List.of(new DailyWeather(TODAY.plusDays(1), 20, 0)));
+
+        assertThat(service.summary(OWNER_ID).weather()).isNull();
+    }
+}
