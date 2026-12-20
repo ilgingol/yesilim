@@ -196,3 +196,25 @@ Gün 5 incelemesinde uygulamanın kullanıcı tarafı yetersiz bulundu. Plan ön
 | Türkçe sıralama Java `Collator` ile | Veritabanının sıralama ayarına bağlı kalmadan "Ç, Ş, Ü" doğru yerde olur (testle doğrulandı). |
 | Karanlık tema CSS değişkenleriyle; marka renkleri sabit | Bileşen stilleri tek bir yerden iki temaya uyar; yeşil zemin + beyaz yazı her iki temada okunur. |
 
+## 21 Aralık 2026 – Gün 5b (2/4): Hava uyarıları ve mevsime göre sulama
+
+### Yapılanlar
+- Hava verisine en düşük sıcaklık ve en yüksek rüzgâr eklendi (OpenWeatherMap'te m/sn → km/s çevrimi; Open-Meteo'da yeni alanlar).
+- `WeatherAlertService`: önümüzdeki 4 gün için don, kavurucu sıcak, fırtına ve sağanak uyarıları; etkilenen dış mekân bitkileriyle birlikte.
+- `Season`: mevsime göre sulama aralığı (kış ×1,5, yaz ×0,8); sulama nedeni "Kış dönemi: sulama aralığı 2 yerine 3 gün" gibi açıklanır.
+- `/api/today` yanıtına `season` ve `alerts` eklendi. Arayüzde renkli uyarı kartları, mevsim rozeti, tahminde en düşük sıcaklık ve rüzgâr.
+- Entegrasyon testlerinde saat sabitlendi; JWT süre doğrulaması da uygulamanın `Clock`'unu kullanır hâle getirildi.
+- Testler 176'ya çıktı (94 backend unit, 49 entegrasyon, 33 arayüz). Tarayıcıda gerçek Ankara tahminiyle (gece -2 °C) don uyarısı görüldü.
+
+### Kararlar
+| Karar | Neden |
+|---|---|
+| Uyarılar yalnızca dış mekânda bitkisi olan kullanıcıya | İç mekân bitkileri dondan, fırtınadan etkilenmez; gereksiz uyarı kullanıcıyı uyarılara duyarsızlaştırır. |
+| Her uyarı türü için yalnızca en erken gün | Kullanıcının ilk hazırlanması gereken an önemli; aynı uyarıyı 4 kez göstermek kalabalık yaratır. |
+| Eşikler sabit, iki seviyeli (uyarı/tehlike) | Basit, açıklanabilir ve testle sınırları doğrulanabilir. Eşikler `MIMARI.md`'de tabloyla belgelendi. |
+| Mevsim katsayısı enlemle birlikte hesaplanıyor | Güney yarım kürede mevsimler terstir; uygulama şehir seçimine izin verdiği için gerekli. |
+| Eksik hava alanları `null`, sıfır değil | Rüzgârı bilinmeyen gün "0 km/s" sayılırsa yanlış güven verir; `0 °C` sayılırsa yanlış don uyarısı üretir. |
+| Entegrasyon testlerinde sabit saat | Mevsim kuralı sonuçları tarihe bağladı; testler aralıkta geçip yazın kırılmamalı (CLAUDE.md kural 4). |
+| Token süresi uygulamanın saatiyle doğrulanıyor | Üretim ve doğrulama aynı saati kullanmalı; ayrıca testte saat sabitlenince token'lar geçerli kalır. |
+| Sıradaki ek: Yönetici rolü (Gün 5c) | Projeyi zenginleştirmek ve yetkilendirmeyi (rol tabanlı erişim) test edebilmek için kararlaştırıldı. |
+

@@ -14,6 +14,7 @@ Spring Security ─┬─ /api/**   : JWT (Bearer) doğrulaması, durumsuz
             │
             ▼
        TodayService ─► PlantService ─► WateringScheduler, FertilizingScheduler (bakım kuralları, saf Java)
+            └─► WeatherAlertService (hava uyarıları, saf Java)
             │        └─────► WeatherService (arayüz)
             │                  └── ResilientWeatherService (önbellek + yedeğe geçiş)
             │                        ├── 1. OpenWeatherMapProvider ──► OpenWeatherMap API
@@ -80,10 +81,26 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 
 | Durum | Kural |
 |---|---|
-| Normal | Son sulama + sulama aralığı |
+| Normal | Son sulama + sulama aralığı (mevsime göre düzeltilmiş) |
+| Mevsim | Kış ×1,5, yaz ×0,8, ilkbahar/sonbahar ×1 (en az 1 gün); güney yarım kürede mevsimler ters hesaplanır |
 | Sulama günü geçmiş | Bugün sulanır |
 | Dış mekân + o gün ≥ 5 mm yağış | 1 gün ertelenir (art arda yağmurlu günlerde her biri için) |
 | Sulamadan önceki gün ≥ 30 °C | 1 gün öne çekilir (bugünden önceye değil) |
+
+## Hava uyarıları
+
+Önümüzdeki 4 gün (bugün dahil) incelenir; yalnızca dış mekânda bitkisi olan kullanıcıya gösterilir.
+Her uyarı türü için en erken gün raporlanır, tehlike seviyesindekiler önce gelir (`WeatherAlertService`).
+
+| Uyarı | Uyarı seviyesi | Tehlike seviyesi |
+|---|---|---|
+| Don | Gece en düşük ≤ 2 °C | ≤ 0 °C |
+| Kavurucu sıcak | – | En yüksek ≥ 35 °C |
+| Fırtına | Rüzgâr ≥ 50 km/s | ≥ 75 km/s |
+| Sağanak | Günlük yağış ≥ 20 mm | – |
+
+Bu kurallar için hava verisine en düşük sıcaklık ve en yüksek rüzgâr eklendi (iki hava servisinden de okunur;
+eski biçimde gelmezse boş kalır ve yanlış uyarı üretilmez).
 
 ## Gübreleme kuralları
 

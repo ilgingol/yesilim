@@ -19,6 +19,8 @@ Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulam
 - Kayıt ve giriş; her kullanıcı yalnızca kendi bitkilerini görür (Spring Security, JWT, BCrypt)
 - Modern, mobil uyumlu React arayüzü (telefonda alt menü)
 - **"Bugün" paneli:** günün havası, bugün yapılacak bakım işleri (gecikenler önce) ve önümüzdeki 3 günde yaklaşanlar
+- **Hava uyarıları:** don, kavurucu sıcak, fırtına ve sağanak için dış mekân bitkilerine özel uyarı ve öneri
+- **Mevsime göre sulama:** kışın sulama aralıkları uzar, yazın kısalır
 - **Bitki kataloğu:** 32 tür; seçince sulama/gübreleme aralığı otomatik dolar, ışık ihtiyacı, bakım zorluğu,
   evcil hayvanlar için zehirlilik uyarısı ve bakım ipucu gösterilir
 - Her bitki türü için çizim, açık / karanlık tema
@@ -89,7 +91,7 @@ Ayrıntılar: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md)
 
 ## Mevcut durum
 
-- **Testler:** 143 otomatik test (64 backend unit, 48 entegrasyon, 31 arayüz), hepsi geçiyor.
+- **Testler:** 176 otomatik test (94 backend unit, 49 entegrasyon, 33 arayüz), hepsi geçiyor.
 - **Arayüz:** React; Bugün paneli, bitki kartları, bakım geçmişi, şehir seçimi.
 - **Hava durumu:** OpenWeatherMap + Open-Meteo yedeği, önbellek, şehir seçimi.
 - **Veritabanı:** PostgreSQL 17, şema Flyway migration'larıyla sürümleniyor.
