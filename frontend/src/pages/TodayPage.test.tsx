@@ -115,7 +115,7 @@ describe('TodayPage', () => {
           ],
           alerts: [
             { type: 'FROST', severity: 'DANGER', date: '2026-12-22', title: 'Don uyarısı',
-              message: 'Yarın gece -3°C bekleniyor.', plantNames: ['Biberiye', 'Domates'] },
+              message: 'Yarın en düşük -3°C bekleniyor (genellikle sabaha karşı).', plantNames: ['Biberiye', 'Domates'] },
             { type: 'STORM', severity: 'WARNING', date: '2026-12-22', title: 'Fırtına',
               message: 'Yarın rüzgâr 64 km/s hıza ulaşabilir.', plantNames: ['Biberiye', 'Domates'] },
           ],

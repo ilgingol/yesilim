@@ -48,7 +48,7 @@ export type WeatherKind = 'rain' | 'drizzle' | 'frost' | 'windy' | 'hot' | 'sunn
 
 /**
  * Uygulamanın kurallarıyla aynı eşikler: ≥ 5 mm yağmurlu, ≥ 30 °C sıcak (WateringScheduler);
- * gece ≤ 0 °C don, ≥ 50 km/s rüzgârlı (WeatherAlertService).
+ * en düşük ≤ 0 °C don, ≥ 50 km/s rüzgârlı (WeatherAlertService).
  */
 export function weatherKind(day: DailyWeather): WeatherKind {
   if (day.precipitationMm >= 5) return 'rain';

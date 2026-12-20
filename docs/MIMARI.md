@@ -94,7 +94,7 @@ Her uyarı türü için en erken gün raporlanır, tehlike seviyesindekiler önc
 
 | Uyarı | Uyarı seviyesi | Tehlike seviyesi |
 |---|---|---|
-| Don | Gece en düşük ≤ 2 °C | ≤ 0 °C |
+| Don | Günün en düşük sıcaklığı ≤ 2 °C | ≤ 0 °C |
 | Kavurucu sıcak | – | En yüksek ≥ 35 °C |
 | Fırtına | Rüzgâr ≥ 50 km/s | ≥ 75 km/s |
 | Sağanak | Günlük yağış ≥ 20 mm | – |

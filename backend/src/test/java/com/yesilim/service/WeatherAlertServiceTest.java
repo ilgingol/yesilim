@@ -57,7 +57,7 @@ class WeatherAlertServiceTest {
             assertThat(alert.severity()).isEqualTo(Severity.DANGER);
             assertThat(alert.title()).isEqualTo("Don uyarısı");
             assertThat(alert.date()).isEqualTo(TODAY.plusDays(1));
-            assertThat(alert.message()).startsWith("Yarın gece -3°C bekleniyor.");
+            assertThat(alert.message()).startsWith("Yarın en düşük -3°C bekleniyor (genellikle sabaha karşı).");
             assertThat(alert.plantNames()).containsExactly("Biberiye", "Domates");
         });
     }
@@ -70,7 +70,7 @@ class WeatherAlertServiceTest {
                 .satisfies(alert -> {
                     assertThat(alert.severity()).isEqualTo(Severity.WARNING);
                     assertThat(alert.title()).isEqualTo("Don riski");
-                    assertThat(alert.message()).startsWith("Bugün gece 2°C");
+                    assertThat(alert.message()).startsWith("Bugün en düşük 2°C");
                 });
         assertThat(service.alerts(GARDEN, List.of(day(0, 6, 2.1, 0, 5.0)), TODAY)).isEmpty();
     }
