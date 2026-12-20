@@ -1,16 +1,10 @@
 package com.yesilim.web;
 
+import com.jayway.jsonpath.JsonPath;
 import com.yesilim.model.DailyWeather;
-import com.yesilim.repository.PlantRepository;
-import com.yesilim.service.WeatherService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -21,48 +15,49 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Entegrasyon testi: Controller -> Service -> Repository -> H2 veritabanı zinciri
- * gerçek Spring bağlamında birlikte çalıştırılır. Yalnızca dış hava durumu servisi sahtedir.
+ * Bitki API'sinin entegrasyon testi: Controller → Service → Repository → veritabanı zinciri
+ * gerçek güvenlik yapılandırmasıyla (JWT) birlikte çalıştırılır.
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-class PlantApiIT {
+class PlantApiIT extends ApiIntegrationTest {
 
-    @Autowired
-    private MockMvc mvc;
-    @Autowired
-    private PlantRepository repository;
-
-    @MockitoBean
-    private WeatherService weatherService;
+    private String token;
 
     @BeforeEach
-    void clean() {
-        repository.deleteAll();
-        when(weatherService.getForecast()).thenReturn(List.of());
+    void loginAsAyse() throws Exception {
+        token = registerAndLogin("ayse@ornek.com", "Ayşe");
     }
 
     private String plantJson(String name, int interval, boolean outdoor, LocalDate lastWatered) {
-        return """
+        return json("""
                 {"name": "%s", "wateringIntervalDays": %d, "outdoor": %b, "lastWatered": "%s"}
-                """.formatted(name, interval, outdoor, lastWatered);
+                """, name, interval, outdoor, lastWatered);
+    }
+
+    private long createPlant(String accessToken, String name) throws Exception {
+        String body = mvc.perform(withToken(post("/api/plants"), accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(plantJson(name, 3, false, LocalDate.now())))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.parse(body).read("$.id", Long.class);
     }
 
     @Test
     void createAndListPlant() throws Exception {
-        mvc.perform(post("/api/plants")
+        mvc.perform(withToken(post("/api/plants"), token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(plantJson("Fesleğen", 2, false, LocalDate.now())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").exists())
-                .andExpect(jsonPath("$.name").value("Fesleğen"));
+                .andExpect(jsonPath("$.name").value("Fesleğen"))
+                .andExpect(jsonPath("$.owner").doesNotExist());
 
-        mvc.perform(get("/api/plants"))
+        mvc.perform(withToken(get("/api/plants"), token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].plan.nextWatering").value(LocalDate.now().plusDays(2).toString()));
@@ -73,52 +68,82 @@ class PlantApiIT {
         LocalDate today = LocalDate.now();
         when(weatherService.getForecast()).thenReturn(List.of(new DailyWeather(today.plusDays(1), 18, 20)));
 
-        mvc.perform(post("/api/plants")
+        mvc.perform(withToken(post("/api/plants"), token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(plantJson("Domates", 1, true, today)))
                 .andExpect(status().isCreated());
 
-        mvc.perform(get("/api/plants"))
+        mvc.perform(withToken(get("/api/plants"), token))
                 .andExpect(jsonPath("$[0].plan.nextWatering").value(today.plusDays(2).toString()))
                 .andExpect(jsonPath("$[0].plan.reason", containsString("Yağmur")));
     }
 
     @Test
-    void invalidPlantIsRejected() throws Exception {
-        mvc.perform(post("/api/plants")
+    void invalidPlantIsRejectedWithFieldErrors() throws Exception {
+        mvc.perform(withToken(post("/api/plants"), token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(plantJson("", 0, false, LocalDate.now())))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.name").exists())
+                .andExpect(jsonPath("$.errors.wateringIntervalDays").exists());
     }
 
     @Test
     void tooLongNameIsRejected() throws Exception {
-        mvc.perform(post("/api/plants")
+        mvc.perform(withToken(post("/api/plants"), token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(plantJson("a".repeat(101), 3, false, LocalDate.now())))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void waterAndDeletePlant() throws Exception {
-        String body = mvc.perform(post("/api/plants")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(plantJson("Aloe", 10, false, LocalDate.now().minusDays(5))))
-                .andReturn().getResponse().getContentAsString();
-        long id = com.jayway.jsonpath.JsonPath.parse(body).read("$.id", Long.class);
+    void updateWaterAndDeletePlant() throws Exception {
+        long id = createPlant(token, "Aloe");
 
-        mvc.perform(post("/api/plants/{id}/water", id))
+        mvc.perform(withToken(put("/api/plants/{id}", id), token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(plantJson("Aloe Vera", 10, false, LocalDate.now().minusDays(5))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Aloe Vera"));
+
+        mvc.perform(withToken(post("/api/plants/{id}/water", id), token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lastWatered").value(LocalDate.now().toString()));
 
-        mvc.perform(delete("/api/plants/{id}", id)).andExpect(status().isNoContent());
-        mvc.perform(get("/api/plants/{id}", id)).andExpect(status().isNotFound());
+        mvc.perform(withToken(delete("/api/plants/{id}", id), token)).andExpect(status().isNoContent());
+        mvc.perform(withToken(get("/api/plants/{id}", id), token))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Kayıt bulunamadı"));
     }
 
     @Test
-    void homePageRenders() throws Exception {
-        mvc.perform(get("/"))
+    void requestsWithoutTokenAreRejected() throws Exception {
+        mvc.perform(get("/api/plants")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/plants")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(plantJson("Fesleğen", 2, false, LocalDate.now())))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void usersCannotSeeOrChangeEachOthersPlants() throws Exception {
+        long aysePlant = createPlant(token, "Fesleğen");
+        String mehmet = registerAndLogin("mehmet@ornek.com", "Mehmet");
+
+        mvc.perform(withToken(get("/api/plants"), mehmet))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Yeşilim")));
+                .andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(withToken(get("/api/plants/{id}", aysePlant), mehmet)).andExpect(status().isNotFound());
+        mvc.perform(withToken(put("/api/plants/{id}", aysePlant), mehmet)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(plantJson("Ele geçirildi", 3, false, LocalDate.now())))
+                .andExpect(status().isNotFound());
+        mvc.perform(withToken(post("/api/plants/{id}/water", aysePlant), mehmet)).andExpect(status().isNotFound());
+        mvc.perform(withToken(delete("/api/plants/{id}", aysePlant), mehmet)).andExpect(status().isNotFound());
+
+        // Ayşe'nin bitkisi değişmeden duruyor.
+        mvc.perform(withToken(get("/api/plants/{id}", aysePlant), token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Fesleğen"));
     }
 }
