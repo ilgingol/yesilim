@@ -1,0 +1,61 @@
+# Yeşilim CI/CD pipeline
+# Akış: Code Commit -> Unit Test -> Integration Test -> E2E Test -> AI Agent Test -> Deploy
+# Her aşama bir öncekine bağlıdır (needs). Biri başarısız olursa sonrakiler çalışmaz.
+#
+# Şu an hazır olan aşamalar: Unit Test, Integration Test.
+# Sıradaki adımlarda eklenecek: E2E (Selenium), AI Agent Test, Deploy.
+# Ayrıntılar: docs/CI_CD.md
+
+name: CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  unit-test:
+    name: Unit Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Build ve unit testler
+        run: mvn -B test
+      - name: Test raporlarını sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: backend/target/surefire-reports/
+
+  integration-test:
+    name: Integration Test
+    needs: unit-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Entegrasyon testleri
+        run: mvn -B verify -DskipUnitTests=true
+      - name: Test raporlarını sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-reports
+          path: backend/target/failsafe-reports/
