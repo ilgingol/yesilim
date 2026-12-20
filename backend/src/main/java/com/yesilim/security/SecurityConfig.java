@@ -11,19 +11,32 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
 /**
- * İki ayrı güvenlik zinciri:
+ * İki güvenlik zinciri:
  * <ol>
  *   <li><b>/api/**</b> – durumsuz (stateless): her istek "Authorization: Bearer &lt;JWT&gt;" taşır.
- *       Oturum ve CSRF yoktur; token'sız istek 401 alır.</li>
- *   <li><b>Web sayfaları</b> – form ile giriş ve oturum; formlar CSRF token'ı ile korunur.
- *       Giriş yapmamış kullanıcı /login sayfasına yönlendirilir.</li>
+ *       Oturum çerezi kullanılmadığı için CSRF koruması gerekmez; token'sız istek 401 alır.</li>
+ *   <li><b>Arayüz</b> – React uygulamasının dosyaları (HTML, JS, CSS) herkese açıktır; veriye erişim
+ *       yalnızca API üzerinden ve token ile olur. Sıkı bir Content-Security-Policy, sayfaya yalnızca
+ *       uygulamanın kendi betiklerinin yüklenmesine izin verir.</li>
  * </ol>
  */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+
+    static final String CONTENT_SECURITY_POLICY = String.join("; ",
+            "default-src 'self'",
+            "script-src 'self'",
+            "style-src 'self'",
+            "img-src 'self' data:",
+            "connect-src 'self'",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "form-action 'self'",
+            "frame-ancestors 'none'");
 
     @Bean
     @Order(1)
@@ -40,16 +53,13 @@ public class SecurityConfig {
 
     @Bean
     @Order(2)
-    SecurityFilterChain webSecurity(HttpSecurity http) throws Exception {
-        http.authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/register", "/style.css", "/error").permitAll()
-                        .anyRequest().authenticated())
-                .formLogin(form -> form
-                        .loginPage("/login")
-                        .usernameParameter("email")
-                        .defaultSuccessUrl("/", true)
-                        .permitAll())
-                .logout(logout -> logout.logoutSuccessUrl("/login?logout"));
+    SecurityFilterChain frontendSecurity(HttpSecurity http) throws Exception {
+        http.csrf(csrf -> csrf.disable())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY))
+                        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)));
         return http.build();
     }
 

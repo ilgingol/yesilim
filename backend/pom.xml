@@ -21,16 +21,16 @@
         <java.version>21</java.version>
         <!-- CI'da yalnızca entegrasyon testlerini çalıştırmak için: mvn verify -DskipUnitTests=true -->
         <skipUnitTests>false</skipUnitTests>
+            <!-- React arayüzü: frontend/ klasöründe; -Pfrontend ile derlenip jar'a gömülür -->
+        <frontend.dir>${project.basedir}/../frontend</frontend.dir>
+        <node.version>v22.15.0</node.version>
+        <frontend-maven-plugin.version>1.15.1</frontend-maven-plugin.version>
     </properties>
 
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-thymeleaf</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -85,6 +85,16 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- Derlenmiş React arayüzü (frontend/dist) varsa jar'da static/ altına konur ve Spring Boot tarafından sunulur. -->
+            <resource>
+                <directory>${frontend.dir}/dist</directory>
+                <targetPath>static</targetPath>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
@@ -118,4 +128,53 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!--
+            mvn package -Pfrontend : React arayüzünü derler (Node.js'i kendisi indirir), testlerini çalıştırır
+            ve jar'a gömer. Böylece tek bir jar hem API'yi hem arayüzü sunar (Docker ve canlı ortam için).
+        -->
+        <profile>
+            <id>frontend</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.github.eirslett</groupId>
+                        <artifactId>frontend-maven-plugin</artifactId>
+                        <version>${frontend-maven-plugin.version}</version>
+                        <configuration>
+                            <workingDirectory>${frontend.dir}</workingDirectory>
+                            <installDirectory>${project.build.directory}</installDirectory>
+                            <nodeVersion>${node.version}</nodeVersion>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>install-node</id>
+                                <goals><goal>install-node-and-npm</goal></goals>
+                                <phase>initialize</phase>
+                            </execution>
+                            <execution>
+                                <id>npm-ci</id>
+                                <goals><goal>npm</goal></goals>
+                                <phase>initialize</phase>
+                                <configuration><arguments>ci --no-audit --no-fund</arguments></configuration>
+                            </execution>
+                            <execution>
+                                <id>npm-test</id>
+                                <goals><goal>npm</goal></goals>
+                                <phase>generate-resources</phase>
+                                <configuration><arguments>test</arguments></configuration>
+                            </execution>
+                            <execution>
+                                <id>npm-build</id>
+                                <goals><goal>npm</goal></goals>
+                                <phase>generate-resources</phase>
+                                <configuration><arguments>run build</arguments></configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
