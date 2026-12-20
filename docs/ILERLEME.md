@@ -251,3 +251,26 @@ bağımsız MET Norway tahminiyle 1–2 °C içinde. Farkın asıl nedeni göste
 | Sağlık durumu bitki formundan değiştirilemez (salt okunur alan) | Durum değişikliği bilinçli bir işlem olmalı ve günlükte izlenebilmeli; form kaydedilirken yanlışlıkla sıfırlanmamalı. |
 | Not ile birlikte durum bildirilebiliyor | "Neden hasta?" sorusunun cevabı durumla aynı yerde kalır; zamanla bitkinin sağlık geçmişi oluşur. |
 
+## 21 Aralık 2026 – Gün 5b (4/4): Takvim ve istatistik
+
+### Yapılanlar
+- `CalendarService` + `GET /api/calendar`: ayın yapılmış, planlanmış ve geciken bakımları.
+- `StatisticsService` + `GET /api/stats`: dönem özeti, zamanında sulama oranı, 12 haftalık etkinlik, sağlık dağılımı, bitki bazında tablo.
+- Arayüz: menüye Takvim ve İstatistik eklendi. Takvim sayfasında ay ızgarası, aylar arası gezinme ve gün ayrıntısı;
+  İstatistik sayfasında dönem seçici (1 hafta – 1 yıl), özet kutuları, haftalık grafik (ipucu ve tablo görünümüyle), sağlık
+  dağılımı ve bitki tablosu.
+- Testler 240'a çıktı (115 backend unit, 73 entegrasyon, 52 arayüz). Tarayıcıda koyu temada denendi; ayrıntı listesindeki
+  simge boyutu ve "yapıldı" etiketinin kontrastı düzeltildi.
+- Böylece Gün 5b'nin dört parçası tamamlandı.
+
+### Kararlar
+| Karar | Neden |
+|---|---|
+| Gelecek tarihler planın aralıkla tekrarı, her adımda o tarihin mevsimiyle | Hava tahmini en fazla birkaç gün; daha ötesi için bilinen tek bilgi aralık ve mevsim. Arayüz bunun tahmin olduğunu yazar. |
+| Geciken bakım geçmiş tarihine değil bugüne yazılır | Kullanıcının yapması gereken iş bugün; geçmiş güne yazılırsa gözden kaçar. |
+| Takvim ±12 ayla sınırlı | Sınırsız ileri tarih istemek gereksiz hesap yükü ve anlamsız tahmin üretir. |
+| "Zamanında" için 1 gün tolerans | Yağmur nedeniyle bilerek ertelenen sulama gecikme sayılmamalı. |
+| Değerlendirilecek kayıt yoksa oran boş (0 değil) | %0 "hep geç kaldın" demektir; yeni kullanıcı için yanıltıcı olur. |
+| Grafik kütüphanesi yerine HTML/CSS sütunlar | Tek grafik için bağımlılık eklemeye değmez; CSP'ye takılmaz, temayla birlikte değişir, test edilmesi kolay. |
+| Grafik renkleri doğrulama betiğiyle denetlendi | Renk körlüğünde ayırt edilebilirlik ve kontrast göz kararı değil hesapla kontrol edildi; koyu tema için ayrı tonlar seçildi. |
+

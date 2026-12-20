@@ -25,6 +25,8 @@ Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulam
 - **Bitki kataloğu:** 32 tür; seçince sulama/gübreleme aralığı otomatik dolar, ışık ihtiyacı, bakım zorluğu,
   evcil hayvanlar için zehirlilik uyarısı ve bakım ipucu gösterilir
 - Her bitki türü için çizim, açık / karanlık tema
+- **Bakım takvimi:** ay görünümünde yapılan, planlanan ve geciken sulama/gübrelemeler
+- **İstatistikler:** dönem seçimiyle bakım sayıları, zamanında sulama oranı, 12 haftalık grafik, sağlık dağılımı
 - **Bakım günlüğü:** notlar, sağlık durumu (sağlıklı / ilgi istiyor / hasta), bitki fotoğrafı; ilgi bekleyen bitkiler Bugün panelinde
 - Bitki ekleme, düzenleme, silme; "Suladım" / "Gübreledim" ile tek tıkla kayıt
 - **Bakım geçmişi:** her bitkinin sulama ve gübreleme tarihçesi
@@ -93,7 +95,7 @@ Ayrıntılar: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md)
 
 ## Mevcut durum
 
-- **Testler:** 210 otomatik test (105 backend unit, 63 entegrasyon, 42 arayüz), hepsi geçiyor.
+- **Testler:** 240 otomatik test (115 backend unit, 73 entegrasyon, 52 arayüz), hepsi geçiyor.
 - **Arayüz:** React; Bugün paneli, bitki kartları, bakım geçmişi, şehir seçimi.
 - **Hava durumu:** OpenWeatherMap + Open-Meteo yedeği, önbellek, şehir seçimi.
 - **Veritabanı:** PostgreSQL 17, şema Flyway migration'larıyla sürümleniyor.

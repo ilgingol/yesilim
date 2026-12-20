@@ -21,7 +21,7 @@ Altta çok sayıda hızlı test, yukarı çıktıkça daha az ama daha gerçekç
 | E2E | Tarayıcıdan kullanıcı akışları | Yalnızca dış hava servisi | Selenium | `e2e-tests/` | _Gün 8_ |
 | AI Agent | LLM'in ürettiği senaryolar | – | Ücretsiz LLM API / Ollama | `ai-agent/` | _Gün 10_ |
 
-## Mevcut testler (210)
+## Mevcut testler (240)
 
 Entegrasyon testlerinde şema, üretimle aynı Flyway migration'larıyla oluşturulur (H2, PostgreSQL kipi).
 Entegrasyon testleri gerçek güvenlik yapılandırmasıyla çalışır: kullanıcı API üzerinden kayıt olur,
@@ -35,6 +35,8 @@ test edilir; gerçek ağa çıkılmaz.
 | `FertilizingSchedulerTest` | Unit | 8 | Aralık yoksa plan yok, normal takvim, gecikme, hiç gübrelenmemiş, yağmurda ve sıcakta erteleme, iç mekânın havadan etkilenmemesi, erteleme üst sınırı |
 | `SeasonTest` | Unit | 14 | Ay ve yarım küreye göre mevsim (parametreli), mevsimin sulama aralığına etkisi |
 | `WeatherAlertServiceTest` | Unit | 9 | Don (tehlike/uyarı ve eşik sınırı), sıcak, fırtına, sağanak, yalnızca dış mekân bitkileri, tehlike önce sıralama, 4 günlük pencere, eksik veride yanlış uyarı olmaması, Türkçe gün adları |
+| `CalendarServiceTest` | Unit | 6 | Planların aralıkla tekrarı, gecikenin bugüne yazılması, her tarihin mevsiminin kullanılması, gübreleme planı, aralık dışı tarihler, 12 aydan uzak ayın reddi |
+| `StatisticsServiceTest` | Unit | 4 | Zamanında sulama (tolerans ve kış aralığı), yüzde yuvarlama, 12 haftalık etkinlik |
 | `ImageTypeTest` | Unit | 2 | JPEG/PNG/WebP'nin içerikten tanınması; SVG, PDF, WAVE ve kesik dosyaların reddi |
 | `TodayServiceTest` | Unit | 9 | İlgi bekleyen bitkilerin (önce hasta) listelenmesi, anlık havanın eklenmesi ve alınamazsa boş kalması, hava uyarıları ve mevsim, bugün/yaklaşan ayrımı, gecikenlerin işaretlenip öne alınması, gübrelemenin ayrı iş olması, günün havası, bugünün tahmini yoksa boş hava |
 | `PlantServiceTest` | Unit | 13 | Katalogda olmayan türün reddi, bakım geçmişine kayıt, aynı gün tekrarın tek kayıt olması, başkasının bitkisinin geçmişi, "Suladım", "Gübreledim", olmayan/başkasının bitkisi, sahip atama, güncelleme, kullanıcının şehrine göre tahmin, varsayılan konum, bitki yoksa hava servisinin çağrılmaması |
@@ -51,11 +53,14 @@ test edilir; gerçek ağa çıkılmaz.
 | `CatalogApiIT` | Integration | 4 | 32 türün Türkçe alfabetik sırada listelenmesi ve önbellek başlığı, bitkinin türe bağlanıp bağlantının kaldırılması, olmayan türde alan hatası, token zorunluluğu |
 | `PlantJournalApiIT` | Integration | 13 | Notların eklenmesi/sıralanması/silinmesi, sağlık durumunun notla ve doğrudan değişmesi, formdan değiştirilememesi, Bugün panelinde görünmesi, fotoğrafın içerikten tanınan türle kaydı ve ETag/304, değiştirme, betikli/büyük/eksik dosya reddi, silme, başka kullanıcının erişememesi, bitki silinince notların ve fotoğrafın da silinmesi, token zorunluluğu |
 | `TodayApiIT` | Integration | 7 | Anlık havanın yanıtta yer alması, dış mekân bitkisi için don uyarısı ve mevsim, yeni kullanıcı, geciken ve yaklaşan işler, sulayınca işin listeden çıkması, günün havası, token zorunluluğu |
-| `FrontendIT` | Integration | 11 | Arayüz adreslerinin index.html'e yönlendirilmesi (8 adres), güvenlik başlıkları (CSP vb.), API'nin hâlâ token istemesi, olmayan dosyada 404 |
-| `format.test.ts` | Frontend unit | 8 | Tür alt başlığının tekrar etmemesi, Göreli tarih ("Yarın", "3 gün önce"), ay/yıl ve yaz saati geçişi, hava eşikleri (don ve rüzgâr dahil) |
+| `InsightsApiIT` | Integration | 8 | Bu ayın yapılan/planlanan bakımları, geçmiş ay, geçersiz ve uzak ay, 30 ve 7 günlük istatistik (sayılar, zamanında oranı, haftalık dağılım, bitki bazında), geçersiz dönem, kullanıcı ayrımı, token zorunluluğu |
+| `FrontendIT` | Integration | 13 | Arayüz adreslerinin index.html'e yönlendirilmesi (8 adres), güvenlik başlıkları (CSP vb.), API'nin hâlâ token istemesi, olmayan dosyada 404 |
+| `format.test.ts` | Frontend unit | 10 | Ay kaydırma ve pazartesiden başlayan takvim ızgarası; Tür alt başlığının tekrar etmemesi, Göreli tarih ("Yarın", "3 gün önce"), ay/yıl ve yaz saati geçişi, hava eşikleri (don ve rüzgâr dahil) |
 | `api.test.ts` | Frontend unit | 7 | Süresi dolmuş/bozuk token, Bearer başlığı, RFC 7807 hatalarının okunması, 401'de oturum kapatma, ağ hatası, URL kodlama |
 | `LoginPage.test.tsx` | Frontend unit | 2 | Başarılı giriş ve yönlendirme, hatalı girişte mesaj |
 | `TodayPage.test.tsx` | Frontend unit | 10 | İlgi bekleyen bitkiler; Şu anki sıcaklık, hissedilen ve günlük aralık; anlık veri yokken günlük en yüksek; hava uyarıları, etkilenen bitkiler ve mevsim; uyarı yoksa alanın gizlenmesi; işlerin listelenmesi, "Suladım" sonrası yenileme, bitkisiz kullanıcı, tahmin yokken mesaj, hata sonrası tekrar deneme |
+| `CalendarPage.test.tsx` | Frontend unit | 4 | Ay ızgarası ve erişilebilir gün etiketleri, gün ayrıntısı, aylar arası gezinme, 12 ay sınırı |
+| `StatisticsPage.test.tsx` | Frontend unit | 4 | Özet kutuları ve bitki tablosu, dönem değişimi ve gecikme uyarısı, grafik etiketleri/ipucu/tablo görünümü, eksen üst sınırı |
 | `photo.test.ts` | Frontend unit | 3 | Küçük fotoğrafın olduğu gibi, büyüğün küçültülerek gönderilmesi; desteklenmeyen biçim ve küçültülemeyen fotoğrafın reddi |
 | `PlantDetailPage.test.tsx` | Frontend unit | 5 | Sağlık durumunun değişmesi ve durumu bildiren not, boş notun gönderilmemesi, fotoğrafın gösterilmesi/yüklenmesi ve fotoğraf olmayan dosyanın reddi; Katalog bakım bilgisi ve evcil hayvan uyarısı, katalogsuz bitkide kartın olmaması, geçmiş |
 | `ThemeToggle.test.tsx` | Frontend unit | 1 | Tema değişimi ve tercihin hatırlanması |

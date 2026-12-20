@@ -89,6 +89,15 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 | Dış mekân + o gün ≥ 5 mm yağış | 1 gün ertelenir (art arda yağmurlu günlerde her biri için) |
 | Sulamadan önceki gün ≥ 30 °C | 1 gün öne çekilir (bugünden önceye değil) |
 
+## Takvim ve istatistik
+
+| Konu | Karar |
+|---|---|
+| Gelecek tarihler | İlk tarih hava ve mevsim kurallarıyla hesaplanan plandır; sonrası aralık kadar ileri tekrar edilir ve her adımda o tarihin mevsimi uygulanır (ör. haziranda aralık kısalır). Hava tahmini birkaç gün öteye uzanmadığı için sonraki tekrarlar tahmindir; arayüz bunu belirtir |
+| Geçmiş | Bakım geçmişindeki kayıtlar; tüm bitkiler tek sorguda (`join fetch`) okunur |
+| Zamanında sulama | Bir sulama, önceki sulamadan en fazla "mevsime göre aralık + 1 gün" sonra yapıldıysa zamanındadır. Tolerans, yağmur nedeniyle ertelenen sulamaların gecikme sayılmaması içindir. Öncesi bilinmeyen ilk kayıt orana katılmaz; değerlendirilecek kayıt yoksa oran boştur (0 değil) |
+| Grafik | Haftalık etkinlik yığılmış sütun grafiği; renkler renk körlüğü ve kontrast denetiminden geçirildi (açık ve koyu tema ayrı). Her sütunun ekran okuyucu etiketi ve tablo görünümü vardır |
+
 ## Fotoğraflar
 
 | Konu | Karar |
@@ -146,6 +155,8 @@ Hatalar RFC 7807 (`application/problem+json`) biçiminde döner.
 | DELETE | `/api/plants/{id}/notes/{noteId}` | Notu silme |
 | PUT | `/api/plants/{id}/health` | Sağlık durumunu değiştirme (`HEALTHY`, `NEEDS_ATTENTION`, `SICK`) |
 | GET / PUT / DELETE | `/api/plants/{id}/photo` | Fotoğrafı indirme (ETag ile) / yükleme (multipart, alan adı `file`) / kaldırma |
+| GET | `/api/calendar?month=2026-12` | Ayın bakım takvimi: yapılanlar (`DONE`), planlananlar (`PLANNED`), gecikenler (`OVERDUE`, bugüne yazılır); en fazla 12 ay öncesi/sonrası |
+| GET | `/api/stats?days=30` | Son 7–365 günün bakım sayıları, zamanında sulama oranı, son 12 haftanın etkinliği, sağlık dağılımı, bitki bazında özet |
 | GET | `/api/today` | "Bugün" paneli: bugünkü işler (gecikenler önce), 3 gün içinde yaklaşanlar, günün havası |
 | GET | `/api/cities?query=Ankara` | Şehir ara (en az 2 harf; servis kapalıysa `503`) |
 | PUT | `/api/me/location` | Hava durumu şehrini değiştir |
