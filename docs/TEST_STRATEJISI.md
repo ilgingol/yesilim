@@ -20,14 +20,16 @@ Altta çok sayıda hızlı test, yukarı çıktıkça daha az ama daha gerçekç
 | E2E | Tarayıcıdan kullanıcı akışları | Yalnızca dış hava servisi | Selenium | `e2e-tests/` | _Gün 8_ |
 | AI Agent | LLM'in ürettiği senaryolar | – | Ücretsiz LLM API / Ollama | `ai-agent/` | _Gün 10_ |
 
-## Mevcut testler (18)
+## Mevcut testler (19)
+
+Entegrasyon testlerinde şema, üretimle aynı Flyway migration'larıyla oluşturulur (H2, PostgreSQL kipi).
 
 | Sınıf | Seviye | Sayı | Kapsadığı |
 |---|---|---|---|
 | `WateringSchedulerTest` | Unit | 8 | Normal takvim, gecikme, yağmurda erteleme, art arda yağmur, iç mekân, eşik altı yağış, sıcakta öne çekme, bugünden önceye çekmeme |
 | `PlantServiceTest` | Unit | 3 | "Suladım", olmayan bitki, takvimin hava tahminiyle hesaplanması |
 | `OpenMeteoWeatherServiceTest` | Unit | 2 | Hava API yanıtının okunması, eksik veri |
-| `PlantApiIT` | Integration | 5 | Ekle + listele, hava tahmininin plana etkisi, geçersiz veri (400), sula + sil + 404, ana sayfa |
+| `PlantApiIT` | Integration | 6 | Ekle + listele, hava tahmininin plana etkisi, geçersiz veri (400), çok uzun isim (400), sula + sil + 404, ana sayfa |
 
 ## İlkeler
 

@@ -20,8 +20,8 @@ Duyurudaki her maddenin projede nerede karşılandığı: [GEREKSINIMLER.md](GER
 
 | Gün | Tarih | Aşama | İçerik | Durum |
 |---|---|---|---|---|
-| 1 | 20–21 Ara | 0. Temel | Proje iskeleti, sulama kuralları, unit + integration testler, CI (Unit → Integration), klasör yapısı, belgeler, GitHub, branch koruma, Issues/Project panosu | 🔄 Sürüyor |
-| 2 | 22 Ara | 1a. Veritabanı | PostgreSQL + Flyway migration'ları, docker-compose ile yerel ortam | ⏳ |
+| 1 | 20–21 Ara | 0. Temel | Proje iskeleti, sulama kuralları, unit + integration testler, CI (Unit → Integration), klasör yapısı, belgeler, GitHub, branch koruma, Issues/Project panosu | ✅ (Issues panosu ertelendi) |
+| 2 | 22 Ara | 1a. Veritabanı | PostgreSQL + Flyway migration'ları, docker-compose ile yerel ortam | ✅ 20 Ara |
 | 3 | 23 Ara | 1b. Güvenlik | Kayıt/giriş (Spring Security + JWT), kullanıcı yalnızca kendi bitkilerini görür | ⏳ |
 | 4 | 24 Ara | 1c. Özellikler | Hava durumu: OpenWeatherMap (ana) + Open-Meteo (yedek, otomatik geçiş); şehir seçimi; gübreleme takvimi | ⏳ |
 | 5 | 25 Ara | 1d. Özellikler + Arayüz | Bakım geçmişi, "Bugün" paneli, React arayüzü | ⏳ |
