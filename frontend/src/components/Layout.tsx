@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Link } from 'react-router-dom';
-import { BarChart3, CalendarDays, House, LogOut, MapPin, Settings, Sprout } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarDays, House, LogOut, MapPin, Settings, ShieldCheck, Sprout } from 'lucide-react';
 import { useAuth } from '../auth';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
@@ -40,6 +40,16 @@ export function Layout() {
               {user?.location.cityName}
             </Link>
             <span className="user-name" data-testid="current-user">{user?.displayName}</span>
+            {user?.role === 'GARDENER' && (
+              <NavLink to="/katalog" className="icon-button admin-link" aria-label="Bitki kataloğu" title="Bitki kataloğu" data-testid="nav-catalog">
+                <BookOpen size={18} />
+              </NavLink>
+            )}
+            {user?.role === 'ADMIN' && (
+              <NavLink to="/yonetim" className="icon-button admin-link" aria-label="Yönetim" title="Yönetim" data-testid="nav-admin">
+                <ShieldCheck size={18} />
+              </NavLink>
+            )}
             <ThemeToggle />
             <button type="button" className="icon-button icon-button-danger" onClick={logout} aria-label="Çıkış yap" title="Çıkış yap" data-testid="logout">
               <LogOut size={18} />

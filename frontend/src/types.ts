@@ -34,7 +34,39 @@ export interface User {
   email: string;
   displayName: string;
   location: Location;
+  role: Role;
 }
+
+export type Role = 'USER' | 'GARDENER' | 'ADMIN';
+
+/** Yönetici kullanıcı listesindeki satır; kullanıcının bitkileri değil yalnızca sayıları yer alır. */
+export interface AdminUser {
+  id: number;
+  email: string;
+  displayName: string;
+  role: Role;
+  cityName: string;
+  createdAt: string;
+  plantCount: number;
+  lastCareOn: string | null;
+}
+
+export interface AdminOverview {
+  periodDays: number;
+  userCount: number;
+  adminCount: number;
+  gardenerCount: number;
+  newUsers: number;
+  activeUsers: number;
+  plantCount: number;
+  speciesCount: number;
+  wateredCount: number;
+  fertilizedCount: number;
+  health: Record<HealthStatus, number>;
+  topSpecies: { speciesId: number; commonName: string; plantCount: number }[];
+}
+
+export type SpeciesInput = Omit<Species, 'id' | 'slug'>;
 
 export interface TokenResponse {
   accessToken: string;

@@ -1,4 +1,4 @@
-import type { CareType, DailyWeather, HealthStatus, Season } from './types';
+import type { CareType, DailyWeather, HealthStatus, Role, Season } from './types';
 
 /** "2026-12-21" biçimindeki tarihi saat diliminden etkilenmeden yerel tarihe çevirir. */
 export function parseDate(iso: string): Date {
@@ -121,6 +121,12 @@ export function monthGrid(month: string): (string | null)[] {
   while (cells.length % 7 !== 0) cells.push(null);
   return cells;
 }
+
+export const roleLabel: Record<Role, string> = {
+  USER: 'Kullanıcı',
+  GARDENER: 'Bahçıvan',
+  ADMIN: 'Yönetici',
+};
 
 export function todayIso(): string {
   const now = new Date();

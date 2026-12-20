@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import { BookOpen, Search, ShieldCheck } from 'lucide-react';
+import { ApiError, api } from '../../api';
+import { useAuth } from '../../auth';
+import { ErrorState } from '../../components/ErrorState';
+import { Spinner } from '../../components/Spinner';
+import { useToast } from '../../components/Toast';
+import { formatShortDate, roleLabel } from '../../format';
+import type { AdminUser, Role } from '../../types';
+import { useAsync } from '../../useAsync';
+
+export function AdminUsersTab() {
+  const { user: me } = useAuth();
+  const toast = useToast();
+  const { data, error, loading, reload } = useAsync(api.adminUsers);
+  const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState<number | null>(null);
+
+  if (loading && !data) return <Spinner label="Kullanıcılar yükleniyor" />;
+  if (error && !data) return <ErrorState message={error} onRetry={reload} />;
+  if (!data) return null;
+
+  const q = query.trim().toLocaleLowerCase('tr-TR');
+  const visible = q ? data.filter((u) => `${u.displayName} ${u.email}`.toLocaleLowerCase('tr-TR').includes(q)) : data;
+
+  const changeRole = async (target: AdminUser, role: Role) => {
+    setBusy(target.id);
+    try {
+      await api.changeRole(target.id, role);
+      toast.success(`${target.displayName} artık ${roleLabel[role].toLocaleLowerCase('tr-TR')}`);
+      reload();
+    } catch (e) {
+      toast.error(e instanceof ApiError ? Object.values(e.fieldErrors)[0] ?? e.message : 'Rol değiştirilemedi');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section className="card" data-testid="admin-users">
+      <div className="chart-head">
+        <h2 className="card-title">{data.length} kullanıcı</h2>
+        <label className="search">
+          <Search size={16} aria-hidden="true" />
+          <input type="search" placeholder="Ad veya e-posta ara" aria-label="Kullanıcı ara" value={query}
+            onChange={(e) => setQuery(e.target.value)} data-testid="user-search" />
+        </label>
+      </div>
+      <div className="table-scroll">
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Kullanıcı</th>
+              <th scope="col">Şehir</th>
+              <th scope="col" className="num">Bitki</th>
+              <th scope="col">Son bakım</th>
+              <th scope="col">Kayıt</th>
+              <th scope="col">Rol</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((u) => {
+              const self = u.id === me?.id;
+              return (
+                <tr key={u.id} data-testid="user-row">
+                  <th scope="row">
+                    <span className="user-cell">{u.displayName}{self && <span className="muted small"> (siz)</span>}</span>
+                    <span className="muted small">{u.email}</span>
+                  </th>
+                  <td>{u.cityName}</td>
+                  <td className="num">{u.plantCount}</td>
+                  <td>{u.lastCareOn ? formatShortDate(u.lastCareOn) : <span className="muted">—</span>}</td>
+                  <td>{formatShortDate(u.createdAt.slice(0, 10))}</td>
+                  <td>
+                    {self ? (
+                      <span className="badge role-admin"><ShieldCheck size={13} /> {roleLabel[u.role]}</span>
+                    ) : (
+                      <label className="role-select">
+                        {u.role === 'ADMIN' && <ShieldCheck size={14} aria-hidden="true" />}
+                        {u.role === 'GARDENER' && <BookOpen size={14} aria-hidden="true" />}
+                        <select value={u.role} disabled={busy === u.id} aria-label={`${u.displayName} rolü`}
+                          onChange={(e) => changeRole(u, e.target.value as Role)} data-testid={`role-select-${u.id}`}>
+                          {(Object.keys(roleLabel) as Role[]).map((r) => <option key={r} value={r}>{roleLabel[r]}</option>)}
+                        </select>
+                      </label>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {visible.length === 0 && <p className="muted">"{query}" ile eşleşen kullanıcı yok.</p>}
+      <p className="hint">
+        Bahçıvan bitki kataloğunu düzenler; yönetici kullanıcıları ve rolleri yönetir. Yönetici kendi rolünü değiştiremez,
+        böylece sistem yöneticisiz kalmaz. Kullanıcıların bitki ayrıntıları burada gösterilmez.
+      </p>
+    </section>
+  );
+}

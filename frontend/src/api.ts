@@ -1,4 +1,4 @@
-import type { CalendarMonth, CareEvent, City, HealthStatus, Location, Plant, PlantInput, PlantNote, PlantWithPlan, Problem, Species, Statistics, TodaySummary, TokenResponse, User } from './types';
+import type { AdminOverview, AdminUser, CalendarMonth, CareEvent, City, HealthStatus, Location, Plant, PlantInput, PlantNote, PlantWithPlan, Problem, Role, Species, SpeciesInput, Statistics, TodaySummary, TokenResponse, User } from './types';
 
 const TOKEN_KEY = 'yesilim.token';
 
@@ -144,6 +144,16 @@ export const api = {
 
   calendar: (month?: string) => request<CalendarMonth>('GET', month ? `/api/calendar?month=${month}` : '/api/calendar'),
   statistics: (days: number) => request<Statistics>('GET', `/api/stats?days=${days}`),
+
+  adminOverview: () => request<AdminOverview>('GET', '/api/admin/overview'),
+  adminUsers: () => request<AdminUser[]>('GET', '/api/admin/users'),
+  changeRole: (userId: number, role: Role) => request<User>('PUT', `/api/admin/users/${userId}/role`, { role }),
+  /** Katalog değişince oturumdaki katalog önbelleği temizlenir; bitki formu güncel listeyi görür. */
+  createSpecies: (input: SpeciesInput) =>
+    request<Species>('POST', '/api/catalog/species', input).finally(clearCaches),
+  updateSpecies: (id: number, input: SpeciesInput) =>
+    request<Species>('PUT', `/api/catalog/species/${id}`, input).finally(clearCaches),
+  deleteSpecies: (id: number) => request<void>('DELETE', `/api/catalog/species/${id}`).finally(clearCaches),
 
   searchCities: (query: string) => request<City[]>('GET', `/api/cities?query=${encodeURIComponent(query)}`),
   changeLocation: (location: Location) => request<User>('PUT', '/api/me/location', location),

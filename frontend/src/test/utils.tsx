@@ -11,7 +11,10 @@ export const demoUser: User = {
   email: 'demo@ornek.com',
   displayName: 'Ilgın Demo',
   location: { cityName: 'Ankara', latitude: 39.92, longitude: 32.85 },
+  role: 'USER',
 };
+
+export const adminUser: User = { ...demoUser, id: 9, email: 'yonetici@ornek.com', displayName: 'Yönetici', role: 'ADMIN' };
 
 export const feslegen: Species = {
   id: 1, slug: 'feslegen', commonName: 'Fesleğen', scientificName: 'Ocimum basilicum', category: 'HERB',
