@@ -2,7 +2,8 @@ package com.yesilim.web;
 
 import com.jayway.jsonpath.JsonPath;
 import com.yesilim.repository.PlantRepository;
-import com.yesilim.service.WeatherService;
+import com.yesilim.weather.CitySearchService;
+import com.yesilim.weather.WeatherService;
 import com.yesilim.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,13 +17,14 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Entegrasyon testleri için ortak temel: gerçek Spring bağlamı, güvenlik zinciri ve
- * Flyway ile kurulan veritabanı birlikte çalışır. Yalnızca dış hava durumu servisi sahtedir.
+ * Flyway ile kurulan veritabanı birlikte çalışır. Yalnızca dış servisler (hava durumu, şehir arama) sahtedir.
  * Tüm alt sınıflar aynı yapılandırmayı paylaştığından Spring bağlamı bir kez oluşturulur.
  */
 @SpringBootTest
@@ -40,12 +42,14 @@ abstract class ApiIntegrationTest {
 
     @MockitoBean
     protected WeatherService weatherService;
+    @MockitoBean
+    protected CitySearchService citySearchService;
 
     @BeforeEach
     void resetState() {
         plantRepository.deleteAll();
         userRepository.deleteAll();
-        when(weatherService.getForecast()).thenReturn(List.of());
+        when(weatherService.getForecast(any())).thenReturn(List.of());
     }
 
     protected static String json(String template, Object... args) {

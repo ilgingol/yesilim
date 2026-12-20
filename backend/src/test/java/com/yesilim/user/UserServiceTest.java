@@ -1,5 +1,6 @@
 package com.yesilim.user;
 
+import com.yesilim.model.Location;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Locale;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -59,6 +61,16 @@ class UserServiceTest {
                 .isNotEqualTo("gizli-sifre-1")
                 .startsWith("$2");
         assertThat(encoder.matches("gizli-sifre-1", user.getPasswordHash())).isTrue();
+        assertThat(user.getLocation()).isEqualTo(Location.DEFAULT);
+    }
+
+    @Test
+    void changeLocationUpdatesUser() {
+        AppUser user = new AppUser("ayse@ornek.com", "hash", "Ayşe", NOW);
+        when(repository.findById(7L)).thenReturn(Optional.of(user));
+        Location izmir = new Location("İzmir", 38.42, 27.14);
+
+        assertThat(service.changeLocation(7L, izmir).getLocation()).isEqualTo(izmir);
     }
 
     @Test

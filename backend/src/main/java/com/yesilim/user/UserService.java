@@ -1,11 +1,13 @@
 package com.yesilim.user;
 
+import com.yesilim.model.Location;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.util.Locale;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 @Service
@@ -51,5 +53,14 @@ public class UserService {
     @Transactional(readOnly = true)
     public Optional<AppUser> findById(long id) {
         return repository.findById(id);
+    }
+
+    /** Kullanıcının hava durumu konumunu değiştirir. */
+    @Transactional
+    public AppUser changeLocation(long userId, Location location) {
+        AppUser user = repository.findById(userId)
+                .orElseThrow(() -> new NoSuchElementException("Kullanıcı bulunamadı"));
+        user.changeLocation(location);
+        return user;
     }
 }
