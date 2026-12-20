@@ -56,6 +56,11 @@ public class PlantApiController {
         return service.markWatered(CurrentUser.id(auth), id);
     }
 
+    @PostMapping("/{id}/fertilize")
+    public Plant fertilize(Authentication auth, @PathVariable Long id) {
+        return service.markFertilized(CurrentUser.id(auth), id);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(Authentication auth, @PathVariable Long id) {
