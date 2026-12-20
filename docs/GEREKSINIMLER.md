@@ -1,0 +1,97 @@
+# Gereksinim Eşleştirme (İzlenebilirlik Matrisi)
+
+Proje duyurusundaki her madde ve projede onu karşılayan parça.
+Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELISTIRME_PLANI.md](GELISTIRME_PLANI.md)'ye göre)
+
+## 1. Teknolojik altyapı
+
+| Duyurudaki madde | Projede karşılığı | Durum |
+|---|---|---|
+| Java | Java 21, Spring Boot 3.5 (`backend/`, `e2e-tests/`, `ai-agent/`) | ✅ |
+| Web uygulaması | Spring Boot REST API + React arayüzü, Render'da canlı | 🔄 API hazır · React Gün 5 · canlı Gün 13 |
+| JUnit | JUnit 5 + Mockito + AssertJ | ✅ |
+| Selenium | `e2e-tests/` – Selenium WebDriver, Page Object deseni | ⏳ Gün 8–9 |
+| CI/CD platformu ve otomasyon aracı | GitHub Actions (`.github/workflows/ci.yml`), Maven, Docker | 🔄 Unit + Integration çalışıyor |
+| Ücretsiz / yerel LLM | Ücretsiz LLM API (Groq / Gemini) + yerel çalıştırma için Ollama desteği | ⏳ Gün 10–12 |
+
+## 2. CI/CD aşamaları
+
+### Genel kural
+
+| Madde | Karşılığı | Durum |
+|---|---|---|
+| Akış: Code Commit → Unit → Integration → E2E → AI Agent → Deploy | Pipeline'da her aşama ayrı job; sıra `needs:` ile zorunlu | 🔄 |
+| Herhangi bir aşamada hata → süreç durur, deploy edilmez | `needs:` zinciri: önceki job kırılırsa sonrakiler çalışmaz; deploy en sonda | 🔄 Gün 13'te uçtan uca |
+| Hatanın raporlanması | GitHub Actions'ta kırmızı aşama + test raporu artifact'ları + PR'a AI ajanı yorumu | 🔄 |
+
+### 2.1 Code Commit
+
+| Madde | Karşılığı | Durum |
+|---|---|---|
+| Kod değişikliklerinin Git ile yönetilmesi | Git; her iş için Issue → branch → Pull Request | 🔄 Yerel repo hazır, GitHub Gün 1 |
+| Commit ve push | Conventional Commits biçiminde küçük, anlamlı commit'ler (`CLAUDE.md` kural 2) | ✅ |
+| Push ile pipeline'ın otomatik tetiklenmesi | `on: push` ve `on: pull_request` (main) | ✅ |
+
+### 2.2 Unit Test
+
+| Madde | Karşılığı | Durum |
+|---|---|---|
+| Java sınıf/metotları için birim testleri | `*Test.java`: sulama kuralları, servisler, hava servisi okuma | ✅ 13 test |
+| JUnit ile senaryolar | JUnit 5, `@DisplayName` ile Türkçe senaryo adları | ✅ |
+| Başarılı/başarısız sonuçların raporlanması | Surefire raporları artifact olarak saklanır; GitHub'da test özeti; JaCoCo kapsam raporu | 🔄 Kapsam raporu Gün 6 |
+| Hata olursa pipeline'ın durması | `mvn test` başarısız → job kırmızı → sonraki aşamalar çalışmaz; kapsam < %80 ise de durur | 🔄 Kapsam eşiği Gün 6 |
+
+### 2.3 Integration Test
+
+| Madde | Karşılığı | Durum |
+|---|---|---|
+| Katmanlar arası etkileşim | `*IT.java`: Controller → Service → Repository → DB gerçek Spring bağlamında | ✅ 5 test |
+| Veritabanı entegrasyonu | Testcontainers ile **gerçek PostgreSQL** | ⏳ Gün 7 (şu an H2) |
+| Servis entegrasyonu | WireMock ile OpenWeatherMap ve Open-Meteo'nun HTTP seviyesinde taklidi; ana servis çökünce yedeğe geçişin testi | ⏳ Gün 7 |
+| API çağrıları ve veri akışı | MockMvc ile REST uçları: ekle, listele, sula, sil, doğrulama hataları, 404 | ✅ |
+| Entegrasyon hatalarının tespiti | Ayrı pipeline aşaması, ayrı rapor (Failsafe) | ✅ |
+
+### 2.4 E2E Test
+
+| Madde | Karşılığı | Durum |
+|---|---|---|
+| Kullanıcı senaryoları | Kayıt → giriş → bitki ekle → "Bugün" panelinde gör → "Suladım" → geçmişte gör; yağmurda erteleme; hatalı form | ⏳ Gün 8–9 |
+| Web arayüzü işlemlerinin otomatik testi | Testler tarayıcıda gerçek arayüze tıklar, yazı yazar | ⏳ |
+| Selenium ile tarayıcı otomasyonu | Selenium WebDriver, CI'da headless Chrome; hata anında ekran görüntüsü | ⏳ |
+| Başlangıçtan sonuca doğrulama | Her senaryo uygulamanın açılışından sonucun ekranda görülmesine kadar | ⏳ |
+
+### 2.5 AI Agent Test
+
+| Duyurudaki örnek görev | Ajanın karşılığı | Durum |
+|---|---|---|
+| Gereksinimleri analiz edip senaryo oluşturmak | Sulama kuralları ve API belgesini LLM'e verir; uç durum senaryolarını JSON olarak üretir | ⏳ Gün 10 |
+| Mevcut testleri inceleyip eksikleri bulmak | Test dosyalarını ve JaCoCo raporunu okuyup test edilmemiş durumları listeler | ⏳ Gün 11 |
+| Senaryoları uygulama üzerinde çalıştırmak | Ürettiği senaryoları çalışan uygulamanın API'sine gönderir | ⏳ Gün 10 |
+| Beklenmeyen davranış / potansiyel hata tespiti | Sonuçları kurallarla (değişmezlerle) karşılaştırır, sapmaları işaretler | ⏳ Gün 10 |
+| Sonuçları analiz edip anlamlı rapor üretmek | Markdown rapor: artifact + PR yorumu | ⏳ Gün 11 |
+| Hata durumunda logları inceleyip nedeni değerlendirmek | Önceki aşama kırıldığında test loglarını LLM'e verip olası nedeni açıklar | ⏳ Gün 12 |
+| Ücretsiz LLM API veya yerel model | Groq/Gemini (CI'da) + Ollama (yerelde); sağlayıcı ayarla değişir | ⏳ |
+| "Kod üretim aracı değil, aktif test ajanı" | Ajan pipeline'ın bir aşaması: kendisi senaryo üretir, çalıştırır, karar verir (kritik hata → pipeline durur) | ⏳ |
+
+### 2.6 Deploy
+
+| Madde | Karşılığı | Durum |
+|---|---|---|
+| Otomatik build | Maven ile jar, React derlemesi jar'a gömülü | ⏳ Gün 13 |
+| Paketleme ve dağıtım | Dockerfile → Docker imajı | ⏳ Gün 13 |
+| Test/canlı ortama deploy | Render'a otomatik deploy (yalnızca tüm aşamalar yeşilse, yalnızca `main`'de) | ⏳ Gün 13 |
+| Deploy'un başarılı olduğunun doğrulanması | Deploy sonrası sağlık kontrolü: `/actuator/health` ve ana sayfa yanıt veriyor mu | ⏳ Gün 13 |
+
+## 3. Kazanılması hedeflenen yetkinlikler
+
+| Yetkinlik | Projede nerede |
+|---|---|
+| CI/CD pipeline tasarımı ve yönetimi | `.github/workflows/ci.yml`, `docs/CI_CD.md`, branch koruma |
+| Java ile web uygulaması | `backend/` |
+| JUnit ile birim test | `backend/src/test/**/*Test.java` |
+| Entegrasyon testi | `backend/src/test/**/*IT.java`, Testcontainers, WireMock |
+| Selenium ile arayüz testi | `e2e-tests/` |
+| Yapay zekâ ve LLM entegrasyonu | `ai-agent/` |
+| AI Agent mimarisi | `docs/AI_AJAN.md` |
+| Test sonuçlarının raporlanması ve analizi | Test raporları, JaCoCo, AI ajanı raporu |
+| Otomatik build, test ve deployment | Pipeline'ın tamamı |

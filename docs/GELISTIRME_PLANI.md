@@ -1,0 +1,56 @@
+# Geliştirme Planı
+
+**Süre:** 20 Aralık 2026 – 4 Ocak 2027 (15 gün)
+**Çalışma kuralı:** Her iş bir GitHub Issue'dur, ayrı bir branch'te yapılır ve Pull Request ile `main`'e girer.
+`main`'e CI testlerinden geçmemiş kod giremez. Her aşama bitince durum bu tabloya ve
+[ILERLEME.md](ILERLEME.md)'ye işlenir.
+
+## Hedef: 15 gün sonunda
+
+- **Uygulama:** Kayıt/giriş, "Bugün" paneli, şehre göre 7 günlük hava durumu, hava durumuna göre
+  sulama ve gübreleme takvimi, bakım geçmişi, React arayüzü, internette canlı.
+- **CI/CD:** `Build + Kod kalitesi → Unit → Integration → E2E → AI Agent → Deploy → Sağlık kontrolü`,
+  herhangi bir aşama kırılırsa deploy yapılmaz.
+- **AI test ajanı:** Gereksinimden senaryo üretir, API'ye karşı çalıştırır, sonuçları doğrular,
+  eksik testleri bulur, rapor yazar, hata loglarını yorumlar.
+
+Duyurudaki her maddenin projede nerede karşılandığı: [GEREKSINIMLER.md](GEREKSINIMLER.md)
+
+## Aşamalar
+
+| Gün | Tarih | Aşama | İçerik | Durum |
+|---|---|---|---|---|
+| 1 | 20–21 Ara | 0. Temel | Proje iskeleti, sulama kuralları, unit + integration testler, CI (Unit → Integration), klasör yapısı, belgeler, GitHub, branch koruma, Issues/Project panosu | 🔄 Sürüyor |
+| 2 | 22 Ara | 1a. Veritabanı | PostgreSQL + Flyway migration'ları, docker-compose ile yerel ortam | ⏳ |
+| 3 | 23 Ara | 1b. Güvenlik | Kayıt/giriş (Spring Security + JWT), kullanıcı yalnızca kendi bitkilerini görür | ⏳ |
+| 4 | 24 Ara | 1c. Özellikler | Hava durumu: OpenWeatherMap (ana) + Open-Meteo (yedek, otomatik geçiş); şehir seçimi; gübreleme takvimi | ⏳ |
+| 5 | 25 Ara | 1d. Özellikler + Arayüz | Bakım geçmişi, "Bugün" paneli, React arayüzü | ⏳ |
+| 6 | 26 Ara | 2a. Unit test + kalite | Unit testlerin tamamlanması, JaCoCo kapsam eşiği (%80), Checkstyle | ⏳ |
+| 7 | 27 Ara | 2b. Integration | Testcontainers (gerçek PostgreSQL), WireMock (hava servisi) | ⏳ |
+| 8–9 | 28–29 Ara | 3. E2E | `e2e-tests/` modülü, Selenium, Page Object deseni, headless Chrome, hata anında ekran görüntüsü | ⏳ |
+| 10–12 | 30 Ara–1 Oca | 4. AI Agent | `ai-agent/` modülü: senaryo üretme, çalıştırma, doğrulama, eksik test analizi, rapor, log analizi | ⏳ |
+| 13 | 2 Oca | 5. Deploy | Dockerfile, Render'a otomatik deploy, deploy sonrası sağlık kontrolü | ⏳ |
+| 14 | 3 Oca | 6. Vitrin | README rozetleri, şemalar, demo GIF, "bilerek hata" provası | ⏳ |
+| 15 | 4 Oca | Yedek | Sunum provası, son düzeltmeler | ⏳ |
+
+## Hedef klasör yapısı
+
+```
+yesilim/
+├── backend/          Spring Boot REST API + unit ve integration testler
+├── frontend/         React arayüzü
+├── e2e-tests/        Selenium testleri (Page Object)
+├── ai-agent/         AI test ajanı
+├── docs/             Plan, ilerleme, mimari, test stratejisi, CI/CD, AI ajanı, sunum notları
+├── .github/workflows/ci.yml
+├── docker-compose.yml
+├── CLAUDE.md
+└── README.md
+```
+
+Her klasör pipeline'daki bir aşamaya karşılık gelir.
+
+## Bilerek kapsam dışı bırakılanlar
+
+- Mobil uygulama, push bildirimi, e-posta gönderimi (15 güne sığmaz; test sürecine katkısı az).
+- Çoklu dil desteği.

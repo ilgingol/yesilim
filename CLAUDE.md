@@ -1,0 +1,44 @@
+# CLAUDE.md – Yeşilim
+
+Bu dosya projenin ana referansıdır: ne yapıldığı, kurallar ve nerede ne olduğu.
+
+## Proje
+
+Yeşilim: hava durumuna göre bitki sulama/bakım takibi yapan web uygulaması.
+Ders projesi: "CI/CD ve Yapay Zekâ Destekli Yazılım Test Otomasyonu".
+Zorunlu akış: `Code Commit → Unit Test → Integration Test → E2E Test → AI Agent Test → Deploy`;
+herhangi bir aşama başarısız olursa sonrakiler çalışmaz, deploy yapılmaz.
+
+- Plan ve durum: [docs/GELISTIRME_PLANI.md](docs/GELISTIRME_PLANI.md)
+- Günlük ilerleme ve kararlar: [docs/ILERLEME.md](docs/ILERLEME.md)
+- Mimari: [docs/MIMARI.md](docs/MIMARI.md) · Testler: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md) · Pipeline: [docs/CI_CD.md](docs/CI_CD.md)
+
+## Teknoloji
+
+Java 21 · Spring Boot 3.5 · Maven · JUnit 5 · Mockito · AssertJ · GitHub Actions ·
+Open-Meteo (anahtarsız hava API'si). Planlanan: PostgreSQL + Flyway, Spring Security + JWT,
+React, Testcontainers, WireMock, Selenium, JaCoCo, Checkstyle, Docker, Render.
+
+## Komutlar (backend/ içinde)
+
+| İş | Komut |
+|---|---|
+| Çalıştır | `mvn spring-boot:run` (port: `PORT` ortam değişkeni, yoksa 8080) |
+| Unit testler | `mvn test` |
+| Entegrasyon testleri | `mvn verify -DskipUnitTests=true` |
+| Hepsi | `mvn verify` |
+
+## Kurallar
+
+1. **Git akışı:** Her iş bir Issue → `feature/...` branch → Pull Request → CI yeşil → merge.
+   `main`'e doğrudan commit yok.
+2. **Commit'ler küçük ve anlamlı:** [Conventional Commits](https://www.conventionalcommits.org) biçimi,
+   Türkçe açıklama: `feat: ...` (özellik), `fix: ...` (hata), `test: ...`, `ci: ...`, `docs: ...`,
+   `refactor: ...`, `build: ...`. Her commit tek bir mantıksal değişiklik içerir.
+3. **Her yeni kod testle gelir.** Unit testler `*Test.java`, entegrasyon testleri `*IT.java`.
+4. **Testler deterministik:** Tarih `Clock` ile, dış servisler sahte nesneyle sabitlenir.
+5. **Gizli bilgi repoya girmez:** Anahtarlar ortam değişkeni / GitHub Secrets ile verilir.
+6. **Belgeler güncel tutulur:** Her aşama sonunda `GELISTIRME_PLANI.md` durum sütunu ve `ILERLEME.md` güncellenir.
+7. **Aşama aşama ilerlenir:** Her aşamanın sonunda değişiklikler ve alınan kararlar gözden geçirilip
+   `ILERLEME.md`'ye gerekçeleriyle yazılır; onaylanmadan sonraki aşamaya geçilmez.
+8. Türkçe karakterli küçük/büyük harf dönüşümlerinde `Locale.ROOT` kullanılır.
