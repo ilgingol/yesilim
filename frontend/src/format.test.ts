@@ -24,6 +24,10 @@ describe('weatherKind', () => {
     expect(weatherKind({ date: '2026-12-21', maxTemperature: 12, precipitationMm: 0.3 })).toBe('drizzle');
     expect(weatherKind({ date: '2026-12-21', maxTemperature: 30, precipitationMm: 0 })).toBe('hot');
     expect(weatherKind({ date: '2026-12-21', maxTemperature: 29.9, precipitationMm: 0 })).toBe('sunny');
+    expect(weatherKind({ date: '2026-12-21', maxTemperature: 4, minTemperature: 0, precipitationMm: 0.4 })).toBe('frost');
+    expect(weatherKind({ date: '2026-12-21', maxTemperature: 4, minTemperature: 0, precipitationMm: 6 })).toBe('rain');
+    expect(weatherKind({ date: '2026-12-21', maxTemperature: 18, minTemperature: 9, precipitationMm: 0, maxWindKmh: 50 })).toBe('windy');
+    expect(weatherKind({ date: '2026-12-21', maxTemperature: 18, minTemperature: null, precipitationMm: 0, maxWindKmh: null })).toBe('sunny');
   });
 });
 

@@ -12,6 +12,8 @@
   --amber-50: #fdf5e6;
   --red-600: #c0392b;
   --red-50: #fdecea;
+  --frost: #2b7bb9;
+  --frost-bg: #e8f3fb;
 
   --text: #1d2a21;
   --text-muted: #5f6f64;
@@ -63,6 +65,8 @@
   --amber-100: #3b2f18;
   --red-600: #f08174;
   --red-50: #3a1d1a;
+  --frost: #8cc7f0;
+  --frost-bg: #16283a;
 
   --text: #e4ece5;
   --text-muted: #9fb0a3;
@@ -319,6 +323,13 @@ p { margin: 0; }
 
 .forecast-rain { background: var(--blue-50); }
 .forecast-hot { background: var(--amber-50); }
+.forecast-frost { background: var(--frost-bg); }
+.forecast-windy { background: rgba(127, 140, 130, 0.14); }
+.forecast-min { font-size: 0.85rem; font-weight: 500; color: var(--text-muted); }
+.forecast-wind { display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.75rem; color: var(--text-muted); }
+.forecast-windy .forecast-wind { color: var(--text); font-weight: 600; }
+.weather-frost { color: var(--frost); }
+.weather-windy { color: var(--text-muted); }
 .forecast-weekday { font-weight: 700; text-transform: capitalize; }
 .forecast-date { font-size: 0.8rem; color: var(--text-muted); }
 .forecast-day strong { font-size: 1.15rem; }
@@ -808,3 +819,35 @@ p { margin: 0; }
   .detail-art .plant-art { width: 64px; height: 64px; }
   .toast-region { left: 1rem; right: 1rem; bottom: 5rem; }
 }
+
+/* Mevsim rozeti ve hava uyarıları */
+.season-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  background: rgba(255, 255, 255, 0.16);
+}
+.alerts { display: grid; gap: 0.75rem; }
+.alert {
+  display: flex;
+  gap: 0.9rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius);
+  border: 1px solid;
+  border-left-width: 5px;
+  animation: rise-in 0.35s ease both;
+}
+.alert-warning { background: var(--amber-50); border-color: var(--amber-100); border-left-color: var(--amber-600); }
+.alert-danger { background: var(--red-50); border-color: var(--red-50); border-left-color: var(--red-600); }
+.alert-icon { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--surface); }
+.alert-warning .alert-icon { color: var(--amber-600); }
+.alert-danger .alert-icon { color: var(--red-600); }
+.alert-body h2 { display: flex; align-items: baseline; gap: 0.5rem; font-size: 1.02rem; margin-bottom: 0.2rem; }
+.alert-date { font-size: 0.8rem; font-weight: 500; color: var(--text-muted); }
+.alert-body p { font-size: 0.92rem; }
+.alert-plants { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.5rem; padding: 0; list-style: none; }
+.alert-plants li { padding: 0.12rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: var(--surface); }

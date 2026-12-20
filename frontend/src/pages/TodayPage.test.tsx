@@ -8,6 +8,8 @@ import type { TodaySummary } from '../types';
 const summary = (overrides: Partial<TodaySummary> = {}): TodaySummary => ({
   date: '2026-12-21',
   location: demoUser.location,
+  season: 'WINTER',
+  alerts: [],
   weather: { date: '2026-12-21', maxTemperature: 8, precipitationMm: 0 },
   forecast: [{ date: '2026-12-21', maxTemperature: 8, precipitationMm: 0 }],
   tasks: [],
@@ -99,5 +101,44 @@ describe('TodayPage', () => {
     fail = false;
     await userEvent.click(screen.getByText('Tekrar dene'));
     await waitFor(() => expect(screen.getByTestId('all-done')).toBeInTheDocument());
+  });
+
+  it('hava uyarılarını, etkilenen bitkileri ve mevsimi gösterir', async () => {
+    signIn();
+    mockApi({
+      'GET /api/auth/me': { body: demoUser },
+      'GET /api/today': {
+        body: summary({
+          forecast: [
+            { date: '2026-12-21', maxTemperature: 8, minTemperature: 1, precipitationMm: 0, maxWindKmh: 12 },
+            { date: '2026-12-22', maxTemperature: 4, minTemperature: -3, precipitationMm: 0, maxWindKmh: 64 },
+          ],
+          alerts: [
+            { type: 'FROST', severity: 'DANGER', date: '2026-12-22', title: 'Don uyarısı',
+              message: 'Yarın gece -3°C bekleniyor.', plantNames: ['Biberiye', 'Domates'] },
+            { type: 'STORM', severity: 'WARNING', date: '2026-12-22', title: 'Fırtına',
+              message: 'Yarın rüzgâr 64 km/s hıza ulaşabilir.', plantNames: ['Biberiye', 'Domates'] },
+          ],
+        }),
+      },
+    });
+    renderPage(<TodayPage />);
+
+    const frost = await screen.findByTestId('alert-frost');
+    expect(frost).toHaveAttribute('role', 'alert');
+    expect(frost).toHaveTextContent('Don uyarısı');
+    expect(within(frost).getByText('Domates')).toBeInTheDocument();
+    expect(screen.getByTestId('alert-storm')).toHaveAttribute('role', 'status');
+    expect(screen.getByTestId('season-badge')).toHaveTextContent('Kış · Sulama aralıkları %50 uzatıldı');
+    expect(within(screen.getByTestId('forecast')).getByText('64 km/s')).toBeInTheDocument();
+  });
+
+  it('uyarı yoksa uyarı alanı hiç görünmez', async () => {
+    signIn();
+    mockApi({ 'GET /api/auth/me': { body: demoUser }, 'GET /api/today': { body: summary() } });
+    renderPage(<TodayPage />);
+
+    await screen.findByTestId('today-hero');
+    expect(screen.queryByTestId('weather-alerts')).not.toBeInTheDocument();
   });
 });

@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom';
-import { CircleCheck, Droplet, MapPin, Plus, Sprout } from 'lucide-react';
+import { CalendarRange, CircleCheck, Droplet, MapPin, Plus, Sprout } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { CareButton } from '../components/CareButton';
 import { ErrorState } from '../components/ErrorState';
 import { Spinner } from '../components/Spinner';
 import { ForecastStrip, WeatherIcon } from '../components/Weather';
-import { careLabel, formatLongDate, relativeDay, weatherKind, weatherText } from '../format';
+import { WeatherAlerts } from '../components/WeatherAlerts';
+import { careLabel, formatLongDate, relativeDay, seasonInfo, weatherKind, weatherText } from '../format';
 import type { CareTask, DailyWeather } from '../types';
 import { useAsync } from '../useAsync';
 
@@ -35,9 +36,14 @@ export function TodayPage() {
           <p className="hero-date">{formatLongDate(data.date)}</p>
           <h1>{greeting(new Date().getHours())}, {firstName}</h1>
           <p className="hero-summary" data-testid="today-summary">{summaryText(data.tasks.length, data.plantCount)}</p>
+          <p className="season-badge" data-testid="season-badge">
+            <CalendarRange size={15} /> {seasonInfo[data.season].label} · {seasonInfo[data.season].note}
+          </p>
         </div>
         <TodayWeather weather={data.weather} city={data.location.cityName} />
       </section>
+
+      <WeatherAlerts alerts={data.alerts} />
 
       {data.plantCount === 0 ? (
         <section className="empty-state" data-testid="no-plants">
@@ -102,7 +108,11 @@ function TodayWeather({ weather, city }: { weather: DailyWeather | null; city: s
           <WeatherIcon day={weather} size={40} />
           <div>
             <strong>{Math.round(weather.maxTemperature)}°</strong>
-            <span>{weatherText[weatherKind(weather)]} · {weather.precipitationMm.toLocaleString('tr-TR')} mm</span>
+            <span>
+              {weatherText[weatherKind(weather)]}
+              {weather.minTemperature != null && ` · en düşük ${Math.round(weather.minTemperature)}°`}
+              {' · '}{weather.precipitationMm.toLocaleString('tr-TR')} mm
+            </span>
           </div>
         </div>
       ) : (

@@ -45,7 +45,24 @@ export interface TokenResponse {
 export interface DailyWeather {
   date: string;
   maxTemperature: number;
+  /** En düşük sıcaklık; hava servisi vermezse boş. */
+  minTemperature?: number | null;
   precipitationMm: number;
+  /** En yüksek rüzgâr hızı (km/s); hava servisi vermezse boş. */
+  maxWindKmh?: number | null;
+}
+
+export type Season = 'WINTER' | 'SPRING' | 'SUMMER' | 'AUTUMN';
+export type AlertType = 'FROST' | 'HEAT' | 'STORM' | 'HEAVY_RAIN';
+export type AlertSeverity = 'WARNING' | 'DANGER';
+
+export interface WeatherAlert {
+  type: AlertType;
+  severity: AlertSeverity;
+  date: string;
+  title: string;
+  message: string;
+  plantNames: string[];
 }
 
 export interface Plant {
@@ -81,8 +98,10 @@ export interface CareTask {
 export interface TodaySummary {
   date: string;
   location: Location;
+  season: Season;
   weather: DailyWeather | null;
   forecast: DailyWeather[];
+  alerts: WeatherAlert[];
   tasks: CareTask[];
   upcoming: CareTask[];
   plantCount: number;

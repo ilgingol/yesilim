@@ -1,4 +1,4 @@
-import type { CareType, DailyWeather } from './types';
+import type { CareType, DailyWeather, Season } from './types';
 
 /** "2026-12-21" biçimindeki tarihi saat diliminden etkilenmeden yerel tarihe çevirir. */
 export function parseDate(iso: string): Date {
@@ -44,11 +44,16 @@ export function speciesSubtitle(name: string, commonName: string | undefined, fr
   return freeText;
 }
 
-export type WeatherKind = 'rain' | 'drizzle' | 'hot' | 'sunny';
+export type WeatherKind = 'rain' | 'drizzle' | 'frost' | 'windy' | 'hot' | 'sunny';
 
-/** Uygulamanın kurallarıyla aynı eşikler: ≥ 5 mm yağmurlu, ≥ 30 °C sıcak (WateringScheduler). */
+/**
+ * Uygulamanın kurallarıyla aynı eşikler: ≥ 5 mm yağmurlu, ≥ 30 °C sıcak (WateringScheduler);
+ * gece ≤ 0 °C don, ≥ 50 km/s rüzgârlı (WeatherAlertService).
+ */
 export function weatherKind(day: DailyWeather): WeatherKind {
   if (day.precipitationMm >= 5) return 'rain';
+  if (day.minTemperature != null && day.minTemperature <= 0) return 'frost';
+  if (day.maxWindKmh != null && day.maxWindKmh >= 50) return 'windy';
   if (day.precipitationMm > 0) return 'drizzle';
   if (day.maxTemperature >= 30) return 'hot';
   return 'sunny';
@@ -57,8 +62,17 @@ export function weatherKind(day: DailyWeather): WeatherKind {
 export const weatherText: Record<WeatherKind, string> = {
   rain: 'Yağmurlu',
   drizzle: 'Hafif yağışlı',
+  frost: 'Don',
+  windy: 'Rüzgârlı',
   hot: 'Çok sıcak',
   sunny: 'Açık',
+};
+
+export const seasonInfo: Record<Season, { label: string; note: string }> = {
+  WINTER: { label: 'Kış', note: 'Sulama aralıkları %50 uzatıldı' },
+  SPRING: { label: 'İlkbahar', note: 'Normal sulama aralıkları' },
+  SUMMER: { label: 'Yaz', note: 'Sulama aralıkları %20 kısaltıldı' },
+  AUTUMN: { label: 'Sonbahar', note: 'Normal sulama aralıkları' },
 };
 
 export function todayIso(): string {
