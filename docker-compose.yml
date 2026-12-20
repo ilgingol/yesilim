@@ -1,0 +1,30 @@
+# Yerel geliştirme ortamı
+# Başlatma:  docker compose up -d
+# Durdurma:  docker compose down        (veriler korunur)
+# Sıfırlama: docker compose down -v     (veritabanı silinir)
+#
+# Değerler .env dosyasından okunur; dosya yoksa aşağıdaki varsayılanlar kullanılır.
+# Varsayılan kimlik bilgileri yalnızca yerel geliştirme içindir.
+# Bilgisayarda kurulu bir PostgreSQL ile çakışmaması için varsayılan port 5433'tür.
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: yesilim-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-yesilim}
+      POSTGRES_USER: ${DB_USERNAME:-yesilim}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-yesilim}
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

@@ -15,15 +15,16 @@ herhangi bir aşama başarısız olursa sonrakiler çalışmaz, deploy yapılmaz
 
 ## Teknoloji
 
-Java 21 · Spring Boot 3.5 · Maven · JUnit 5 · Mockito · AssertJ · GitHub Actions ·
-Open-Meteo (anahtarsız hava API'si). Planlanan: PostgreSQL + Flyway, Spring Security + JWT,
-React, Testcontainers, WireMock, Selenium, JaCoCo, Checkstyle, Docker, Render.
+Java 21 · Spring Boot 3.5 · Maven · PostgreSQL 17 · Flyway · Docker Compose · JUnit 5 · Mockito ·
+AssertJ · GitHub Actions · Open-Meteo (anahtarsız hava API'si). Planlanan: Spring Security + JWT,
+OpenWeatherMap, React, Testcontainers, WireMock, Selenium, JaCoCo, Checkstyle, Render.
 
-## Komutlar (backend/ içinde)
+## Komutlar
 
 | İş | Komut |
 |---|---|
-| Çalıştır | `mvn spring-boot:run` (port: `PORT` ortam değişkeni, yoksa 8080) |
+| Yerel veritabanı (kök dizinde) | `docker compose up -d` (PostgreSQL, port 5433) |
+| Çalıştır (backend/) | `mvn spring-boot:run` (port: `PORT` ortam değişkeni, yoksa 8080) |
 | Unit testler | `mvn test` |
 | Entegrasyon testleri | `mvn verify -DskipUnitTests=true` |
 | Hepsi | `mvn verify` |
@@ -42,3 +43,5 @@ React, Testcontainers, WireMock, Selenium, JaCoCo, Checkstyle, Docker, Render.
 7. **Aşama aşama ilerlenir:** Her aşamanın sonunda değişiklikler ve alınan kararlar gözden geçirilip
    `ILERLEME.md`'ye gerekçeleriyle yazılır; onaylanmadan sonraki aşamaya geçilmez.
 8. Türkçe karakterli küçük/büyük harf dönüşümlerinde `Locale.ROOT` kullanılır.
+9. **Şema değişiklikleri yalnızca yeni Flyway migration'ı ile yapılır** (`db/migration/V{n}__aciklama.sql`).
+   Uygulanmış bir migration dosyası asla değiştirilmez.

@@ -37,18 +37,27 @@ Planlanan: kayıt/giriş, şehir seçimi, gübreleme takvimi, bakım geçmişi, 
 
 ## Teknolojiler
 
-Java 21 · Spring Boot 3.5 · Spring Data JPA · Thymeleaf · H2 · Maven · JUnit 5 · Mockito · AssertJ · GitHub Actions
+Java 21 · Spring Boot 3.5 · Spring Data JPA · PostgreSQL 17 · Flyway · Thymeleaf · Docker Compose · Maven · JUnit 5 · Mockito · AssertJ · GitHub Actions
 
 ## Çalıştırma
 
-Gereksinimler: Java 21, Maven 3.9+
+Gereksinimler: Java 21, Maven 3.9+, Docker
 
 ```bash
+docker compose up -d        # yerel PostgreSQL (port 5433)
 cd backend
-mvn spring-boot:run
+mvn spring-boot:run         # şema ilk açılışta Flyway ile oluşturulur
 ```
 
-Tarayıcıda: http://localhost:8080 (başka port için `PORT` ortam değişkeni verilebilir).
+Tarayıcıda: http://localhost:8080
+
+| Ortam değişkeni | Varsayılan | Açıklama |
+|---|---|---|
+| `DB_URL` | `jdbc:postgresql://localhost:5433/yesilim` | Veritabanı bağlantısı |
+| `DB_USERNAME` / `DB_PASSWORD` | `yesilim` / `yesilim` | Yalnızca yerel Docker veritabanı için |
+| `PORT` | `8080` | Uygulama portu |
+
+Docker Compose değerleri `.env` dosyasından da okunabilir (örnek: [.env.example](.env.example)).
 
 ## Testler
 
@@ -63,7 +72,8 @@ Ayrıntılar: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md)
 
 ## Mevcut durum
 
-- **Testler:** 18 otomatik test (13 unit, 5 entegrasyon), hepsi geçiyor.
+- **Testler:** 19 otomatik test (13 unit, 6 entegrasyon), hepsi geçiyor.
+- **Veritabanı:** PostgreSQL 17, şema Flyway migration'larıyla sürümleniyor.
 - **Pipeline:** Unit Test → Integration Test çalışıyor; E2E, AI Agent ve Deploy aşamaları planlandı.
 - Plan ve aşamalar: [docs/GELISTIRME_PLANI.md](docs/GELISTIRME_PLANI.md) · Günlük ilerleme ve kararlar: [docs/ILERLEME.md](docs/ILERLEME.md)
 

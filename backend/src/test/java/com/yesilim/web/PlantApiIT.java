@@ -92,6 +92,14 @@ class PlantApiIT {
     }
 
     @Test
+    void tooLongNameIsRejected() throws Exception {
+        mvc.perform(post("/api/plants")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(plantJson("a".repeat(101), 3, false, LocalDate.now())))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void waterAndDeletePlant() throws Exception {
         String body = mvc.perform(post("/api/plants")
                         .contentType(MediaType.APPLICATION_JSON)

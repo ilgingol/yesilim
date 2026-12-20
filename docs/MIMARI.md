@@ -24,6 +24,17 @@ Tarayıcı
 | Dış servis | Hava tahmini; arayüz arkasında, testte sahtesiyle değişir | `WeatherService` |
 | Veri | Kalıcılık | `com.yesilim.repository`, `com.yesilim.model` |
 
+## Veritabanı
+
+PostgreSQL 17. Şema Flyway migration'larıyla sürümlenir (`backend/src/main/resources/db/migration`);
+Hibernate şemayı değiştirmez, yalnızca entity'lerle uyumunu doğrular (`ddl-auto=validate`).
+
+| Sürüm | Dosya | İçerik |
+|---|---|---|
+| V1 | `V1__bitki_tablosu.sql` | `plant` tablosu; boş isim ve sulama aralığı (1–60) kısıtları |
+
+Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
+
 ## Sulama kuralları
 
 | Durum | Kural |
