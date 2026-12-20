@@ -18,12 +18,16 @@ Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulam
 
 - Kayıt ve giriş; her kullanıcı yalnızca kendi bitkilerini görür (Spring Security, JWT, BCrypt)
 - Bitki ekleme, düzenleme, silme; "💧 Suladım" ile son sulama tarihini güncelleme
-- Hava durumuna göre akıllı sulama takvimi ([Open-Meteo](https://open-meteo.com), API anahtarı gerekmez):
+- Kullanıcının seçtiği şehre göre 5 günlük hava tahmini; ana servis [OpenWeatherMap](https://openweathermap.org),
+  çökerse otomatik olarak yedek servis [Open-Meteo](https://open-meteo.com) kullanılır
+- Hava durumuna göre akıllı sulama takvimi:
   - Dış mekân bitkileri için yağmurlu günlerde (≥ 5 mm) sulama ertelenir
   - Sıcak havalarda (≥ 30 °C) sulama bir gün öne çekilir
 - JSON REST API (`/api/auth`, `/api/plants`), hatalar RFC 7807 biçiminde
 
-Planlanan: şehir seçimi, gübreleme takvimi, bakım geçmişi, "Bugün" paneli, React arayüzü.
+- Gübreleme takvimi: dış mekân bitkileri yağmurlu ve aşırı sıcak günlerde gübrelenmez
+
+Planlanan: bakım geçmişi, "Bugün" paneli, React arayüzü.
 
 ## Klasör yapısı
 
@@ -57,6 +61,7 @@ Tarayıcıda: http://localhost:8080
 | `DB_URL` | `jdbc:postgresql://localhost:5433/yesilim` | Veritabanı bağlantısı |
 | `DB_USERNAME` / `DB_PASSWORD` | `yesilim` / `yesilim` | Yalnızca yerel Docker veritabanı için |
 | `PORT` | `8080` | Uygulama portu |
+| `OPENWEATHERMAP_API_KEY` | _(boş)_ | OpenWeatherMap anahtarı. Boşsa doğrudan yedek servis (Open-Meteo) kullanılır |
 | `JWT_SECRET` | _(boş)_ | Token imzalama anahtarı, en az 32 karakter. Boşsa yerelde geçici anahtar üretilir; canlı ortamda zorunlu |
 
 Docker Compose değerleri `.env` dosyasından da okunabilir (örnek: [.env.example](.env.example)).
@@ -74,7 +79,8 @@ Ayrıntılar: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md)
 
 ## Mevcut durum
 
-- **Testler:** 49 otomatik test (27 unit, 22 entegrasyon), hepsi geçiyor.
+- **Testler:** 95 otomatik test (55 unit, 40 entegrasyon), hepsi geçiyor.
+- **Hava durumu:** OpenWeatherMap + Open-Meteo yedeği, önbellek, şehir seçimi.
 - **Veritabanı:** PostgreSQL 17, şema Flyway migration'larıyla sürümleniyor.
 - **Güvenlik:** Kayıt/giriş; API'de JWT, web sayfalarında oturum + CSRF; kullanıcılar arası veri izolasyonu.
 - **Pipeline:** Unit Test → Integration Test çalışıyor; E2E, AI Agent ve Deploy aşamaları planlandı.

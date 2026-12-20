@@ -23,7 +23,7 @@ Duyurudaki her maddenin projede nerede karşılandığı: [GEREKSINIMLER.md](GER
 | 1 | 20–21 Ara | 0. Temel | Proje iskeleti, sulama kuralları, unit + integration testler, CI (Unit → Integration), klasör yapısı, belgeler, GitHub, branch koruma, Issues/Project panosu | ✅ (Issues panosu ertelendi) |
 | 2 | 22 Ara | 1a. Veritabanı | PostgreSQL + Flyway migration'ları, docker-compose ile yerel ortam | ✅ 20 Ara |
 | 3 | 23 Ara | 1b. Güvenlik | Kayıt/giriş (Spring Security + JWT), kullanıcı yalnızca kendi bitkilerini görür | ✅ 20 Ara |
-| 4 | 24 Ara | 1c. Özellikler | Hava durumu: OpenWeatherMap (ana) + Open-Meteo (yedek, otomatik geçiş); şehir seçimi; gübreleme takvimi | ⏳ |
+| 4 | 24 Ara | 1c. Özellikler | Hava durumu: OpenWeatherMap (ana) + Open-Meteo (yedek, otomatik geçiş); şehir seçimi; gübreleme takvimi | ✅ 20 Ara |
 | 5 | 25 Ara | 1d. Özellikler + Arayüz | Bakım geçmişi, "Bugün" paneli, React arayüzü | ⏳ |
 | 6 | 26 Ara | 2a. Unit test + kalite | Unit testlerin tamamlanması, JaCoCo kapsam eşiği (%80), Checkstyle | ⏳ |
 | 7 | 27 Ara | 2b. Integration | Testcontainers (gerçek PostgreSQL), WireMock (hava servisi) | ⏳ |

@@ -13,9 +13,12 @@ Spring Security ─┬─ /api/**   : JWT (Bearer) doğrulaması, durumsuz
    └── PlantApiController, AuthApiController (JSON API: /api/plants, /api/auth)
             │
             ▼
-       PlantService ───────► WateringScheduler   (sulama kuralları, saf Java)
-            │        └─────► WeatherService      (arayüz)
-            │                     └── OpenMeteoWeatherService ──► Open-Meteo API
+       PlantService ───────► WateringScheduler, FertilizingScheduler (bakım kuralları, saf Java)
+            │        └─────► WeatherService (arayüz)
+            │                  └── ResilientWeatherService (önbellek + yedeğe geçiş)
+            │                        ├── 1. OpenWeatherMapProvider ──► OpenWeatherMap API
+            │                        └── 2. OpenMeteoWeatherProvider ─► Open-Meteo API
+       CitySearchService ──► Open-Meteo Geocoding API (şehir → koordinat)
             ▼
        PlantRepository, UserRepository (Spring Data JPA) ──► PostgreSQL
 ```
@@ -27,7 +30,7 @@ Spring Security ─┬─ /api/**   : JWT (Bearer) doğrulaması, durumsuz
 | Web | HTTP isteklerini karşılar, doğrulama hatalarını döner | `com.yesilim.web` |
 | Servis | İş akışı: bitkileri getir, hava tahminini al, takvimi hesapla | `com.yesilim.service` |
 | Alan mantığı | Sulama kuralları; dış dünyadan bağımsız | `WateringScheduler` |
-| Dış servis | Hava tahmini; arayüz arkasında, testte sahtesiyle değişir | `WeatherService` |
+| Dış servis | Hava tahmini ve şehir arama; arayüz arkasında, testte sahtesiyle değişir | `com.yesilim.weather` |
 | Veri | Kalıcılık | `com.yesilim.repository`, `com.yesilim.model` |
 
 ## Veritabanı
@@ -39,6 +42,8 @@ Hibernate şemayı değiştirmez, yalnızca entity'lerle uyumunu doğrular (`ddl
 |---|---|---|
 | V1 | `V1__bitki_tablosu.sql` | `plant` tablosu; boş isim ve sulama aralığı (1–60) kısıtları |
 | V2 | `V2__kullanici_ve_bitki_sahipligi.sql` | `app_user` tablosu (benzersiz e-posta, BCrypt özeti); `plant.owner_id` yabancı anahtarı ve indeksi |
+| V3 | `V3__kullanici_konumu.sql` | Kullanıcının şehri ve koordinatları (varsayılan İstanbul); koordinat aralığı kısıtları |
+| V4 | `V4__gubreleme_takvimi.sql` | İsteğe bağlı gübreleme aralığı (7–180 gün) ve son gübreleme tarihi |
 
 Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 
@@ -53,6 +58,18 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 | Yetkilendirme | Her bitki sorgusu sahibe göre filtrelenir; başka kullanıcının bitkisi `404` döner |
 | Bilgi sızıntısına karşı | Yanlış şifre ve kayıtsız e-posta aynı yanıtı alır |
 
+## Hava durumu
+
+| Konu | Uygulama |
+|---|---|
+| Ana servis | OpenWeatherMap "5 day / 3 hour forecast"; 3 saatlik tahminler şehrin yerel gününe göre toplanır (en yüksek sıcaklık, toplam yağmur + kar) |
+| Yedek servis | Open-Meteo (anahtarsız). Ana servis hata verirse, boş yanıt dönerse veya anahtar tanımlı değilse otomatik kullanılır |
+| Hiçbiri çalışmazsa | Boş tahmin döner; takvim hava durumu olmadan hesaplanır, sayfada bilgi mesajı gösterilir |
+| Zaman aşımı | Bağlantı 3 sn, okuma 5 sn; yavaş servis kullanıcıyı bekletmez |
+| Önbellek | Başarılı tahmin konum başına 30 dk saklanır (`yesilim.weather.cache-ttl`); hatalar önbelleğe alınmaz |
+| Konum | Her kullanıcının seçtiği şehir; şehir adı Open-Meteo Geocoding ile koordinata çevrilir |
+| Gizli bilgi | `OPENWEATHERMAP_API_KEY` ortam değişkeni; anahtar loglara ve hata mesajlarına yazılmaz |
+
 ## Sulama kuralları
 
 | Durum | Kural |
@@ -61,6 +78,17 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 | Sulama günü geçmiş | Bugün sulanır |
 | Dış mekân + o gün ≥ 5 mm yağış | 1 gün ertelenir (art arda yağmurlu günlerde her biri için) |
 | Sulamadan önceki gün ≥ 30 °C | 1 gün öne çekilir (bugünden önceye değil) |
+
+## Gübreleme kuralları
+
+| Durum | Kural |
+|---|---|
+| Gübreleme aralığı boş | Takvim hesaplanmaz |
+| Normal | Son gübreleme + gübreleme aralığı |
+| Hiç gübrelenmemiş veya tarih geçmiş | Bugün |
+| Dış mekân + o gün ≥ 5 mm yağış | 1 gün ertelenir (gübre yağmurla yıkanır) |
+| Dış mekân + o gün ≥ 30 °C | 1 gün ertelenir (kök yanığı riski) |
+| Üst sınır | Erteleme en fazla 7 gün |
 
 ## REST API
 
@@ -77,6 +105,10 @@ Hatalar RFC 7807 (`application/problem+json`) biçiminde döner.
 | POST | `/api/plants` | Bitki ekle (`201`; geçersizse `400`) |
 | PUT | `/api/plants/{id}` | Bitkiyi güncelle |
 | POST | `/api/plants/{id}/water` | Son sulamayı bugüne çek |
+| POST | `/api/plants/{id}/fertilize` | Son gübrelemeyi bugüne çek |
+| GET | `/api/cities?query=Ankara` | Şehir ara (en az 2 harf; servis kapalıysa `503`) |
+| PUT | `/api/me/location` | Hava durumu şehrini değiştir |
+| GET | `/api/me/forecast` | Kullanıcının şehri için günlük hava tahmini |
 | DELETE | `/api/plants/{id}` | Bitkiyi sil (`204`) |
 
 ## Hedef mimari (Gün 15)
@@ -84,7 +116,8 @@ Hatalar RFC 7807 (`application/problem+json`) biçiminde döner.
 ```
 React (frontend/) ──► Spring Boot REST API (backend/) ──► PostgreSQL
                               │
-                              └──► Open-Meteo (hava + şehir arama)
+                              ├──► OpenWeatherMap (ana) / Open-Meteo (yedek)
+                              └──► Open-Meteo Geocoding (şehir arama)
 
 Hepsi tek Docker imajında (React derlenip Spring Boot'a gömülür) → Render
 ```

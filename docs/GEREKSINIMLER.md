@@ -36,7 +36,7 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 
 | Madde | Karşılığı | Durum |
 |---|---|---|
-| Java sınıf/metotları için birim testleri | `*Test.java`: sulama kuralları, servisler, kimlik doğrulama, token, hava servisi okuma | ✅ 27 test |
+| Java sınıf/metotları için birim testleri | `*Test.java`: sulama kuralları, servisler, kimlik doğrulama, token, hava servisi okuma | ✅ 55 test |
 | JUnit ile senaryolar | JUnit 5, `@DisplayName` ile Türkçe senaryo adları | ✅ |
 | Başarılı/başarısız sonuçların raporlanması | Surefire raporları artifact olarak saklanır; GitHub'da test özeti; JaCoCo kapsam raporu | 🔄 Kapsam raporu Gün 6 |
 | Hata olursa pipeline'ın durması | `mvn test` başarısız → job kırmızı → sonraki aşamalar çalışmaz; kapsam < %80 ise de durur | 🔄 Kapsam eşiği Gün 6 |
@@ -45,9 +45,9 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 
 | Madde | Karşılığı | Durum |
 |---|---|---|
-| Katmanlar arası etkileşim | `*IT.java`: Güvenlik → Controller → Service → Repository → DB gerçek Spring bağlamında | ✅ 22 test |
+| Katmanlar arası etkileşim | `*IT.java`: Güvenlik → Controller → Service → Repository → DB gerçek Spring bağlamında | ✅ 40 test |
 | Veritabanı entegrasyonu | Testcontainers ile **gerçek PostgreSQL** | ⏳ Gün 7 (şu an H2) |
-| Servis entegrasyonu | WireMock ile OpenWeatherMap ve Open-Meteo'nun HTTP seviyesinde taklidi; ana servis çökünce yedeğe geçişin testi | ⏳ Gün 7 |
+| Servis entegrasyonu | Hava ve şehir arama istemcilerinin HTTP seviyesinde testi (MockRestServiceServer); ana servis çökünce yedeğe geçişin testi; Gün 7'de WireMock ile uçtan uca | 🔄 Yedeğe geçiş testli · WireMock Gün 7 |
 | API çağrıları ve veri akışı | MockMvc ile REST uçları: kayıt, giriş, JWT doğrulama, ekle, listele, güncelle, sula, sil, doğrulama hataları, 401/404/409 | ✅ |
 | Entegrasyon hatalarının tespiti | Ayrı pipeline aşaması, ayrı rapor (Failsafe) | ✅ |
 
