@@ -231,3 +231,23 @@ bağımsız MET Norway tahminiyle 1–2 °C içinde. Farkın asıl nedeni göste
 | Anlık hava alınamazsa günlük en yüksek gösterilir | Hava servisi kısmen çalışmasa da panel boş kalmaz. |
 | Don uyarısında "gece" yerine "en düşük ... (genellikle sabaha karşı)" | Günün en düşük sıcaklığı çoğunlukla sabaha karşıdır; öğleden sonra "bu gece" yanıltıcıydı. |
 
+## 21 Aralık 2026 – Gün 5b (3/4): Notlar, sağlık durumu ve fotoğraf
+
+### Yapılanlar
+- `V8__notlar_saglik_fotograf.sql`: bitkiye sağlık durumu ve fotoğraf sürümü; `plant_note` ve `plant_photo` tabloları.
+- `PlantJournalService` ve `/api/plants/{id}/notes|health|photo` uçları; tümü sahiplik denetimli.
+- Arayüz: ayrıntı sayfasında fotoğraf ekleme/değiştirme/kaldırma, sağlık seçici, not defteri (isteğe bağlı durum bildirimiyle);
+  kartlarda fotoğraf ve sağlık rozeti; Bugün panelinde "İlgi bekleyen bitkiler".
+- Testler 210'a çıktı (105 backend unit, 63 entegrasyon, 42 arayüz). Gerçek PostgreSQL'de V8 uygulandı; tarayıcıda fotoğraf
+  yükleme, not + durum ve Bugün paneli denendi. Denemede fotoğrafın kart alanından taşması fark edilip düzeltildi.
+
+### Kararlar
+| Karar | Neden |
+|---|---|
+| Fotoğraf veritabanında | Render gibi platformlarda dosya sistemi her dağıtımda sıfırlanır; ayrı depolama servisi (S3 vb.) bu proje için gereksiz karmaşıklık. Bitki başına tek ve en fazla 2 MB olduğundan boyut sorun değil. |
+| Biçim içerikten (sihirli sayı) belirleniyor | İstemcinin bildirdiği `Content-Type` güvenilmez; SVG/HTML yüklenip aynı kökenden sunulursa betik çalıştırabilir. |
+| Büyük fotoğraflar tarayıcıda küçültülüyor | Telefon fotoğrafları genelde 3–6 MB; kullanıcıdan küçültmesini istemek yerine 1600 piksele indirilip yükleniyor. |
+| Fotoğraf `blob:` adresiyle gösteriliyor | `<img src>` yetki başlığı gönderemez; token'ı adrese koymak (sorgu parametresi) loglara sızar. |
+| Sağlık durumu bitki formundan değiştirilemez (salt okunur alan) | Durum değişikliği bilinçli bir işlem olmalı ve günlükte izlenebilmeli; form kaydedilirken yanlışlıkla sıfırlanmamalı. |
+| Not ile birlikte durum bildirilebiliyor | "Neden hasta?" sorusunun cevabı durumla aynı yerde kalır; zamanla bitkinin sağlık geçmişi oluşur. |
+

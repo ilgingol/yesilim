@@ -25,6 +25,7 @@ Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulam
 - **Bitki kataloğu:** 32 tür; seçince sulama/gübreleme aralığı otomatik dolar, ışık ihtiyacı, bakım zorluğu,
   evcil hayvanlar için zehirlilik uyarısı ve bakım ipucu gösterilir
 - Her bitki türü için çizim, açık / karanlık tema
+- **Bakım günlüğü:** notlar, sağlık durumu (sağlıklı / ilgi istiyor / hasta), bitki fotoğrafı; ilgi bekleyen bitkiler Bugün panelinde
 - Bitki ekleme, düzenleme, silme; "Suladım" / "Gübreledim" ile tek tıkla kayıt
 - **Bakım geçmişi:** her bitkinin sulama ve gübreleme tarihçesi
 - Kullanıcının seçtiği şehre göre 5 günlük hava tahmini; ana servis [OpenWeatherMap](https://openweathermap.org),
@@ -92,7 +93,7 @@ Ayrıntılar: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md)
 
 ## Mevcut durum
 
-- **Testler:** 187 otomatik test (102 backend unit, 50 entegrasyon, 35 arayüz), hepsi geçiyor.
+- **Testler:** 210 otomatik test (105 backend unit, 63 entegrasyon, 42 arayüz), hepsi geçiyor.
 - **Arayüz:** React; Bugün paneli, bitki kartları, bakım geçmişi, şehir seçimi.
 - **Hava durumu:** OpenWeatherMap + Open-Meteo yedeği, önbellek, şehir seçimi.
 - **Veritabanı:** PostgreSQL 17, şema Flyway migration'larıyla sürümleniyor.

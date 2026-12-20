@@ -50,6 +50,7 @@ Hibernate şemayı değiştirmez, yalnızca entity'lerle uyumunu doğrular (`ddl
 | V5 | `V5__bakim_gecmisi.sql` | `care_event` tablosu: sulama/gübreleme geçmişi; bitkiyle birlikte silinir, aynı gün aynı işlem bir kez kaydedilir |
 | V6 | `V6__bitki_katalogu.sql` | `plant_species`: 32 türün bakım profili (sulama/gübreleme aralığı, ışık, zorluk, evcil hayvan zehirliliği, ipucu); salt okunur referans verisi |
 | V7 | `V7__bitki_tur_baglantisi.sql` | `plant.species_id`: bitkinin katalogdaki türü (isteğe bağlı) |
+| V8 | `V8__notlar_saglik_fotograf.sql` | `plant.health` (sağlık durumu), `plant.photo_updated_at`; `plant_note` (bakım günlüğü), `plant_photo` (bitki başına bir fotoğraf, en fazla 2 MB; JPEG/PNG/WebP) |
 
 Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 
@@ -87,6 +88,15 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 | Sulama günü geçmiş | Bugün sulanır |
 | Dış mekân + o gün ≥ 5 mm yağış | 1 gün ertelenir (art arda yağmurlu günlerde her biri için) |
 | Sulamadan önceki gün ≥ 30 °C | 1 gün öne çekilir (bugünden önceye değil) |
+
+## Fotoğraflar
+
+| Konu | Karar |
+|---|---|
+| Saklama | Veritabanında (`plant_photo`, `BYTEA`). Bulut sunucusunun dosya sistemi kalıcı değildir; fotoğraf bitkiyle birlikte silinir (`ON DELETE CASCADE`) |
+| Biçim denetimi | İstemcinin bildirdiği türe değil dosyanın ilk baytlarına bakılır (JPEG, PNG, WebP). SVG/HTML gibi betik taşıyabilen dosyalar reddedilir |
+| Boyut | En fazla 2 MB (servis, veritabanı kısıtı ve Spring multipart sınırı). Daha büyük telefon fotoğrafları tarayıcıda 1600 piksele küçültülür |
+| Gösterim | Fotoğraf yetki gerektirdiğinden arayüz onu `fetch` ile indirip `blob:` adresiyle gösterir (CSP: `img-src 'self' data: blob:`). `ETag` + `Cache-Control: no-cache, private` ile değişmeyen fotoğraf yeniden indirilmez |
 
 ## Hava uyarıları
 
@@ -132,6 +142,10 @@ Hatalar RFC 7807 (`application/problem+json`) biçiminde döner.
 | POST | `/api/plants/{id}/fertilize` | Son gübrelemeyi bugüne çek |
 | GET | `/api/plants/{id}/history` | Bakım geçmişi (en yeni önce, en fazla 50 kayıt) |
 | GET | `/api/species` | Bitki kataloğu, Türkçe alfabetik sırada (tarayıcıda 1 saat önbelleğe alınabilir) |
+| GET / POST | `/api/plants/{id}/notes` | Bakım günlüğü (son 50 not) / not ekleme; sağlık durumu bildirilirse bitkinin durumu güncellenir |
+| DELETE | `/api/plants/{id}/notes/{noteId}` | Notu silme |
+| PUT | `/api/plants/{id}/health` | Sağlık durumunu değiştirme (`HEALTHY`, `NEEDS_ATTENTION`, `SICK`) |
+| GET / PUT / DELETE | `/api/plants/{id}/photo` | Fotoğrafı indirme (ETag ile) / yükleme (multipart, alan adı `file`) / kaldırma |
 | GET | `/api/today` | "Bugün" paneli: bugünkü işler (gecikenler önce), 3 gün içinde yaklaşanlar, günün havası |
 | GET | `/api/cities?query=Ankara` | Şehir ara (en az 2 harf; servis kapalıysa `503`) |
 | PUT | `/api/me/location` | Hava durumu şehrini değiştir |
