@@ -2,6 +2,7 @@ import { NavLink, Outlet, Link } from 'react-router-dom';
 import { House, LogOut, MapPin, Settings, Sprout } from 'lucide-react';
 import { useAuth } from '../auth';
 import { Logo } from './Logo';
+import { ThemeToggle } from './ThemeToggle';
 
 const navItems = [
   { to: '/', label: 'Bugün', icon: House, end: true },
@@ -37,7 +38,8 @@ export function Layout() {
               {user?.location.cityName}
             </Link>
             <span className="user-name" data-testid="current-user">{user?.displayName}</span>
-            <button type="button" className="icon-button" onClick={logout} aria-label="Çıkış yap" title="Çıkış yap" data-testid="logout">
+            <ThemeToggle />
+            <button type="button" className="icon-button icon-button-danger" onClick={logout} aria-label="Çıkış yap" title="Çıkış yap" data-testid="logout">
               <LogOut size={18} />
             </button>
           </div>

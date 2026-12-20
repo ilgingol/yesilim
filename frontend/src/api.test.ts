@@ -37,7 +37,7 @@ describe('api', () => {
 
     const error = await api.createPlant({
       name: '', species: null, wateringIntervalDays: 3, outdoor: false,
-      lastWatered: '2026-12-21', fertilizingIntervalDays: null, lastFertilized: null,
+      lastWatered: '2026-12-21', fertilizingIntervalDays: null, lastFertilized: null, speciesId: null,
     }).catch((e) => e);
 
     expect(error).toBeInstanceOf(ApiError);

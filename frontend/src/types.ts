@@ -2,6 +2,27 @@
 
 export type CareType = 'WATERED' | 'FERTILIZED';
 
+export type PlantCategory =
+  | 'HERB' | 'VEGETABLE' | 'SUCCULENT' | 'CACTUS' | 'FOLIAGE' | 'FLOWERING' | 'FERN' | 'HANGING' | 'TREE';
+export type LightLevel = 'LOW' | 'MEDIUM' | 'BRIGHT' | 'DIRECT';
+export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
+
+/** Katalogdaki bir tür ve önerilen bakım profili. */
+export interface Species {
+  id: number;
+  slug: string;
+  commonName: string;
+  scientificName: string;
+  category: PlantCategory;
+  wateringIntervalDays: number;
+  fertilizingIntervalDays: number | null;
+  light: LightLevel;
+  difficulty: Difficulty;
+  toxicToPets: boolean;
+  outdoorFriendly: boolean;
+  careTip: string;
+}
+
 export interface Location {
   cityName: string;
   latitude: number;
@@ -36,6 +57,7 @@ export interface Plant {
   lastWatered: string;
   fertilizingIntervalDays: number | null;
   lastFertilized: string | null;
+  speciesId: number | null;
 }
 
 /** Bitki oluşturma/güncelleme isteği; kimlik sunucu tarafından atanır. */

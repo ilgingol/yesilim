@@ -1,17 +1,21 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Armchair, Plus, Search, Sprout, Trees } from 'lucide-react';
+import { Armchair, PawPrint, Plus, Search, Sprout, Trees } from 'lucide-react';
 import { api } from '../api';
 import { CareButton } from '../components/CareButton';
+import { lightIcon, lightLabel } from '../components/CareInfo';
+import { PlantArt, categoryClass } from '../components/PlantArt';
 import { ErrorState } from '../components/ErrorState';
 import { Spinner } from '../components/Spinner';
-import { formatShortDate, relativeDay, todayIso } from '../format';
-import type { PlantWithPlan } from '../types';
+import { formatShortDate, relativeDay, speciesSubtitle, todayIso } from '../format';
+import type { PlantWithPlan, Species } from '../types';
 import { useAsync } from '../useAsync';
+import { useCatalog } from '../useCatalog';
 
 export function PlantsPage() {
   const { data, error, loading, reload } = useAsync(api.plants);
   const [query, setQuery] = useState('');
+  const catalog = useCatalog();
 
   if (loading && !data) return <Spinner label="Bitkiler yükleniyor" />;
   if (error && !data) return <ErrorState message={error} onRetry={reload} />;
@@ -50,7 +54,7 @@ export function PlantsPage() {
           )}
           {visible.length === 0 && <p className="muted">"{query}" ile eşleşen bitki yok.</p>}
           <ul className="plant-grid" data-testid="plant-list">
-            {visible.map((item) => <PlantCard key={item.plant.id} item={item} onChange={reload} />)}
+            {visible.map((item) => <PlantCard key={item.plant.id} item={item} species={catalog.byId.get(item.plant.speciesId ?? -1) ?? null} onChange={reload} />)}
           </ul>
         </>
       )}
@@ -58,17 +62,25 @@ export function PlantsPage() {
   );
 }
 
-function PlantCard({ item, onChange }: { item: PlantWithPlan; onChange: () => void }) {
+function PlantCard({ item, species, onChange }: { item: PlantWithPlan; species: Species | null; onChange: () => void }) {
   const { plant, plan, fertilizing } = item;
   const today = todayIso();
   const due = plan.nextWatering <= today;
+  const subtitle = speciesSubtitle(plant.name, species?.commonName, plant.species);
 
   return (
     <li className="plant-card" data-testid="plant-card">
+      <Link to={`/bitkiler/${plant.id}`} className={`plant-card-art ${categoryClass(species?.category ?? null)}`} tabIndex={-1} aria-hidden="true">
+        <PlantArt category={species?.category ?? null} size={92} />
+        <span className="art-badges">
+          {species && <LightBadge species={species} />}
+          {species?.toxicToPets && <span className="art-badge art-badge-warning" title="Evcil hayvanlar için zehirli"><PawPrint size={14} /></span>}
+        </span>
+      </Link>
       <div className="plant-card-head">
         <div>
           <Link to={`/bitkiler/${plant.id}`} className="plant-name">{plant.name}</Link>
-          {plant.species && <p className="plant-species">{plant.species}</p>}
+          {subtitle && <p className="plant-species">{subtitle}</p>}
         </div>
         <span className="badge">
           {plant.outdoor ? <><Trees size={14} /> Dış mekân</> : <><Armchair size={14} /> İç mekân</>}
@@ -106,4 +118,9 @@ function PlantCard({ item, onChange }: { item: PlantWithPlan; onChange: () => vo
       </div>
     </li>
   );
+}
+
+function LightBadge({ species }: { species: Species }) {
+  const Icon = lightIcon[species.light];
+  return <span className="art-badge" title={lightLabel[species.light]}><Icon size={14} /></span>;
 }

@@ -4,13 +4,25 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { vi } from 'vitest';
 import { AuthProvider } from '../auth';
 import { ToastProvider } from '../components/Toast';
-import type { User } from '../types';
+import type { Species, User } from '../types';
 
 export const demoUser: User = {
   id: 1,
   email: 'demo@ornek.com',
   displayName: 'Ilgın Demo',
   location: { cityName: 'Ankara', latitude: 39.92, longitude: 32.85 },
+};
+
+export const feslegen: Species = {
+  id: 1, slug: 'feslegen', commonName: 'Fesleğen', scientificName: 'Ocimum basilicum', category: 'HERB',
+  wateringIntervalDays: 2, fertilizingIntervalDays: 21, light: 'DIRECT', difficulty: 'EASY',
+  toxicToPets: false, outdoorFriendly: true, careTip: 'Çiçek tomurcuklarını koparın.',
+};
+
+export const monstera: Species = {
+  id: 8, slug: 'monstera', commonName: 'Deve tabanı', scientificName: 'Monstera deliciosa', category: 'FOLIAGE',
+  wateringIntervalDays: 7, fertilizingIntervalDays: 30, light: 'BRIGHT', difficulty: 'EASY',
+  toxicToPets: true, outdoorFriendly: false, careTip: 'Yapraklarını nemli bezle silin.',
 };
 
 type Handler = (init: RequestInit | undefined, url: string) => { status?: number; body?: unknown };

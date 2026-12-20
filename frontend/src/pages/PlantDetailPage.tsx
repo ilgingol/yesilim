@@ -3,11 +3,14 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Droplet, History, Pencil, Sprout, Trash2 } from 'lucide-react';
 import { api, ApiError } from '../api';
 import { CareButton } from '../components/CareButton';
+import { CareInfo } from '../components/CareInfo';
+import { PlantArt, categoryClass } from '../components/PlantArt';
 import { ErrorState } from '../components/ErrorState';
 import { Spinner } from '../components/Spinner';
 import { useToast } from '../components/Toast';
-import { careDoneLabel, formatLongDate, formatShortDate, relativeDay, todayIso } from '../format';
+import { careDoneLabel, formatLongDate, formatShortDate, relativeDay, speciesSubtitle, todayIso } from '../format';
 import { useAsync } from '../useAsync';
+import { useCatalog } from '../useCatalog';
 
 /** Bitki ayrıntısı: bakım planları, bilgiler ve bakım geçmişi. */
 export function PlantDetailPage() {
@@ -15,6 +18,7 @@ export function PlantDetailPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const catalog = useCatalog();
 
   const { data, error, loading, reload } = useAsync(async () => {
     const [plants, history] = await Promise.all([api.plants(), api.history(id)]);
@@ -29,6 +33,7 @@ export function PlantDetailPage() {
 
   const { plant, plan, fertilizing } = data.item;
   const today = todayIso();
+  const species = plant.speciesId === null ? null : catalog.byId.get(plant.speciesId) ?? null;
 
   async function handleDelete() {
     try {
@@ -44,10 +49,17 @@ export function PlantDetailPage() {
     <div className="page">
       <Link to="/bitkiler" className="back-link"><ArrowLeft size={16} /> Bitkilerim</Link>
 
-      <div className="page-header">
-        <div>
-          <h1 data-testid="plant-title">{plant.name}</h1>
-          <p className="muted">{plant.species ?? 'Tür belirtilmedi'} · {plant.outdoor ? 'Dış mekân' : 'İç mekân'}</p>
+      <div className="page-header detail-header">
+        <div className="detail-identity">
+          <span className={`detail-art ${categoryClass(species?.category ?? null)}`}>
+            <PlantArt category={species?.category ?? null} size={84} />
+          </span>
+          <div>
+            <h1 data-testid="plant-title">{plant.name}</h1>
+            <p className="muted">
+              {speciesSubtitle(plant.name, species?.commonName, plant.species) ?? 'Tür belirtilmedi'} · {plant.outdoor ? 'Dış mekân' : 'İç mekân'}
+            </p>
+          </div>
         </div>
         <div className="actions">
           <Link to={`/bitkiler/${plant.id}/duzenle`} className="button button-ghost" data-testid="edit-plant"><Pencil size={16} /> Düzenle</Link>
@@ -98,6 +110,8 @@ export function PlantDetailPage() {
           )}
         </section>
       </div>
+
+      {species && <CareInfo species={species} />}
 
       <section className="card">
         <h2 className="card-title"><History size={18} /> Bakım geçmişi</h2>

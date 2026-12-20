@@ -1,5 +1,5 @@
 import type {
-  CareEvent, City, Location, Plant, PlantInput, PlantWithPlan, Problem, TodaySummary, TokenResponse, User,
+  CareEvent, City, Location, Species, Plant, PlantInput, PlantWithPlan, Problem, TodaySummary, TokenResponse, User,
 } from './types';
 
 const TOKEN_KEY = 'yesilim.token';
@@ -55,6 +55,13 @@ export function setUnauthorizedHandler(handler: () => void) {
   onUnauthorized = handler;
 }
 
+let speciesCache: Promise<Species[]> | null = null;
+
+/** Testlerde her senaryonun temiz başlaması için önbellekleri sıfırlar. */
+export function clearCaches() {
+  speciesCache = null;
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   const token = tokenStore.get();
@@ -101,6 +108,12 @@ export const api = {
   deletePlant: (id: number) => request<void>('DELETE', `/api/plants/${id}`),
   water: (id: number) => request<Plant>('POST', `/api/plants/${id}/water`),
   fertilize: (id: number) => request<Plant>('POST', `/api/plants/${id}/fertilize`),
+
+  /** Katalog oturum boyunca değişmez; tek kez yüklenir ve paylaşılır. */
+  species: () => (speciesCache ??= request<Species[]>('GET', '/api/species').catch((e) => {
+    speciesCache = null;
+    throw e;
+  })),
 
   searchCities: (query: string) => request<City[]>('GET', `/api/cities?query=${encodeURIComponent(query)}`),
   changeLocation: (location: Location) => request<User>('PUT', '/api/me/location', location),

@@ -38,6 +38,12 @@ export const careDoneLabel: Record<CareType, string> = {
   FERTILIZED: 'Gübrelendi',
 };
 
+/** Bitki adının altındaki satır: ad zaten tür adıysa tekrar etmek yerine bilimsel adı gösterir. */
+export function speciesSubtitle(name: string, commonName: string | undefined, freeText: string | null): string | null {
+  if (commonName && commonName.toLocaleLowerCase('tr-TR') !== name.trim().toLocaleLowerCase('tr-TR')) return commonName;
+  return freeText;
+}
+
 export type WeatherKind = 'rain' | 'drizzle' | 'hot' | 'sunny';
 
 /** Uygulamanın kurallarıyla aynı eşikler: ≥ 5 mm yağmurlu, ≥ 30 °C sıcak (WateringScheduler). */

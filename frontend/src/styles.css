@@ -19,10 +19,69 @@
   --surface: #ffffff;
   --background: #f5f8f4;
 
+  /* Marka renkleri: temadan bağımsız (koyu yeşil zemin + beyaz yazı her iki temada da okunur) */
+  --brand-deep: #163d22;
+  --brand: #2f6b3a;
+  --brand-mid: #3b8148;
+  --danger: #c0392b;
+  --blue-100: #d9eaf9;
+  --amber-100: #f6e7c8;
+  --topbar-bg: rgba(255, 255, 255, 0.92);
+
+  /* Kategori renkleri (bitki çizimlerinin arka planı) */
+  --tint-herb: #e6f4e2;
+  --tint-vegetable: #fdeee8;
+  --tint-succulent: #eef5e4;
+  --tint-cactus: #f6f1e1;
+  --tint-foliage: #e2f1ea;
+  --tint-flowering: #fbe9f1;
+  --tint-fern: #e5f0ef;
+  --tint-hanging: #eef0e6;
+  --tint-tree: #e9f0dd;
+  --tint-default: #edf4ec;
+
   --radius: 14px;
   --radius-small: 9px;
   --shadow: 0 1px 2px rgba(22, 61, 34, 0.06), 0 4px 16px rgba(22, 61, 34, 0.06);
   --font: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color-scheme: light;
+}
+
+/* Karanlık tema: aynı değişken adları, koyu değerler. Bileşen stilleri değişmez. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --green-900: #cfe9cf;
+  --green-700: #7cc483;
+  --green-600: #5fae68;
+  --green-100: #1f3a26;
+  --green-50: #17271c;
+  --blue-600: #79b4ef;
+  --blue-50: #16263a;
+  --blue-100: #1d3350;
+  --amber-600: #e6b45a;
+  --amber-50: #2d2414;
+  --amber-100: #3b2f18;
+  --red-600: #f08174;
+  --red-50: #3a1d1a;
+
+  --text: #e4ece5;
+  --text-muted: #9fb0a3;
+  --border: #2b3a2f;
+  --surface: #18211b;
+  --background: #0f1611;
+  --topbar-bg: rgba(24, 33, 27, 0.9);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.25);
+
+  --tint-herb: #1d3322;
+  --tint-vegetable: #3a2420;
+  --tint-succulent: #263222;
+  --tint-cactus: #33301f;
+  --tint-foliage: #1b322a;
+  --tint-flowering: #3a2230;
+  --tint-fern: #1c3030;
+  --tint-hanging: #2b2e22;
+  --tint-tree: #27301c;
+  --tint-default: #1f2b21;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -53,7 +112,7 @@ p { margin: 0; }
   position: sticky;
   top: 0;
   z-index: 10;
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--topbar-bg);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
 }
@@ -77,7 +136,7 @@ p { margin: 0; }
   text-decoration: none;
 }
 
-.logo { color: var(--green-700); flex-shrink: 0; }
+.logo { color: var(--brand); flex-shrink: 0; }
 
 .nav { display: flex; gap: 0.25rem; }
 
@@ -125,7 +184,8 @@ p { margin: 0; }
   cursor: pointer;
 }
 
-.icon-button:hover { background: var(--red-50); color: var(--red-600); }
+.icon-button:hover { background: var(--green-50); color: var(--green-900); }
+.icon-button-danger:hover { background: var(--red-50); color: var(--red-600); }
 
 .content { max-width: 1080px; margin: 0 auto; padding: 1.75rem 1.25rem 3rem; }
 .page { display: flex; flex-direction: column; gap: 1.25rem; }
@@ -167,7 +227,7 @@ p { margin: 0; }
   padding: 1.75rem;
   border-radius: calc(var(--radius) + 4px);
   color: #fff;
-  background: linear-gradient(135deg, var(--green-900) 0%, var(--green-700) 55%, var(--green-600) 100%);
+  background: linear-gradient(135deg, var(--brand-deep) 0%, var(--brand) 55%, var(--brand-mid) 100%);
   box-shadow: var(--shadow);
 }
 
@@ -448,15 +508,15 @@ p { margin: 0; }
 .button:disabled { opacity: 0.6; cursor: wait; }
 .button-small { padding: 0.4rem 0.75rem; font-size: 0.88rem; }
 .button-block { width: 100%; }
-.button-primary { background: var(--green-700); color: #fff; }
-.button-primary:hover { background: var(--green-900); color: #fff; }
+.button-primary { background: var(--brand); color: #fff; }
+.button-primary:hover { background: var(--brand-deep); color: #fff; }
 .button-ghost { background: var(--surface); border-color: var(--border); color: var(--text); }
 .button-ghost:hover { border-color: var(--green-600); color: var(--green-900); }
-.button-water { background: var(--blue-50); color: var(--blue-600); border-color: #cfe2f6; }
-.button-water:hover { background: #d9eaf9; }
-.button-fertilize { background: var(--amber-50); color: var(--amber-600); border-color: #f3e2bf; }
-.button-fertilize:hover { background: #f9ebcf; }
-.button-danger { background: var(--red-600); color: #fff; }
+.button-water { background: var(--blue-50); color: var(--blue-600); border-color: var(--blue-100); }
+.button-water:hover { background: var(--blue-100); }
+.button-fertilize { background: var(--amber-50); color: var(--amber-600); border-color: var(--amber-100); }
+.button-fertilize:hover { background: var(--amber-100); }
+.button-danger { background: var(--danger); color: #fff; }
 .button-danger-text { color: var(--red-600); }
 .button-danger-text:hover { border-color: var(--red-600); color: var(--red-600); }
 
@@ -535,8 +595,8 @@ p { margin: 0; }
   animation: toast-in 0.2s ease-out;
 }
 
-.toast-success { background: var(--green-900); }
-.toast-error { background: var(--red-600); }
+.toast-success { background: var(--brand-deep); }
+.toast-error { background: var(--danger); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
 
 /* ---------- Giriş / kayıt ---------- */
@@ -552,7 +612,7 @@ p { margin: 0; }
   color: #fff;
   background:
     radial-gradient(circle at 20% 15%, rgba(168, 213, 162, 0.35), transparent 45%),
-    linear-gradient(160deg, var(--green-900), var(--green-700));
+    linear-gradient(160deg, var(--brand-deep), var(--brand));
 }
 
 .auth-brand { display: flex; align-items: center; gap: 0.7rem; font-size: 1.6rem; font-weight: 700; }
@@ -564,6 +624,156 @@ p { margin: 0; }
 .auth-main { display: grid; place-items: center; padding: 2rem 1.25rem; }
 .auth-card { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 1rem; }
 .auth-switch { text-align: center; color: var(--text-muted); }
+
+/* ---------- Bitki çizimleri ve kategori renkleri ---------- */
+
+.tint-herb { background: var(--tint-herb); }
+.tint-vegetable { background: var(--tint-vegetable); }
+.tint-succulent { background: var(--tint-succulent); }
+.tint-cactus { background: var(--tint-cactus); }
+.tint-foliage { background: var(--tint-foliage); }
+.tint-flowering { background: var(--tint-flowering); }
+.tint-fern { background: var(--tint-fern); }
+.tint-hanging { background: var(--tint-hanging); }
+.tint-tree { background: var(--tint-tree); }
+.tint-default { background: var(--tint-default); }
+
+.plant-art { display: block; flex-shrink: 0; }
+
+.plant-card { padding-top: 0; overflow: hidden; }
+
+.plant-card-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 0 -1.1rem;
+  height: 128px;
+}
+
+.plant-card-art .plant-art { transition: transform 0.25s ease; }
+.plant-card:hover .plant-card-art .plant-art { transform: scale(1.06) rotate(-2deg); }
+
+.art-badges { position: absolute; top: 0.6rem; right: 0.6rem; display: flex; gap: 0.3rem; }
+
+.art-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--amber-600);
+  box-shadow: var(--shadow);
+}
+
+.art-badge-warning { color: var(--red-600); }
+
+.detail-identity { display: flex; align-items: center; gap: 1rem; }
+.detail-art { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 22px; flex-shrink: 0; }
+
+.care-facts {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.6rem;
+}
+
+.care-facts li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-small);
+  background: var(--background);
+  font-weight: 600;
+}
+
+.care-facts li svg { color: var(--amber-600); flex-shrink: 0; }
+.care-facts .fact-warning { background: var(--red-50); color: var(--red-600); }
+.care-facts .fact-warning svg { color: var(--red-600); }
+.care-facts .fact-ok svg { color: var(--green-600); }
+
+.care-tip {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.6rem;
+  border-left: 4px solid var(--green-600);
+  border-radius: 0 var(--radius-small) var(--radius-small) 0;
+  background: var(--green-50);
+}
+
+.care-tip svg { color: var(--green-600); flex-shrink: 0; margin-top: 0.1rem; }
+
+.difficulty { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+.difficulty-easy { background: #4caf50; }
+.difficulty-medium { background: #f0a500; }
+.difficulty-hard { background: #e05545; }
+
+/* Katalogdan tür seçimi */
+.species-picker { display: flex; flex-direction: column; gap: 0.6rem; }
+
+.species-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 0.5rem;
+  max-height: 268px;
+  overflow-y: auto;
+}
+
+.species-tile {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.5rem 0.35rem;
+  border: 2px solid transparent;
+  border-radius: var(--radius-small);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.species-tile:hover { border-color: var(--green-600); transform: translateY(-2px); }
+.tile-warning { position: absolute; top: 6px; right: 6px; color: var(--red-600); }
+
+.species-selected {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-small);
+  border: 2px solid var(--green-600);
+}
+
+.species-selected div { flex: 1; display: flex; flex-direction: column; }
+
+/* ---------- Animasyonlar ---------- */
+
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } }
+
+.page > * { animation: rise-in 0.35s ease-out both; }
+.page > *:nth-child(2) { animation-delay: 0.05s; }
+.page > *:nth-child(3) { animation-delay: 0.1s; }
+.page > *:nth-child(4) { animation-delay: 0.15s; }
+.plant-grid > li { animation: rise-in 0.35s ease-out both; }
+.plant-grid > li:nth-child(2) { animation-delay: 0.05s; }
+.plant-grid > li:nth-child(3) { animation-delay: 0.1s; }
+.plant-grid > li:nth-child(n + 4) { animation-delay: 0.15s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
 
 /* ---------- Mobil ---------- */
 
@@ -594,5 +804,7 @@ p { margin: 0; }
   .auth-page { grid-template-columns: 1fr; }
   .auth-hero { padding: 2rem 1.5rem; gap: 1rem; }
   .auth-features { display: none; }
+  .detail-art { width: 76px; height: 76px; }
+  .detail-art .plant-art { width: 64px; height: 64px; }
   .toast-region { left: 1rem; right: 1rem; bottom: 5rem; }
 }

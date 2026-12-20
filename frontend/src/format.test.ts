@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysFrom, relativeDay, weatherKind } from './format';
+import { daysFrom, relativeDay, speciesSubtitle, weatherKind } from './format';
 
 describe('relativeDay', () => {
   it.each([
@@ -24,5 +24,13 @@ describe('weatherKind', () => {
     expect(weatherKind({ date: '2026-12-21', maxTemperature: 12, precipitationMm: 0.3 })).toBe('drizzle');
     expect(weatherKind({ date: '2026-12-21', maxTemperature: 30, precipitationMm: 0 })).toBe('hot');
     expect(weatherKind({ date: '2026-12-21', maxTemperature: 29.9, precipitationMm: 0 })).toBe('sunny');
+  });
+});
+
+describe('speciesSubtitle', () => {
+  it('ad tür adından farklıysa tür adını, aynıysa bilimsel adı gösterir', () => {
+    expect(speciesSubtitle('Mutfaktaki', 'Fesleğen', 'Ocimum basilicum')).toBe('Fesleğen');
+    expect(speciesSubtitle('fesleğen ', 'Fesleğen', 'Ocimum basilicum')).toBe('Ocimum basilicum');
+    expect(speciesSubtitle('Kaktüsüm', undefined, null)).toBeNull();
   });
 });
