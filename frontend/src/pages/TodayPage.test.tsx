@@ -10,6 +10,7 @@ const summary = (overrides: Partial<TodaySummary> = {}): TodaySummary => ({
   location: demoUser.location,
   season: 'WINTER',
   alerts: [],
+  current: null,
   weather: { date: '2026-12-21', maxTemperature: 8, precipitationMm: 0 },
   forecast: [{ date: '2026-12-21', maxTemperature: 8, precipitationMm: 0 }],
   tasks: [],
@@ -140,5 +141,36 @@ describe('TodayPage', () => {
 
     await screen.findByTestId('today-hero');
     expect(screen.queryByTestId('weather-alerts')).not.toBeInTheDocument();
+  });
+
+  it('büyük rakamda şu anki sıcaklığı, altında hissedileni ve günün en yüksek/en düşüğünü gösterir', async () => {
+    signIn();
+    mockApi({
+      'GET /api/auth/me': { body: demoUser },
+      'GET /api/today': {
+        body: summary({
+          current: { temperature: -0.4, feelsLike: -3.3, windKmh: 4.6, source: 'Open-Meteo' },
+          weather: { date: '2026-12-21', maxTemperature: 8, minTemperature: -1.6, precipitationMm: 0 },
+        }),
+      },
+    });
+    renderPage(<TodayPage />);
+
+    const weather = await screen.findByTestId('today-weather');
+    expect(screen.getByTestId('today-temperature')).toHaveTextContent(/^0°$/);
+    expect(weather).toHaveTextContent('şu an');
+    expect(weather).toHaveTextContent('Hissedilen -3°');
+    expect(screen.getByTestId('today-range')).toHaveTextContent('En yüksek 8° · en düşük -2°');
+    expect(weather).toHaveTextContent('Rüzgâr 5 km/s');
+  });
+
+  it('anlık hava alınamazsa günün en yüksek sıcaklığını gösterir', async () => {
+    signIn();
+    mockApi({ 'GET /api/auth/me': { body: demoUser }, 'GET /api/today': { body: summary() } });
+    renderPage(<TodayPage />);
+
+    await screen.findByTestId('today-weather');
+    expect(screen.getByTestId('today-temperature')).toHaveTextContent('8°');
+    expect(screen.getByTestId('today-weather')).not.toHaveTextContent('şu an');
   });
 });

@@ -255,6 +255,8 @@ p { margin: 0; }
 .hero-weather-main span { font-size: 0.88rem; opacity: 0.9; }
 .hero-weather .weather-icon { color: #fff; }
 .hero-weather-missing { opacity: 0.85; }
+.hero-now-label { margin-left: 0.25rem; opacity: 0.8; }
+.hero-weather-details { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 0.8rem; opacity: 0.9; }
 
 .today-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 1.25rem; }
 

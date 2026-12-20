@@ -52,6 +52,14 @@ export interface DailyWeather {
   maxWindKmh?: number | null;
 }
 
+/** Şu anki hava. */
+export interface CurrentWeather {
+  temperature: number;
+  feelsLike: number | null;
+  windKmh: number | null;
+  source: string;
+}
+
 export type Season = 'WINTER' | 'SPRING' | 'SUMMER' | 'AUTUMN';
 export type AlertType = 'FROST' | 'HEAT' | 'STORM' | 'HEAVY_RAIN';
 export type AlertSeverity = 'WARNING' | 'DANGER';
@@ -99,6 +107,8 @@ export interface TodaySummary {
   date: string;
   location: Location;
   season: Season;
+  /** Anlık hava; alınamazsa boş. */
+  current: CurrentWeather | null;
   weather: DailyWeather | null;
   forecast: DailyWeather[];
   alerts: WeatherAlert[];

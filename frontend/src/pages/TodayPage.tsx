@@ -8,7 +8,7 @@ import { Spinner } from '../components/Spinner';
 import { ForecastStrip, WeatherIcon } from '../components/Weather';
 import { WeatherAlerts } from '../components/WeatherAlerts';
 import { careLabel, formatLongDate, relativeDay, seasonInfo, weatherKind, weatherText } from '../format';
-import type { CareTask, DailyWeather } from '../types';
+import type { CareTask, CurrentWeather, DailyWeather } from '../types';
 import { useAsync } from '../useAsync';
 
 function greeting(hour: number): string {
@@ -40,7 +40,7 @@ export function TodayPage() {
             <CalendarRange size={15} /> {seasonInfo[data.season].label} · {seasonInfo[data.season].note}
           </p>
         </div>
-        <TodayWeather weather={data.weather} city={data.location.cityName} />
+        <TodayWeather current={data.current} weather={data.weather} city={data.location.cityName} />
       </section>
 
       <WeatherAlerts alerts={data.alerts} />
@@ -99,25 +99,54 @@ function summaryText(taskCount: number, plantCount: number): string {
   return `Bugün ${taskCount} bakım işi var.`;
 }
 
-function TodayWeather({ weather, city }: { weather: DailyWeather | null; city: string }) {
+/** Yuvarlanmış sıcaklık; "-0" yerine "0" yazar. */
+function degrees(value: number): string {
+  const rounded = Math.round(value);
+  return `${rounded === 0 ? 0 : rounded}°`;
+}
+
+/**
+ * Hero'daki hava kutusu: büyük rakam telefonlardaki gibi şu anki sıcaklık; altında hissedilen sıcaklık ve
+ * bakım kurallarının kullandığı günlük en yüksek/en düşük. Anlık veri yoksa günlük en yüksek gösterilir.
+ */
+function TodayWeather({ current, weather, city }: { current: CurrentWeather | null; weather: DailyWeather | null; city: string }) {
+  if (!current && !weather) {
+    return (
+      <div className="hero-weather" data-testid="today-weather">
+        <span className="hero-city"><MapPin size={15} /> {city}</span>
+        <span className="hero-weather-missing">Bugünün tahmini yok</span>
+      </div>
+    );
+  }
+  const range = weather && (
+    <span data-testid="today-range">
+      En yüksek {degrees(weather.maxTemperature)}
+      {weather.minTemperature != null && <> · en düşük {degrees(weather.minTemperature)}</>}
+    </span>
+  );
   return (
     <div className="hero-weather" data-testid="today-weather">
-      <span className="hero-city"><MapPin size={15} /> {city}</span>
-      {weather ? (
-        <div className="hero-weather-main">
-          <WeatherIcon day={weather} size={40} />
-          <div>
-            <strong>{Math.round(weather.maxTemperature)}°</strong>
+      <span className="hero-city"><MapPin size={15} /> {city}{current && <span className="hero-now-label">· şu an</span>}</span>
+      <div className="hero-weather-main">
+        {weather && <WeatherIcon day={weather} size={40} />}
+        <div>
+          <strong data-testid="today-temperature">{degrees(current ? current.temperature : weather!.maxTemperature)}</strong>
+          {current ? (
             <span>
-              {weatherText[weatherKind(weather)]}
-              {weather.minTemperature != null && ` · en düşük ${Math.round(weather.minTemperature)}°`}
-              {' · '}{weather.precipitationMm.toLocaleString('tr-TR')} mm
+              {current.feelsLike != null && <>Hissedilen {degrees(current.feelsLike)}</>}
+              {current.feelsLike != null && weather && ' · '}
+              {weather && weatherText[weatherKind(weather)]}
             </span>
-          </div>
+          ) : (
+            weather && <span>{weatherText[weatherKind(weather)]} · {weather.precipitationMm.toLocaleString('tr-TR')} mm</span>
+          )}
         </div>
-      ) : (
-        <span className="hero-weather-missing">Bugünün tahmini yok</span>
-      )}
+      </div>
+      <div className="hero-weather-details">
+        {range}
+        {weather && current && <span>Yağış {weather.precipitationMm.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} mm</span>}
+        {current?.windKmh != null && <span>Rüzgâr {Math.round(current.windKmh)} km/s</span>}
+      </div>
     </div>
   );
 }
