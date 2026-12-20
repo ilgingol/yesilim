@@ -274,3 +274,30 @@ bağımsız MET Norway tahminiyle 1–2 °C içinde. Farkın asıl nedeni göste
 | Grafik kütüphanesi yerine HTML/CSS sütunlar | Tek grafik için bağımlılık eklemeye değmez; CSP'ye takılmaz, temayla birlikte değişir, test edilmesi kolay. |
 | Grafik renkleri doğrulama betiğiyle denetlendi | Renk körlüğünde ayırt edilebilirlik ve kontrast göz kararı değil hesapla kontrol edildi; koyu tema için ayrı tonlar seçildi. |
 
+## 21 Aralık 2026 – Gün 5c: Roller, üç sütunlu giriş ve üç adımlı kayıt
+
+### Yapılanlar
+- `V9`: `app_user.role` ve katalog için numara dizisi. `V10`: Bahçıvan rolü. (V9 uygulanmış olduğu için değiştirilmedi;
+  rol kısıtı yeni migration'la genişletildi.)
+- `RoleAccess`: `/api/admin/**` yalnızca yönetici, `/api/catalog/**` yalnızca bahçıvan. `AdminAccounts`: ilk yönetici
+  `YESILIM_ADMIN_EMAILS` ortam değişkeninden.
+- Yönetici: genel özet, kullanıcı listesi, rol atama (`AdminService`). Bahçıvan: katalog ekleme/düzenleme/silme
+  (`CatalogService`); katalog yanıtı artık ETag'li.
+- Arayüz: Yönetim sayfası (Genel bakış, Kullanıcılar), bahçıvan için Bitki kataloğu sayfası, üst barda role göre simge;
+  üç sütunlu giriş/kayıt düzeni (tanıtım, form, roller); kayıt üç adımlı (hesap → şehir → ilk bitki, son ikisi atlanabilir).
+  Şehir arama Ayarlar ile kayıt arasında ortak bileşene (`CitySearch`) çıkarıldı.
+- Testler 284'e çıktı (129 backend unit, 92 entegrasyon, 63 arayüz). Gerçek PostgreSQL'de V9 ve V10 uygulandı.
+  Tarayıcıda yönetim sayfası, rol atama, bahçıvanın katalog sayfası ve üç adımlı kayıt denendi. Denemede yönetim
+  sekmelerinin alt sayfadayken yanlış adrese gittiği fark edildi ve testle birlikte düzeltildi.
+
+### Kararlar
+| Karar | Neden |
+|---|---|
+| Üç rol: Kullanıcı, Bahçıvan, Yönetici | Kullanıcının önerisi: yönetici bitkiden anlamayabilir. Katalog bitki bilgisi gerektirir; yönetimin işi hesaplar ve rollerdir. Görev ayrılığı, birinin hatası veya ele geçirilmesi durumunda etkiyi de sınırlar. |
+| Rol token'da değil, istek anında veritabanında | Yetkisi alınan kişinin 8 saat boyunca yetkili kalması kabul edilemez. Ek sorgu yalnızca yönetici/bahçıvan uçlarında. |
+| İlk yönetici ortam değişkeninden | Migration'a e-posta yazmak kişisel veriyi repoya koyar; kayıt ekranında "yönetici ol" seçeneği güvenlik açığı olur. |
+| Yönetici kendi rolünü değiştiremez | Sistemin yöneticisiz kalmasını tek kuralla önler; "son yönetici" sayımına gerek kalmaz. |
+| Bitkisi olan tür silinemez (409) | Kullanıcı bitkilerinin bağlantısı kopmasın; tür düzenlenebilir. |
+| Tek giriş formu (rol seçimi yok) | Yetkiyi hesabın rolü belirler; girişte rol seçtirmek güvenlik sağlamaz, yalnızca adım ekler. Rollerin ne yaptığı giriş sayfasının üçüncü sütununda anlatılır. |
+| Kayıtta hesap 1. adımda açılır, oturum son adımda | Şehir arama ve katalog token ister. Oturum son adımda açılır ki "yalnızca misafir" yönlendirmesi sihirbazı yarıda kesmesin. |
+

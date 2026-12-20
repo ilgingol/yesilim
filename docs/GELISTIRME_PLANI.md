@@ -26,7 +26,7 @@ Duyurudaki her maddenin projede nerede karşılandığı: [GEREKSINIMLER.md](GER
 | 4 | 24 Ara | 1c. Özellikler | Hava durumu: OpenWeatherMap (ana) + Open-Meteo (yedek, otomatik geçiş); şehir seçimi; gübreleme takvimi | ✅ 20 Ara |
 | 5 | 25 Ara | 1d. Özellikler + Arayüz | Bakım geçmişi, "Bugün" paneli, React arayüzü | ✅ 21 Ara |
 | 5b | 21 Ara | 1e. Zenginleştirme | Bitki kataloğu + tasarım ✅, hava uyarıları + mevsime göre sulama ✅, notlar/sağlık/fotoğraf ✅, takvim + istatistik ✅ | ✅ |
-| 5c | 22 Ara | 1f. Roller | Yönetici (ADMIN) rolü: yeni migration ile `role` sütunu (varsayılan `USER`); katalog yönetimi, kullanıcı listesi ve genel istatistikler yalnızca yöneticiye açık; yetki testleri | ⏳ |
+| 5c | 21 Ara | 1f. Roller | Kullanıcı / Bahçıvan / Yönetici rolleri (V9, V10): bahçıvan kataloğu, yönetici kullanıcıları ve rolleri yönetir; yetki testleri. Üç sütunlu giriş, üç adımlı kayıt | ✅ |
 | 6 | 26 Ara | 2a. Unit test + kalite | Unit testlerin tamamlanması, JaCoCo kapsam eşiği (%80), Checkstyle | ⏳ |
 | 7 | 27 Ara | 2b. Integration | Testcontainers (gerçek PostgreSQL), WireMock (hava servisi) | ⏳ |
 | 8–9 | 28–29 Ara | 3. E2E | `e2e-tests/` modülü, Selenium, Page Object deseni, headless Chrome, hata anında ekran görüntüsü | ⏳ |

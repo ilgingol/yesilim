@@ -25,6 +25,8 @@ Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulam
 - **Bitki kataloğu:** 32 tür; seçince sulama/gübreleme aralığı otomatik dolar, ışık ihtiyacı, bakım zorluğu,
   evcil hayvanlar için zehirlilik uyarısı ve bakım ipucu gösterilir
 - Her bitki türü için çizim, açık / karanlık tema
+- **Roller:** Kullanıcı, Bahçıvan (bitki kataloğunu düzenler), Yönetici (kullanıcıları ve rolleri yönetir, genel özeti görür)
+- **Kolay başlangıç:** üç adımlı kayıt (hesap, şehir, ilk bitki)
 - **Bakım takvimi:** ay görünümünde yapılan, planlanan ve geciken sulama/gübrelemeler
 - **İstatistikler:** dönem seçimiyle bakım sayıları, zamanında sulama oranı, 12 haftalık grafik, sağlık dağılımı
 - **Bakım günlüğü:** notlar, sağlık durumu (sağlıklı / ilgi istiyor / hasta), bitki fotoğrafı; ilgi bekleyen bitkiler Bugün panelinde
@@ -76,6 +78,7 @@ Arayüz üzerinde çalışırken: backend `mvn spring-boot:run` ile açıkken `c
 | `PORT` | `8080` | Uygulama portu |
 | `OPENWEATHERMAP_API_KEY` | _(boş)_ | OpenWeatherMap anahtarı. Boşsa doğrudan yedek servis (Open-Meteo) kullanılır |
 | `JWT_SECRET` | _(boş)_ | Token imzalama anahtarı, en az 32 karakter. Boşsa yerelde geçici anahtar üretilir; canlı ortamda zorunlu |
+| `YESILIM_ADMIN_EMAILS` | _(boş)_ | İlk yöneticilerin e-postaları (virgülle ayrılmış). Bu adreslerle kayıt olan hesap yönetici olur; diğer rolleri yönetici verir |
 
 Docker Compose değerleri `.env` dosyasından da okunabilir (örnek: [.env.example](.env.example)).
 
@@ -95,7 +98,7 @@ Ayrıntılar: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md)
 
 ## Mevcut durum
 
-- **Testler:** 240 otomatik test (115 backend unit, 73 entegrasyon, 52 arayüz), hepsi geçiyor.
+- **Testler:** 284 otomatik test (129 backend unit, 92 entegrasyon, 63 arayüz), hepsi geçiyor.
 - **Arayüz:** React; Bugün paneli, bitki kartları, bakım geçmişi, şehir seçimi.
 - **Hava durumu:** OpenWeatherMap + Open-Meteo yedeği, önbellek, şehir seçimi.
 - **Veritabanı:** PostgreSQL 17, şema Flyway migration'larıyla sürümleniyor.

@@ -51,6 +51,8 @@ Hibernate şemayı değiştirmez, yalnızca entity'lerle uyumunu doğrular (`ddl
 | V6 | `V6__bitki_katalogu.sql` | `plant_species`: 32 türün bakım profili (sulama/gübreleme aralığı, ışık, zorluk, evcil hayvan zehirliliği, ipucu); salt okunur referans verisi |
 | V7 | `V7__bitki_tur_baglantisi.sql` | `plant.species_id`: bitkinin katalogdaki türü (isteğe bağlı) |
 | V8 | `V8__notlar_saglik_fotograf.sql` | `plant.health` (sağlık durumu), `plant.photo_updated_at`; `plant_note` (bakım günlüğü), `plant_photo` (bitki başına bir fotoğraf, en fazla 2 MB; JPEG/PNG/WebP) |
+| V9 | `V9__kullanici_rolu_ve_katalog_yonetimi.sql` | `app_user.role` (varsayılan `USER`); yeni katalog türleri için `plant_species_seq` (1000'den başlar) |
+| V10 | `V10__bahcivan_rolu.sql` | Rol kısıtına `GARDENER` (bahçıvan) eklendi |
 
 Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 
@@ -63,8 +65,26 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 | Tarayıcı güvenliği | `Content-Security-Policy` yalnızca uygulamanın kendi betik ve stillerine izin verir (dışarıdan betik yüklenemez); `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy` |
 | Şifre saklama | BCrypt; şifrenin kendisi hiçbir yerde saklanmaz veya yanıtlarda dönmez |
 | İmza anahtarı | `JWT_SECRET` ortam değişkeni (en az 32 bayt); repoda yoktur |
-| Yetkilendirme | Her bitki sorgusu sahibe göre filtrelenir; başka kullanıcının bitkisi `404` döner |
+| Yetkilendirme | Her bitki sorgusu sahibe göre filtrelenir; başka kullanıcının bitkisi `404` döner. Role bağlı uçlar aşağıda |
 | Bilgi sızıntısına karşı | Yanlış şifre ve kayıtsız e-posta aynı yanıtı alır |
+
+## Roller
+
+| Rol | Yapabildikleri |
+|---|---|
+| Kullanıcı (`USER`) | Kendi bitkileri, bakım kayıtları, notlar, takvim ve istatistikler. Yeni hesaplar bu rolle açılır |
+| Bahçıvan (`GARDENER`) | Ek olarak bitki kataloğunu düzenler (`/api/catalog/**`, arayüzde `/katalog`) |
+| Yönetici (`ADMIN`) | Ek olarak kullanıcıları ve rollerini yönetir, genel özeti görür (`/api/admin/**`, arayüzde `/yonetim`) |
+
+| Konu | Karar |
+|---|---|
+| Görev ayrılığı | Her hesabın tek rolü vardır. Yönetici kataloğu düzenleyemez (bitki bilgisi bahçıvanın uzmanlığıdır), bahçıvan kullanıcıları yönetemez |
+| Rolün okunduğu yer | Rol token'a yazılmaz; role bağlı her istekte veritabanından okunur (`RoleAccess`). Rolü değiştirilen kullanıcı token süresini (8 saat) beklemeden yeni yetkisine geçer. Ek sorgu yalnızca role bağlı uçlarda yapılır |
+| İlk yönetici | `YESILIM_ADMIN_EMAILS` ortam değişkenindeki adresler (virgülle ayrılmış): kayıtta doğrudan, kayıtlıysa açılışta yönetici yapılır. E-postalar repoda değil ortamda durur. Listeden çıkarmak rolü geri almaz; bu bilinçli bir yönetici işlemidir |
+| Yöneticisiz kalmama | Yönetici kendi rolünü değiştiremez; işlemi yapan yönetici her zaman kalır |
+| Gizlilik | Yönetici kullanıcıların bitkilerini, notlarını ve fotoğraflarını görmez; yalnızca sayıları görür |
+| Yanıtlar | Token'sız istek `401`, yetkisi olmayan kullanıcı `403`. Arayüzdeki rol kontrolü yalnızca kolaylıktır; asıl denetim sunucudadır |
+| Katalog önbelleği | Katalog düzenlenebildiği için 1 saatlik önbellek yerine `ETag` + `no-cache`: değişmediyse `304`, değiştiyse hemen güncel |
 
 ## Hava durumu
 
@@ -157,6 +177,10 @@ Hatalar RFC 7807 (`application/problem+json`) biçiminde döner.
 | GET / PUT / DELETE | `/api/plants/{id}/photo` | Fotoğrafı indirme (ETag ile) / yükleme (multipart, alan adı `file`) / kaldırma |
 | GET | `/api/calendar?month=2026-12` | Ayın bakım takvimi: yapılanlar (`DONE`), planlananlar (`PLANNED`), gecikenler (`OVERDUE`, bugüne yazılır); en fazla 12 ay öncesi/sonrası |
 | GET | `/api/stats?days=30` | Son 7–365 günün bakım sayıları, zamanında sulama oranı, son 12 haftanın etkinliği, sağlık dağılımı, bitki bazında özet |
+| GET | `/api/admin/overview` | **Yönetici.** Kullanıcı/yönetici/bahçıvan sayısı, son 30 günde yeni ve aktif kullanıcı, bitki ve bakım sayıları, sağlık dağılımı, en çok yetiştirilen 5 tür |
+| GET | `/api/admin/users` | **Yönetici.** Kullanıcılar (rol, şehir, bitki sayısı, son bakım tarihi); bitkilerin kendisi dönmez |
+| PUT | `/api/admin/users/{id}/role` | **Yönetici.** Rol değiştirme (`USER`, `GARDENER`, `ADMIN`); kendi rolü değiştirilemez |
+| POST / PUT / DELETE | `/api/catalog/species[/{id}]` | **Bahçıvan.** Katalog türü ekleme/düzenleme/silme; bitkisi olan tür silinemez (`409`) |
 | GET | `/api/today` | "Bugün" paneli: bugünkü işler (gecikenler önce), 3 gün içinde yaklaşanlar, günün havası |
 | GET | `/api/cities?query=Ankara` | Şehir ara (en az 2 harf; servis kapalıysa `503`) |
 | PUT | `/api/me/location` | Hava durumu şehrini değiştir |
@@ -166,8 +190,8 @@ Hatalar RFC 7807 (`application/problem+json`) biçiminde döner.
 ## Arayüz
 
 React 19 + TypeScript (Vite). Her kategori için el çizimi SVG bitki illüstrasyonu (dış görsel yok), açık/karanlık tema
-(seçim tarayıcıda saklanır, yoksa işletim sisteminin tercihi), sade giriş animasyonları (`prefers-reduced-motion`'a uyar). Sayfalar: Bugün, Bitkilerim, bitki ayrıntısı (bakım geçmişi), bitki formu, Ayarlar,
-giriş/kayıt. Mobilde alt menüye geçen duyarlı tasarım. Önemli öğelerde `data-testid` bulunur (Selenium için).
+(seçim tarayıcıda saklanır, yoksa işletim sisteminin tercihi), sade giriş animasyonları (`prefers-reduced-motion`'a uyar). Sayfalar: Bugün, Bitkilerim, bitki ayrıntısı (bakım geçmişi), bitki formu, Takvim, İstatistik, Ayarlar,
+Yönetim (yönetici), Bitki kataloğu (bahçıvan), üç sütunlu giriş (tanıtım, form, roller) ve üç adımlı kayıt (hesap, şehir, ilk bitki). Mobilde alt menüye geçen duyarlı tasarım. Önemli öğelerde `data-testid` bulunur (Selenium için).
 
 | Ortam | Nasıl çalışır |
 |---|---|
