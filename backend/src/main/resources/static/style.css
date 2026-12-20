@@ -49,3 +49,24 @@ label { font-weight: 500; margin-top: .5rem; }
 label.checkbox { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
 .error { color: #b03a2e; font-size: .85rem; }
 .form-actions { display: flex; gap: 1rem; align-items: center; margin-top: 1rem; }
+
+/* Üst bilgi: kullanıcı adı ve çıkış */
+.app-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.user-menu { display: flex; align-items: center; gap: .75rem; }
+.user-menu form { margin: 0; }
+.header-button { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, .6); border-radius: 6px; padding: .35rem .75rem; cursor: pointer; }
+.header-button:hover { background: rgba(255, 255, 255, .15); }
+
+/* Giriş ve kayıt sayfaları */
+.auth-page { display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 1rem; }
+.auth-card { width: 100%; max-width: 380px; margin: 0; background: #fff; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 16px rgba(31, 45, 31, .08); }
+.auth-card h1 { margin: 0; color: #2f6b3a; font-size: 1.5rem; }
+.auth-card h2 { margin: .5rem 0 1rem; font-size: 1.1rem; font-weight: 500; }
+.auth-form { display: flex; flex-direction: column; gap: .4rem; }
+.auth-form input { padding: .55rem; border: 1px solid #c5d3c5; border-radius: 6px; font-size: 1rem; }
+.auth-form .button { margin-top: 1rem; padding: .65rem; }
+.auth-switch { margin: 1.25rem 0 0; font-size: .9rem; text-align: center; }
+.alert { padding: .6rem .8rem; border-radius: 6px; font-size: .9rem; }
+.alert-error { background: #fbe9e7; color: #b03a2e; }
+.alert-info { background: #e8f0fb; color: #2b4f80; }
+.alert-success { background: #e6f4e8; color: #2f6b3a; }

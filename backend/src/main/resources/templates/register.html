@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Yeşilim - Kayıt</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body class="auth-page">
+<main class="auth-card">
+    <h1>🌿 Yeşilim</h1>
+    <h2>Hesap oluştur</h2>
+
+    <form id="register-form" class="auth-form" th:action="@{/register}" th:object="${form}" method="post">
+        <label for="displayName">Ad soyad</label>
+        <input id="displayName" type="text" th:field="*{displayName}" autocomplete="name" required>
+        <span class="error" th:if="${#fields.hasErrors('displayName')}" th:errors="*{displayName}"></span>
+
+        <label for="email">E-posta</label>
+        <input id="email" type="email" th:field="*{email}" autocomplete="username" required>
+        <span id="email-error" class="error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+
+        <label for="password">Şifre (en az 8 karakter)</label>
+        <input id="password" type="password" th:field="*{password}" autocomplete="new-password" required minlength="8">
+        <span id="password-error" class="error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+
+        <button id="register-button" type="submit" class="button">Hesap oluştur</button>
+    </form>
+
+    <p class="auth-switch">Zaten hesabınız var mı? <a id="login-link" th:href="@{/login}">Giriş yapın</a></p>
+</main>
+</body>
+</html>

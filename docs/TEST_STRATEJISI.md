@@ -20,16 +20,23 @@ Altta çok sayıda hızlı test, yukarı çıktıkça daha az ama daha gerçekç
 | E2E | Tarayıcıdan kullanıcı akışları | Yalnızca dış hava servisi | Selenium | `e2e-tests/` | _Gün 8_ |
 | AI Agent | LLM'in ürettiği senaryolar | – | Ücretsiz LLM API / Ollama | `ai-agent/` | _Gün 10_ |
 
-## Mevcut testler (19)
+## Mevcut testler (49)
 
 Entegrasyon testlerinde şema, üretimle aynı Flyway migration'larıyla oluşturulur (H2, PostgreSQL kipi).
+Entegrasyon testleri gerçek güvenlik yapılandırmasıyla çalışır: kullanıcı API üzerinden kayıt olur,
+giriş yapar ve aldığı gerçek JWT ile istek gönderir. Ortak hazırlık `ApiIntegrationTest` temel sınıfındadır.
 
 | Sınıf | Seviye | Sayı | Kapsadığı |
 |---|---|---|---|
 | `WateringSchedulerTest` | Unit | 8 | Normal takvim, gecikme, yağmurda erteleme, art arda yağmur, iç mekân, eşik altı yağış, sıcakta öne çekme, bugünden önceye çekmeme |
-| `PlantServiceTest` | Unit | 3 | "Suladım", olmayan bitki, takvimin hava tahminiyle hesaplanması |
+| `PlantServiceTest` | Unit | 7 | "Suladım", olmayan bitki, başkasının bitkisi, sahip atama, güncellemede kimlik/sahip korunması, takvim hesabı, bitki yoksa hava servisinin çağrılmaması |
+| `UserServiceTest` | Unit | 3 | E-posta normalizasyonu ve BCrypt özeti, aynı e-postayla kayıt, Türkçe yerel ayardan bağımsızlık |
+| `AuthServiceTest` | Unit | 3 | Doğru bilgiyle token, yanlış şifre, kayıtsız e-postada aynı hata |
+| `TokenServiceTest` | Unit | 4 | Token içeriği ve süresi, başka anahtarla imzalı token reddi, kısa anahtar reddi, anahtar yoksa rastgele anahtar |
 | `OpenMeteoWeatherServiceTest` | Unit | 2 | Hava API yanıtının okunması, eksik veri |
-| `PlantApiIT` | Integration | 6 | Ekle + listele, hava tahmininin plana etkisi, geçersiz veri (400), çok uzun isim (400), sula + sil + 404, ana sayfa |
+| `PlantApiIT` | Integration | 7 | Ekle + listele, hava tahmininin plana etkisi, alan bazlı doğrulama hataları, çok uzun isim, güncelle + sula + sil + 404, token'sız erişim (401), kullanıcılar arası izolasyon |
+| `AuthApiIT` | Integration | 7 | Kayıt (şifre özeti dönmez), tekrar kayıt (409), geçersiz kayıt (400), giriş + `/me`, hatalı girişte aynı yanıt, değiştirilmiş token, süresi dolmuş token |
+| `WebSecurityIT` | Integration | 8 | Girişsiz yönlendirme, açık sayfalar, formla kayıt + giriş, tekrar kayıt hatası, yanlış şifre, CSRF'siz form reddi, web'de eklenen bitkinin izolasyonu, çıkış |
 
 ## İlkeler
 

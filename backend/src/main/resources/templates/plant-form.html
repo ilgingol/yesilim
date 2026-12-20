@@ -7,8 +7,14 @@
     <link rel="stylesheet" th:href="@{/style.css}">
 </head>
 <body>
-<header>
+<header class="app-header">
     <h1>🌿 Yeşilim</h1>
+    <div class="user-menu">
+        <span id="current-user" th:text="${currentUserName}">Kullanıcı</span>
+        <form th:action="@{/logout}" method="post">
+            <button id="logout-button" type="submit" class="header-button">Çıkış yap</button>
+        </form>
+    </div>
 </header>
 
 <main>

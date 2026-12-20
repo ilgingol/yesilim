@@ -1,10 +1,15 @@
 package com.yesilim.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.yesilim.user.AppUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -48,6 +53,12 @@ public class Plant {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate lastWatered;
 
+    /** Bitkinin sahibi. Yalnızca sunucu tarafında atanır; API yanıtlarında yer almaz. */
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "owner_id", nullable = false)
+    private AppUser owner;
+
     public Plant() {
     }
 
@@ -76,4 +87,16 @@ public class Plant {
 
     public LocalDate getLastWatered() { return lastWatered; }
     public void setLastWatered(LocalDate lastWatered) { this.lastWatered = lastWatered; }
+
+    public AppUser getOwner() { return owner; }
+    public void setOwner(AppUser owner) { this.owner = owner; }
+
+    /** Kullanıcının düzenleyebileceği alanları kopyalar; kimlik ve sahiplik değişmez. */
+    public void updateFrom(Plant source) {
+        this.name = source.name;
+        this.species = source.species;
+        this.wateringIntervalDays = source.wateringIntervalDays;
+        this.outdoor = source.outdoor;
+        this.lastWatered = source.lastWatered;
+    }
 }

@@ -7,9 +7,17 @@
     <link rel="stylesheet" th:href="@{/style.css}">
 </head>
 <body>
-<header>
-    <h1>🌿 Yeşilim</h1>
-    <p>Hava durumuna göre bitki bakım takvimi</p>
+<header class="app-header">
+    <div>
+        <h1>🌿 Yeşilim</h1>
+        <p>Hava durumuna göre bitki bakım takvimi</p>
+    </div>
+    <div class="user-menu">
+        <span id="current-user" th:text="${currentUserName}">Kullanıcı</span>
+        <form th:action="@{/logout}" method="post">
+            <button id="logout-button" type="submit" class="header-button">Çıkış yap</button>
+        </form>
+    </div>
 </header>
 
 <main>
