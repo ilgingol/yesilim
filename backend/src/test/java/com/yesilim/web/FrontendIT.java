@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class FrontendIT extends ApiIntegrationTest {
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/giris", "/kayit", "/bitkiler", "/bitkiler/yeni", "/bitkiler/42", "/bitkiler/42/duzenle", "/takvim", "/istatistik", "/yonetim", "/yonetim/kullanicilar", "/katalog", "/ayarlar"})
+    @ValueSource(strings = {"/", "/giris", "/kayit", "/bitkiler", "/bitkiler/yeni", "/bitkiler/42", "/bitkiler/42/duzenle", "/takvim", "/istatistik", "/yonetim", "/yonetim/kullanicilar", "/bahcivan", "/bahcivan/katalog", "/sorular", "/ayarlar"})
     void appRoutesAreServedByReact(String path) throws Exception {
         mvc.perform(get(path))
                 .andExpect(status().isOk())

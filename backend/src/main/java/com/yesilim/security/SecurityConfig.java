@@ -25,7 +25,7 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
  *       uygulamanın kendi betiklerinin yüklenmesine izin verir.</li>
  * </ol>
  * <p>Role bağlı uçlar ayrıca {@link RoleAccess} ile denetlenir: {@code /api/admin/**} yalnızca yönetici,
- * {@code /api/catalog/**} (katalog düzenleme) yalnızca bahçıvan içindir. Token'sız istek 401, yetkisi olmayan
+ * {@code /api/gardener/**} (sorular) ve {@code /api/catalog/**} (katalog düzenleme) yalnızca bahçıvan içindir. Token'sız istek 401, yetkisi olmayan
  * kullanıcı 403 alır. Kataloğu okumak ({@code GET /api/species}) tüm kullanıcılara açıktır.</p>
  */
 @Configuration
@@ -52,6 +52,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers("/api/admin/**").access(new RoleAccess(userRepository, Role.ADMIN))
+                        .requestMatchers("/api/gardener/**").access(new RoleAccess(userRepository, Role.GARDENER))
                         .requestMatchers("/api/catalog/**").access(new RoleAccess(userRepository, Role.GARDENER))
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()));

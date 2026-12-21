@@ -1,5 +1,7 @@
 package com.yesilim.admin;
 
+import com.yesilim.advice.PlantQuestionRepository;
+import com.yesilim.advice.ResponseTimes;
 import com.yesilim.catalog.InvalidFieldException;
 import com.yesilim.catalog.PlantSpecies;
 import com.yesilim.catalog.PlantSpeciesRepository;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.EnumMap;
@@ -44,23 +47,28 @@ public class AdminService {
     public record SpeciesPopularity(Long speciesId, String commonName, long plantCount) {
     }
 
+    /** {@code averageAnswerHours}: dönemde yanıtlanan soruların ortalama yanıt süresi; yanıt yoksa boş. */
     public record Overview(int periodDays, long userCount, long adminCount, long gardenerCount, long newUsers, long activeUsers,
                            long plantCount, long speciesCount, long wateredCount, long fertilizedCount,
-                           Map<HealthStatus, Long> health, List<SpeciesPopularity> topSpecies) {
+                           Map<HealthStatus, Long> health, List<SpeciesPopularity> topSpecies,
+                           long openQuestions, long answeredQuestions, Double averageAnswerHours) {
     }
 
     private final UserRepository userRepository;
     private final PlantRepository plantRepository;
     private final CareEventRepository careEventRepository;
     private final PlantSpeciesRepository speciesRepository;
+    private final PlantQuestionRepository questionRepository;
     private final Clock clock;
 
     public AdminService(UserRepository userRepository, PlantRepository plantRepository,
-                        CareEventRepository careEventRepository, PlantSpeciesRepository speciesRepository, Clock clock) {
+                        CareEventRepository careEventRepository, PlantSpeciesRepository speciesRepository,
+                        PlantQuestionRepository questionRepository, Clock clock) {
         this.userRepository = userRepository;
         this.plantRepository = plantRepository;
         this.careEventRepository = careEventRepository;
         this.speciesRepository = speciesRepository;
+        this.questionRepository = questionRepository;
         this.clock = clock;
     }
 
@@ -96,7 +104,7 @@ public class AdminService {
     }
 
     public Overview overview() {
-        Instant periodStart = clock.instant().minus(java.time.Duration.ofDays(PERIOD_DAYS));
+        Instant periodStart = clock.instant().minus(Duration.ofDays(PERIOD_DAYS));
         LocalDate since = LocalDate.now(clock).minusDays(PERIOD_DAYS - 1L);
 
         Map<HealthStatus, Long> health = new EnumMap<>(HealthStatus.class);
@@ -113,6 +121,8 @@ public class AdminService {
                 .map(u -> new SpeciesPopularity(u.speciesId(), names.getOrDefault(u.speciesId(), "?"), u.plantCount()))
                 .toList();
 
+        List<ResponseTimes> answered = questionRepository.responseTimesSince(periodStart);
+
         return new Overview(PERIOD_DAYS, userRepository.count(), userRepository.countByRole(Role.ADMIN),
                 userRepository.countByRole(Role.GARDENER),
                 userRepository.countByCreatedAtGreaterThanEqual(periodStart),
@@ -120,6 +130,16 @@ public class AdminService {
                 plantRepository.count(), names.size(),
                 careEventRepository.countByTypeAndOccurredOnGreaterThanEqual(CareType.WATERED, since),
                 careEventRepository.countByTypeAndOccurredOnGreaterThanEqual(CareType.FERTILIZED, since),
-                health, top);
+                health, top, questionRepository.countByAnsweredAtIsNull(), answered.size(), averageHours(answered));
+    }
+
+    /** Ortalama yanıt süresi (saat); yanıt yoksa {@code null}. */
+    static Double averageHours(List<ResponseTimes> times) {
+        if (times.isEmpty()) {
+            return null;
+        }
+        return times.stream()
+                .mapToLong(t -> Duration.between(t.createdAt(), t.answeredAt()).toMinutes())
+                .average().orElseThrow() / 60.0;
     }
 }

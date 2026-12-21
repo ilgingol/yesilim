@@ -1,5 +1,6 @@
 package com.yesilim.web;
 
+import com.yesilim.advice.QuestionStateException;
 import com.yesilim.catalog.InvalidFieldException;
 import com.yesilim.catalog.SpeciesInUseException;
 import com.yesilim.user.EmailAlreadyUsedException;
@@ -39,6 +40,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(SpeciesInUseException.class)
     public ProblemDetail speciesInUse(SpeciesInUseException e) {
         return problem(HttpStatus.CONFLICT, "Tür kullanımda", e.getMessage());
+    }
+
+    @ExceptionHandler(QuestionStateException.class)
+    public ProblemDetail questionState(QuestionStateException e) {
+        return problem(HttpStatus.CONFLICT, "İşlem yapılamadı", e.getMessage());
     }
 
     @ExceptionHandler(BadCredentialsException.class)
