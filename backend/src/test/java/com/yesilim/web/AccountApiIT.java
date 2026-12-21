@@ -36,7 +36,8 @@ class AccountApiIT extends ApiIntegrationTest {
         mvc.perform(withToken(get("/api/auth/me"), token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.location.cityName").value("İstanbul"))
-                .andExpect(jsonPath("$.location.latitude").value(41.01));
+                .andExpect(jsonPath("$.location.latitude").value(41.01))
+                .andExpect(jsonPath("$.locationChosen").value(false));
     }
 
     @Test
@@ -83,7 +84,42 @@ class AccountApiIT extends ApiIntegrationTest {
 
         mvc.perform(withToken(get("/api/auth/me"), token))
                 .andExpect(jsonPath("$.location.cityName").value("İzmir"))
-                .andExpect(jsonPath("$.location.longitude").value(27.14));
+                .andExpect(jsonPath("$.location.longitude").value(27.14))
+                .andExpect(jsonPath("$.locationChosen").value(true));
+    }
+
+    @Test
+    void confirmingDefaultCityMarksLocationAsChosen() throws Exception {
+        mvc.perform(withToken(put("/api/me/location"), token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cityName\": \"İstanbul\", \"latitude\": 41.01, \"longitude\": 28.98}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.location.cityName").value("İstanbul"))
+                .andExpect(jsonPath("$.locationChosen").value(true));
+    }
+
+    @Test
+    void nearestCityReturnsProvinceWithUsersOwnCoordinates() throws Exception {
+        mvc.perform(withToken(get("/api/cities/nearest").param("latitude", "39.9234").param("longitude", "32.8567"), token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Ankara"))
+                .andExpect(jsonPath("$.latitude").value(39.92))
+                .andExpect(jsonPath("$.longitude").value(32.86));
+        verify(citySearchService, never()).search(anyString());
+    }
+
+    @Test
+    void nearestCityAbroadIs404AndInvalidCoordinatesAre400() throws Exception {
+        mvc.perform(withToken(get("/api/cities/nearest").param("latitude", "51.51").param("longitude", "-0.13"), token))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Bu konumun yakınında bilinen bir il yok; şehrinizi arayarak seçin"));
+        mvc.perform(withToken(get("/api/cities/nearest").param("latitude", "95").param("longitude", "30"), token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.latitude").exists());
+        mvc.perform(withToken(get("/api/cities/nearest").param("latitude", "abc").param("longitude", "30"), token))
+                .andExpect(status().isBadRequest());
+        mvc.perform(withToken(get("/api/cities/nearest").param("latitude", "40"), token))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -114,6 +150,8 @@ class AccountApiIT extends ApiIntegrationTest {
     void accountEndpointsRequireToken() throws Exception {
         mvc.perform(get("/api/cities").param("query", "Ankara")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/me/forecast")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/cities/nearest").param("latitude", "40").param("longitude", "30"))
+                .andExpect(status().isUnauthorized());
         mvc.perform(put("/api/me/location")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"cityName\": \"Ankara\", \"latitude\": 39.92, \"longitude\": 32.85}"))

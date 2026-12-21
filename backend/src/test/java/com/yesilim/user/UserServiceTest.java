@@ -63,6 +63,7 @@ class UserServiceTest {
                 .startsWith("$2");
         assertThat(encoder.matches("gizli-sifre-1", user.getPasswordHash())).isTrue();
         assertThat(user.getLocation()).isEqualTo(Location.DEFAULT);
+        assertThat(user.isLocationChosen()).isFalse();
     }
 
     @Test
@@ -71,7 +72,10 @@ class UserServiceTest {
         when(repository.findById(7L)).thenReturn(Optional.of(user));
         Location izmir = new Location("İzmir", 38.42, 27.14);
 
-        assertThat(service.changeLocation(7L, izmir).getLocation()).isEqualTo(izmir);
+        AppUser changed = service.changeLocation(7L, izmir);
+
+        assertThat(changed.getLocation()).isEqualTo(izmir);
+        assertThat(changed.isLocationChosen()).isTrue();
     }
 
     @Test

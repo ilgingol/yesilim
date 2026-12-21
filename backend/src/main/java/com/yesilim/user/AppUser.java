@@ -40,6 +40,10 @@ public class AppUser {
     @Embedded
     private Location location = Location.DEFAULT;
 
+    /** Kullanıcı şehrini kendisi seçti mi (V12)? Seçmediyse arayüz varsayılan şehri onaylamasını ister. */
+    @Column(name = "location_chosen", nullable = false)
+    private boolean locationChosen;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private Role role = Role.USER;
@@ -61,6 +65,7 @@ public class AppUser {
     public Instant getCreatedAt() { return createdAt; }
     public Location getLocation() { return location; }
     public Role getRole() { return role; }
+    public boolean isLocationChosen() { return locationChosen; }
     public boolean isAdmin() { return role == Role.ADMIN; }
     public boolean hasRole(Role role) { return this.role == role; }
 
@@ -70,5 +75,6 @@ public class AppUser {
 
     public void changeLocation(Location location) {
         this.location = location;
+        this.locationChosen = true;
     }
 }

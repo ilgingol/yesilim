@@ -25,9 +25,11 @@ public final class AuthDtos {
     }
 
     /** Kullanıcı bilgisi; şifre özeti hiçbir yanıtta yer almaz. */
-    public record UserResponse(Long id, String email, String displayName, Location location, Role role) {
+    public record UserResponse(Long id, String email, String displayName, Location location, Role role,
+                               boolean locationChosen) {
         public static UserResponse of(AppUser user) {
-            return new UserResponse(user.getId(), user.getEmail(), user.getDisplayName(), user.getLocation(), user.getRole());
+            return new UserResponse(user.getId(), user.getEmail(), user.getDisplayName(), user.getLocation(), user.getRole(),
+                    user.isLocationChosen());
         }
     }
 }

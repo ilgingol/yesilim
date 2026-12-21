@@ -1,5 +1,6 @@
 package com.yesilim.web;
 
+import com.yesilim.catalog.InvalidFieldException;
 import com.yesilim.model.DailyWeather;
 import com.yesilim.security.CurrentUser;
 import com.yesilim.service.PlantService;
@@ -7,6 +8,7 @@ import com.yesilim.user.LocationRequest;
 import com.yesilim.user.UserService;
 import com.yesilim.weather.CitySearchService;
 import com.yesilim.weather.CitySearchService.City;
+import com.yesilim.weather.NearestProvince;
 import com.yesilim.web.dto.AuthDtos.UserResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
 /** Kullanıcının konumu, şehir arama ve kullanıcının konumuna göre hava tahmini. */
 @RestController
@@ -28,8 +31,11 @@ public class AccountApiController {
     private final UserService userService;
     private final CitySearchService citySearchService;
     private final PlantService plantService;
+    private final NearestProvince nearestProvince;
 
-    public AccountApiController(UserService userService, CitySearchService citySearchService, PlantService plantService) {
+    public AccountApiController(UserService userService, CitySearchService citySearchService, PlantService plantService,
+                                NearestProvince nearestProvince) {
+        this.nearestProvince = nearestProvince;
         this.userService = userService;
         this.citySearchService = citySearchService;
         this.plantService = plantService;
@@ -43,6 +49,19 @@ public class AccountApiController {
             return List.of();
         }
         return citySearchService.search(q);
+    }
+
+    /** Tarayıcının bulduğu konuma en yakın il ("Konumumu bul"). Yakında il yoksa (ör. yurt dışı) 404. */
+    @GetMapping("/api/cities/nearest")
+    public City nearestCity(@RequestParam("latitude") double latitude, @RequestParam("longitude") double longitude) {
+        if (latitude < -90 || latitude > 90) {
+            throw new InvalidFieldException("latitude", "Enlem -90 ile 90 arasında olmalı");
+        }
+        if (longitude < -180 || longitude > 180) {
+            throw new InvalidFieldException("longitude", "Boylam -180 ile 180 arasında olmalı");
+        }
+        return nearestProvince.find(latitude, longitude)
+                .orElseThrow(() -> new NoSuchElementException("Bu konumun yakınında bilinen bir il yok; şehrinizi arayarak seçin"));
     }
 
     @PutMapping("/api/me/location")
