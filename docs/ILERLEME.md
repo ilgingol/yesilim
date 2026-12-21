@@ -301,3 +301,28 @@ bağımsız MET Norway tahminiyle 1–2 °C içinde. Farkın asıl nedeni göste
 | Tek giriş formu (rol seçimi yok) | Yetkiyi hesabın rolü belirler; girişte rol seçtirmek güvenlik sağlamaz, yalnızca adım ekler. Rollerin ne yaptığı giriş sayfasının üçüncü sütununda anlatılır. |
 | Kayıtta hesap 1. adımda açılır, oturum son adımda | Şehir arama ve katalog token ister. Oturum son adımda açılır ki "yalnızca misafir" yönlendirmesi sihirbazı yarıda kesmesin. |
 
+## 21 Aralık 2026 – Gün 5d: Görünüm yenileme, "Bahçıvana sor", ayrı paneller ve girişte rol seçimi
+
+### Yapılanlar
+- **Görünüm:** krem zemin ve kiremit vurgu; Bugün sayfasında birbiriyle çelişen mesajların kaldırılması, bitki kartları ve su
+  çubuğu, 7 günlük haftalık plan, "Hepsini yaptım"; Bitkilerim'de filtre, sıralama ve liste görünümü.
+- **Bahçıvana sor:** `V11` (`plant_question`), `com.yesilim.advice` paketi, kullanıcı ve bahçıvan uçları. Kullanıcı sorar,
+  bahçıvan teşhis ve isteğe bağlı sulama aralığı yazar, kullanıcı öneriyi uygular; yanıt gelince bildirim çıkar.
+- **Ayrı paneller:** `/bahcivan` (gelen sorular, resimli katalog) ve `/yonetim` (genel bakış, kullanıcılar), role özel renkler.
+  `/katalog` adresi `/bahcivan/katalog` oldu. Yönetici özetine soru sayıları ve ortalama yanıt süresi eklendi.
+- **Girişte rol seçimi:** Kullanıcı / Bahçıvan / Yönetici.
+- Testler 340'a çıktı (134 backend unit, 101 entegrasyon, 105 arayüz). V11 gerçek PostgreSQL'de uygulandı; soru → yanıt →
+  bildirim → uygulama akışı tarayıcıda baştan sona denendi.
+- Tarayıcı denemesinde bulunup düzeltilenler: girişten sonra istenen sayfanın kaybolması, çıkıştan sonra giren kişinin
+  öncekinin sayfasına düşmesi, fotoğrafın soru formunu kaplaması, katalogda çakışan stil adı.
+
+### Kararlar
+| Karar | Neden |
+|---|---|
+| Ayrı paneller, ortak hesap | Her rolün işi farklı; aynı menüde karışıyordu. Hesap ortak kaldı, çünkü bahçıvanın ve yöneticinin de kendi bitkileri olabilir. |
+| Öneri kendiliğinden uygulanmaz | Bitkinin sahibi kullanıcıdır; planı başkasının değiştirmesi beklenmedik olur. |
+| Bitki başına tek açık soru | Aynı sorunun tekrar gönderilip bahçıvanın listesini doldurmasını önler. |
+| Bahçıvan fotoğrafa bitki değil soru adresinden erişir | Yetki "soru sorulmuş bitki" ile sınırlı kalır; bahçıvan diğer bitkileri göremez. |
+| Girişte rol seçimi eklendi (5c'deki "rol seçimi yok" kararı değişti) | Kullanıcının isteği: kimin nereden gireceği baştan görünsün. Güvenlik gerekçesi korunuyor: seçim yetki vermez, yalnızca açılacak sayfayı belirler ve bu testle denetlenir. |
+| Arayüz testlerinde süre sınırı 15 sn | Form testleri tek başına 2 sn sürüyor, bütün dosyalar aynı anda çalışınca yavaş makinede 5 sn'yi aşabiliyor. |
+| Yeni özellik eklenmeyecek | Kalan süre projenin asıl konusuna ayrıldı: test otomasyonu, AI ajan ve deploy (Gün 6–14). |

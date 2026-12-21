@@ -25,7 +25,10 @@ Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulam
 - **Bitki kataloğu:** 32 tür; seçince sulama/gübreleme aralığı otomatik dolar, ışık ihtiyacı, bakım zorluğu,
   evcil hayvanlar için zehirlilik uyarısı ve bakım ipucu gösterilir
 - Her bitki türü için çizim, açık / karanlık tema
-- **Roller:** Kullanıcı, Bahçıvan (bitki kataloğunu düzenler), Yönetici (kullanıcıları ve rolleri yönetir, genel özeti görür)
+- **Bahçıvana sor:** bitkinin fotoğrafıyla soru sorulur, bahçıvan teşhis ve sulama önerisi yazar, öneri tek tuşla plana uygulanır
+- **Roller:** Kullanıcı, Bahçıvan (soruları yanıtlar, bitki kataloğunu düzenler), Yönetici (kullanıcıları ve rolleri yönetir,
+  genel özeti görür); bahçıvan ve yöneticinin ayrı panelleri vardır
+- **Haftalık plan:** önümüzdeki 7 günün havası ve bakım işleri yan yana
 - **Kolay başlangıç:** üç adımlı kayıt (hesap, şehir, ilk bitki)
 - **Bakım takvimi:** ay görünümünde yapılan, planlanan ve geciken sulama/gübrelemeler
 - **İstatistikler:** dönem seçimiyle bakım sayıları, zamanında sulama oranı, 12 haftalık grafik, sağlık dağılımı

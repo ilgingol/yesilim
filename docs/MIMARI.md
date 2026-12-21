@@ -29,6 +29,7 @@ Spring Security ─┬─ /api/**   : JWT (Bearer) doğrulaması, durumsuz
 | Güvenlik | Kimlik doğrulama, token üretimi, giriş yapan kullanıcının belirlenmesi | `com.yesilim.security` |
 | Kullanıcı | Kayıt, şifre özeti, kullanıcı sorguları | `com.yesilim.user` |
 | Katalog | Bitki türleri ve önerilen bakım profilleri | `com.yesilim.catalog` |
+| Danışma | "Bahçıvana sor": sorular, yanıtlar, önerinin uygulanması | `com.yesilim.advice` |
 | Arayüz | Sayfalar, oturum, API istemcisi; derlenip jar'a gömülür | `frontend/src` |
 | Web | HTTP isteklerini karşılar, doğrulama hatalarını döner | `com.yesilim.web` |
 | Servis | İş akışı: bitkileri getir, hava tahminini al, takvimi hesapla | `com.yesilim.service` |
@@ -53,6 +54,7 @@ Hibernate şemayı değiştirmez, yalnızca entity'lerle uyumunu doğrular (`ddl
 | V8 | `V8__notlar_saglik_fotograf.sql` | `plant.health` (sağlık durumu), `plant.photo_updated_at`; `plant_note` (bakım günlüğü), `plant_photo` (bitki başına bir fotoğraf, en fazla 2 MB; JPEG/PNG/WebP) |
 | V9 | `V9__kullanici_rolu_ve_katalog_yonetimi.sql` | `app_user.role` (varsayılan `USER`); yeni katalog türleri için `plant_species_seq` (1000'den başlar) |
 | V10 | `V10__bahcivan_rolu.sql` | Rol kısıtına `GARDENER` (bahçıvan) eklendi |
+| V11 | `V11__bahcivana_sor.sql` | `plant_question`: bahçıvana sorulan sorular, teşhis, yanıt ve önerilen sulama aralığı; bitkiyle birlikte silinir, bahçıvanın hesabı silinirse yanıtı kalır |
 
 Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 
@@ -73,7 +75,7 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 | Rol | Yapabildikleri |
 |---|---|
 | Kullanıcı (`USER`) | Kendi bitkileri, bakım kayıtları, notlar, takvim ve istatistikler. Yeni hesaplar bu rolle açılır |
-| Bahçıvan (`GARDENER`) | Ek olarak bitki kataloğunu düzenler (`/api/catalog/**`, arayüzde `/katalog`) |
+| Bahçıvan (`GARDENER`) | Ek olarak kullanıcı sorularını yanıtlar (`/api/gardener/**`, arayüzde `/bahcivan`) ve bitki kataloğunu düzenler (`/api/catalog/**`, `/bahcivan/katalog`) |
 | Yönetici (`ADMIN`) | Ek olarak kullanıcıları ve rollerini yönetir, genel özeti görür (`/api/admin/**`, arayüzde `/yonetim`) |
 
 | Konu | Karar |
@@ -82,7 +84,8 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 | Rolün okunduğu yer | Rol token'a yazılmaz; role bağlı her istekte veritabanından okunur (`RoleAccess`). Rolü değiştirilen kullanıcı token süresini (8 saat) beklemeden yeni yetkisine geçer. Ek sorgu yalnızca role bağlı uçlarda yapılır |
 | İlk yönetici | `YESILIM_ADMIN_EMAILS` ortam değişkenindeki adresler (virgülle ayrılmış): kayıtta doğrudan, kayıtlıysa açılışta yönetici yapılır. E-postalar repoda değil ortamda durur. Listeden çıkarmak rolü geri almaz; bu bilinçli bir yönetici işlemidir |
 | Yöneticisiz kalmama | Yönetici kendi rolünü değiştiremez; işlemi yapan yönetici her zaman kalır |
-| Gizlilik | Yönetici kullanıcıların bitkilerini, notlarını ve fotoğraflarını görmez; yalnızca sayıları görür |
+| Gizlilik | Yönetici kullanıcıların bitkilerini, notlarını ve fotoğraflarını görmez; yalnızca sayıları görür. Bahçıvan yalnızca hakkında soru sorulan bitkiyi görür; soranın e-postası ve notları paylaşılmaz (soru formunda da yazar) |
+| Girişte rol seçimi | Yalnızca ilk açılacak sayfayı belirler, sunucuya gönderilmez ve yetki vermez. Hesapta olmayan bir rol seçilirse hesabın kendi sayfası açılır ve kullanıcı bilgilendirilir |
 | Yanıtlar | Token'sız istek `401`, yetkisi olmayan kullanıcı `403`. Arayüzdeki rol kontrolü yalnızca kolaylıktır; asıl denetim sunucudadır |
 | Katalog önbelleği | Katalog düzenlenebildiği için 1 saatlik önbellek yerine `ETag` + `no-cache`: değişmediyse `304`, değiştiyse hemen güncel |
 
@@ -117,6 +120,23 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 | Geçmiş | Bakım geçmişindeki kayıtlar; tüm bitkiler tek sorguda (`join fetch`) okunur |
 | Zamanında sulama | Bir sulama, önceki sulamadan en fazla "mevsime göre aralık + 1 gün" sonra yapıldıysa zamanındadır. Tolerans, yağmur nedeniyle ertelenen sulamaların gecikme sayılmaması içindir. Öncesi bilinmeyen ilk kayıt orana katılmaz; değerlendirilecek kayıt yoksa oran boştur (0 değil) |
 | Grafik | Haftalık etkinlik yığılmış sütun grafiği; renkler renk körlüğü ve kontrast denetiminden geçirildi (açık ve koyu tema ayrı). Her sütunun ekran okuyucu etiketi ve tablo görünümü vardır |
+
+## Bahçıvana sor
+
+```
+Kullanıcı sorar ──► bekliyor ──► bahçıvan yanıtlar ──► yanıtlandı ──► kullanıcı öneriyi uygular ──► uygulandı
+                       └─► kullanıcı geri çeker (silinir)
+```
+
+| Kural | Uygulama |
+|---|---|
+| Bitki başına tek açık soru | İkinci soru `409`; yanıt gelince yeniden sorulabilir |
+| Soru bir kez yanıtlanır | Yanıtlanırken kayıt kilitlenir (`PESSIMISTIC_WRITE`); iki bahçıvan aynı anda yanıtlarsa ikincisi `409` alır |
+| Plan kendiliğinden değişmez | Bahçıvan yalnızca sulama aralığı önerir (1–60 gün); kullanıcı "Öneriyi uygula" deyince bitkiye yazılır |
+| Bahçıvanın gördükleri | Fotoğraf, tür ve katalog önerisi, sulama planı, son 10 bakım, kullanıcının şehrindeki hava tahmini |
+| Bildirim | Okunmamış yanıt her sayfada bildirim ve menüde sayı olarak görünür; Sorular sayfası açılınca okundu sayılır |
+
+Geçmiş hava verisi saklanmadığından bahçıvan geçmiş havayı değil tahmini görür.
 
 ## Fotoğraflar
 
@@ -177,7 +197,15 @@ Hatalar RFC 7807 (`application/problem+json`) biçiminde döner.
 | GET / PUT / DELETE | `/api/plants/{id}/photo` | Fotoğrafı indirme (ETag ile) / yükleme (multipart, alan adı `file`) / kaldırma |
 | GET | `/api/calendar?month=2026-12` | Ayın bakım takvimi: yapılanlar (`DONE`), planlananlar (`PLANNED`), gecikenler (`OVERDUE`, bugüne yazılır); en fazla 12 ay öncesi/sonrası |
 | GET | `/api/stats?days=30` | Son 7–365 günün bakım sayıları, zamanında sulama oranı, son 12 haftanın etkinliği, sağlık dağılımı, bitki bazında özet |
-| GET | `/api/admin/overview` | **Yönetici.** Kullanıcı/yönetici/bahçıvan sayısı, son 30 günde yeni ve aktif kullanıcı, bitki ve bakım sayıları, sağlık dağılımı, en çok yetiştirilen 5 tür |
+| POST | `/api/plants/{id}/questions` | Bitki için bahçıvana soru sorma (`201`; yanıt bekleyen soru varsa `409`) |
+| GET | `/api/questions` | Kullanıcının soruları ve yanıtları, en yeni önce |
+| POST | `/api/questions/seen` | Bütün yanıtları okundu sayma |
+| POST | `/api/questions/{id}/apply` | Önerilen sulama aralığını bitkiye uygulama (öneri yoksa veya uygulanmışsa `409`) |
+| DELETE | `/api/questions/{id}` | Yanıtlanmamış soruyu geri çekme |
+| GET | `/api/gardener/questions[?answered=true]` | **Bahçıvan.** Bekleyen sorular (en eski önce) veya son 50 yanıt |
+| GET | `/api/gardener/questions/{id}[/photo]` | **Bahçıvan.** Sorunun ayrıntısı ve bitkinin fotoğrafı |
+| PUT | `/api/gardener/questions/{id}/answer` | **Bahçıvan.** Teşhis, yanıt ve isteğe bağlı sulama aralığı |
+| GET | `/api/admin/overview` | **Yönetici.** Kullanıcı/yönetici/bahçıvan sayısı, son 30 günde yeni ve aktif kullanıcı, bitki ve bakım sayıları, sağlık dağılımı, en çok yetiştirilen 5 tür, bekleyen/yanıtlanan soru ve ortalama yanıt süresi |
 | GET | `/api/admin/users` | **Yönetici.** Kullanıcılar (rol, şehir, bitki sayısı, son bakım tarihi); bitkilerin kendisi dönmez |
 | PUT | `/api/admin/users/{id}/role` | **Yönetici.** Rol değiştirme (`USER`, `GARDENER`, `ADMIN`); kendi rolü değiştirilemez |
 | POST / PUT / DELETE | `/api/catalog/species[/{id}]` | **Bahçıvan.** Katalog türü ekleme/düzenleme/silme; bitkisi olan tür silinemez (`409`) |
@@ -190,8 +218,12 @@ Hatalar RFC 7807 (`application/problem+json`) biçiminde döner.
 ## Arayüz
 
 React 19 + TypeScript (Vite). Her kategori için el çizimi SVG bitki illüstrasyonu (dış görsel yok), açık/karanlık tema
-(seçim tarayıcıda saklanır, yoksa işletim sisteminin tercihi), sade giriş animasyonları (`prefers-reduced-motion`'a uyar). Sayfalar: Bugün, Bitkilerim, bitki ayrıntısı (bakım geçmişi), bitki formu, Takvim, İstatistik, Ayarlar,
-Yönetim (yönetici), Bitki kataloğu (bahçıvan), üç sütunlu giriş (tanıtım, form, roller) ve üç adımlı kayıt (hesap, şehir, ilk bitki). Mobilde alt menüye geçen duyarlı tasarım. Önemli öğelerde `data-testid` bulunur (Selenium için).
+(seçim tarayıcıda saklanır, yoksa işletim sisteminin tercihi), sade giriş animasyonları (`prefers-reduced-motion`'a uyar). Sayfalar: Bugün, Bitkilerim, bitki ayrıntısı (bakım geçmişi), bitki formu, Takvim, İstatistik, Bahçıvana sor, Ayarlar,
+üç sütunlu giriş (tanıtım, rol seçimli form, roller) ve üç adımlı kayıt (hesap, şehir, ilk bitki). Mobilde alt menüye geçen duyarlı tasarım. Önemli öğelerde `data-testid` bulunur (Selenium için).
+
+Bahçıvan (`/bahcivan`) ve yönetici (`/yonetim`) panelleri `PanelLayout` iskeletini kullanır: yan menü ve role özel renkler
+(kullanıcı yeşil/krem, bahçıvan kiremit, yönetici lacivert). Panel yalnızca renk değişkenlerini değiştirir, bileşenler ortaktır.
+Hesap tektir; "Bitkilerime geç" ile kullanıcı sayfalarına dönülür.
 
 | Ortam | Nasıl çalışır |
 |---|---|

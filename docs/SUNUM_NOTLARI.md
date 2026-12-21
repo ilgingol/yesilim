@@ -35,6 +35,10 @@ yani her çalıştırmada aynı sonucu vermesi gerekir.
 Uygulama çalışmaya devam eder: OpenWeatherMap'e ulaşılamazsa Open-Meteo'ya geçilir; o da yanıt vermezse
 hata loglanır ve takvim hava durumu olmadan, temel kurala göre hesaplanır.
 
+**Girişte "Yönetici"yi seçen herkes yönetici mi oluyor?**
+Hayır. Seçim yalnızca hangi sayfanın açılacağını belirler ve sunucuya gönderilmez. Yetkiyi sunucu, her istekte hesabın
+veritabanındaki rolüne bakarak verir; yetkisiz istek `403` alır.
+
 **Pipeline'da bir test başarısız olursa ne olur?**
 Sonraki aşamalar `needs:` bağımlılığı nedeniyle çalışmaz, deploy yapılmaz ve Pull Request birleştirilemez.
 
