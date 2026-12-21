@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 
 /** Sunucunun kabul ettiği en büyük fotoğraf (2 MB). */
@@ -42,11 +42,11 @@ async function downscale(file: File, maxSide = 1600, quality = 0.85): Promise<Bl
 }
 
 /**
- * Bitkinin fotoğrafını gösterilebilir bir adrese çevirir. Fotoğraf yetkili istek gerektirdiğinden indirilip
+ * Fotoğrafı gösterilebilir bir adrese çevirir. Fotoğraf yetkili istek gerektirdiğinden indirilip
  * geçici bir "blob:" adresiyle gösterilir; bileşen kaldırılınca adres serbest bırakılır.
  * Sürüm (yüklenme zamanı) değişince yeniden indirilir; fotoğraf yoksa boş döner.
  */
-export function usePlantPhoto(plantId: number, version: string | null): string | null {
+export function usePhoto(load: () => Promise<Blob>, version: string | null): string | null {
   const [url, setUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -56,7 +56,7 @@ export function usePlantPhoto(plantId: number, version: string | null): string |
     }
     let active = true;
     let objectUrl: string | null = null;
-    api.photo(plantId)
+    load()
       .then((blob) => {
         if (!active) return;
         objectUrl = URL.createObjectURL(blob);
@@ -69,7 +69,12 @@ export function usePlantPhoto(plantId: number, version: string | null): string |
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [plantId, version]);
+  }, [load, version]);
 
   return url;
+}
+
+/** Kullanıcının kendi bitkisinin fotoğrafı. */
+export function usePlantPhoto(plantId: number, version: string | null): string | null {
+  return usePhoto(useCallback(() => api.photo(plantId), [plantId]), version);
 }

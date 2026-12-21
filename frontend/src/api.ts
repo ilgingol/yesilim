@@ -1,4 +1,28 @@
-import type { AdminOverview, AdminUser, CalendarMonth, CareEvent, City, HealthStatus, Location, Plant, PlantInput, PlantNote, PlantWithPlan, Problem, Role, Species, SpeciesInput, Statistics, TodaySummary, TokenResponse, User } from './types';
+import type {
+  AdminOverview,
+  AdminUser,
+  AnswerInput,
+  CalendarMonth,
+  CareEvent,
+  City,
+  GardenerQuestion,
+  GardenerQuestionDetail,
+  HealthStatus,
+  Location,
+  Plant,
+  PlantInput,
+  PlantNote,
+  PlantWithPlan,
+  Problem,
+  Question,
+  Role,
+  Species,
+  SpeciesInput,
+  Statistics,
+  TodaySummary,
+  TokenResponse,
+  User,
+} from './types';
 
 const TOKEN_KEY = 'yesilim.token';
 
@@ -144,6 +168,17 @@ export const api = {
 
   calendar: (month?: string) => request<CalendarMonth>('GET', month ? `/api/calendar?month=${month}` : '/api/calendar'),
   statistics: (days: number) => request<Statistics>('GET', `/api/stats?days=${days}`),
+
+  questions: () => request<Question[]>('GET', '/api/questions'),
+  askQuestion: (plantId: number, body: string) => request<Question>('POST', `/api/plants/${plantId}/questions`, { body }),
+  markQuestionsSeen: () => request<void>('POST', '/api/questions/seen'),
+  applySuggestion: (id: number) => request<Question>('POST', `/api/questions/${id}/apply`),
+  withdrawQuestion: (id: number) => request<void>('DELETE', `/api/questions/${id}`),
+
+  gardenerQuestions: (answered: boolean) => request<GardenerQuestion[]>('GET', `/api/gardener/questions?answered=${answered}`),
+  gardenerQuestion: (id: number) => request<GardenerQuestionDetail>('GET', `/api/gardener/questions/${id}`),
+  questionPhoto: async (id: number) => (await send('GET', `/api/gardener/questions/${id}/photo`, undefined, 'image/*')).blob(),
+  answerQuestion: (id: number, input: AnswerInput) => request<Question>('PUT', `/api/gardener/questions/${id}/answer`, input),
 
   adminOverview: () => request<AdminOverview>('GET', '/api/admin/overview'),
   adminUsers: () => request<AdminUser[]>('GET', '/api/admin/users'),

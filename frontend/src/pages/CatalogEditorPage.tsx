@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { BookOpen, PawPrint, Pencil, Plus, Search, Trash2 } from 'lucide-react';
-import { useAuth } from '../auth';
+import { Droplet, PawPrint, Pencil, Plus, Search, Sprout, Trash2 } from 'lucide-react';
 import { ApiError, api } from '../api';
 import { lightLabel, difficultyLabel } from '../components/CareInfo';
-import { categoryLabel } from '../components/PlantArt';
+import { categoryClass, categoryLabel, PlantArt } from '../components/PlantArt';
 import { ErrorState } from '../components/ErrorState';
 import { Spinner } from '../components/Spinner';
 import { useToast } from '../components/Toast';
@@ -25,28 +24,8 @@ const EMPTY: SpeciesInput = {
 
 type Editing = { id: number | null; input: SpeciesInput } | null;
 
-/**
- * Bahçıvanın katalog sayfası: tür ekleme, düzenleme ve (hiçbir bitkinin kullanmadığı) türü silme.
- * Asıl yetki denetimi sunucudadır; burada bahçıvan olmayana anlaşılır bir mesaj gösterilir.
- */
+/** Bahçıvanın resimli kataloğu: tür ekleme, düzenleme ve (hiçbir bitkinin kullanmadığı) türü silme. */
 export function CatalogEditorPage() {
-  const { user, loading: authLoading } = useAuth();
-  if (authLoading) return <Spinner label="Oturum kontrol ediliyor" />;
-  if (user?.role !== 'GARDENER') {
-    return (
-      <div className="page">
-        <section className="empty-state" data-testid="catalog-forbidden">
-          <BookOpen size={40} />
-          <h1>Bu sayfa bahçıvanlar içindir</h1>
-          <p className="muted">Bitki kataloğunu bahçıvan rolündeki kullanıcılar düzenler. Yönetici bu rolü atayabilir.</p>
-        </section>
-      </div>
-    );
-  }
-  return <CatalogEditor />;
-}
-
-function CatalogEditor() {
   const toast = useToast();
   const { data, error, loading, reload } = useAsync(api.species);
   const [query, setQuery] = useState('');
@@ -103,51 +82,39 @@ function CatalogEditor() {
             )}
           </div>
         </div>
-        <div className="table-scroll">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th scope="col">Tür</th>
-                <th scope="col">Kategori</th>
-                <th scope="col" className="num">Sulama</th>
-                <th scope="col" className="num">Gübreleme</th>
-                <th scope="col"><span className="visually-hidden">İşlemler</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((s) => (
-                <tr key={s.id} data-testid="species-row">
-                  <th scope="row">
-                    <span className="user-cell">
-                      {s.commonName}
-                      {s.toxicToPets && <PawPrint size={14} className="toxic-icon" aria-label="Evcil hayvanlar için zehirli" />}
-                    </span>
-                    <em className="muted small">{s.scientificName}</em>
-                  </th>
-                  <td>{categoryLabel[s.category]}</td>
-                  <td className="num">{s.wateringIntervalDays} gün</td>
-                  <td className="num">{s.fertilizingIntervalDays ? `${s.fertilizingIntervalDays} gün` : '—'}</td>
-                  <td>
-                    {confirmId === s.id ? (
-                      <span className="confirm" role="group" aria-label="Silme onayı">
-                        <button type="button" className="button button-danger button-small" onClick={() => remove(s)}
-                          data-testid="confirm-delete-species">Evet, sil</button>
-                        <button type="button" className="button button-small" onClick={() => setConfirmId(null)}>Vazgeç</button>
-                      </span>
-                    ) : (
-                      <span className="row-actions">
-                        <button type="button" className="icon-button" onClick={() => edit(s)} aria-label={`${s.commonName} düzenle`}
-                          data-testid={`edit-species-${s.id}`}><Pencil size={16} /></button>
-                        <button type="button" className="icon-button icon-button-danger" onClick={() => setConfirmId(s.id)}
-                          aria-label={`${s.commonName} sil`} data-testid={`delete-species-${s.id}`}><Trash2 size={16} /></button>
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="catalog-grid">
+          {visible.map((s) => (
+            <li key={s.id} className="catalog-card" data-testid="species-row">
+              <span className={`catalog-art ${categoryClass(s.category)}`}><PlantArt category={s.category} size={92} /></span>
+              <div className="catalog-info">
+                <h3>
+                  {s.commonName}
+                  {s.toxicToPets && <PawPrint size={14} className="toxic-icon" aria-label="Evcil hayvanlar için zehirli" />}
+                </h3>
+                <em className="muted small">{s.scientificName}</em>
+                <p className="small">{categoryLabel[s.category]} · {lightLabel[s.light]}</p>
+                <p className="catalog-intervals small">
+                  <span><Droplet size={14} className="care-water" aria-label="Sulama" /> {s.wateringIntervalDays} gün</span>
+                  <span><Sprout size={14} className="care-fertilize" aria-label="Gübreleme" /> {s.fertilizingIntervalDays ? `${s.fertilizingIntervalDays} gün` : '—'}</span>
+                </p>
+              </div>
+              {confirmId === s.id ? (
+                <span className="confirm" role="group" aria-label="Silme onayı">
+                  <button type="button" className="button button-danger button-small" onClick={() => remove(s)}
+                    data-testid="confirm-delete-species">Evet, sil</button>
+                  <button type="button" className="button button-ghost button-small" onClick={() => setConfirmId(null)}>Vazgeç</button>
+                </span>
+              ) : (
+                <span className="row-actions">
+                  <button type="button" className="icon-button" onClick={() => edit(s)} aria-label={`${s.commonName} düzenle`}
+                    data-testid={`edit-species-${s.id}`}><Pencil size={16} /></button>
+                  <button type="button" className="icon-button icon-button-danger" onClick={() => setConfirmId(s.id)}
+                    aria-label={`${s.commonName} sil`} data-testid={`delete-species-${s.id}`}><Trash2 size={16} /></button>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
         {visible.length === 0 && <p className="muted">"{query}" ile eşleşen tür yok.</p>}
         <p className="hint">Bir bitkinin bağlı olduğu tür silinemez; bunun yerine bilgileri düzenlenebilir.</p>
       </section>

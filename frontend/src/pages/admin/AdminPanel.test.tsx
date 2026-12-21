@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AdminPage } from './AdminPage';
-import { adminUser, demoUser, mockApi, renderPage, signIn } from '../../test/utils';
+import { adminUser, demoUser, mockApi, renderApp, signIn } from '../../test/utils';
 import type { AdminOverview, AdminUser } from '../../types';
 
 const overview: AdminOverview = {
@@ -21,6 +20,9 @@ const overview: AdminOverview = {
     { speciesId: 1, commonName: 'Fesleğen', plantCount: 9 },
     { speciesId: 8, commonName: 'Deve tabanı', plantCount: 6 },
   ],
+  openQuestions: 4,
+  answeredQuestions: 10,
+  averageAnswerHours: 3.5,
 };
 
 const users: AdminUser[] = [
@@ -30,15 +32,15 @@ const users: AdminUser[] = [
     createdAt: '2026-12-10T10:00:00Z', plantCount: 3, lastCareOn: '2026-12-20' },
 ];
 
-const page = (route: string) => renderPage(<AdminPage />, { path: '/yonetim/*', route });
+const page = renderApp;
 
-describe('AdminPage', () => {
+describe('Yönetim paneli', () => {
   it('yönetici olmayan kullanıcıya yetki mesajı gösterir ve yönetici verisi istemez', async () => {
     signIn();
     const fetchMock = mockApi({ 'GET /api/auth/me': { body: demoUser } });
     page('/yonetim');
 
-    expect(await screen.findByTestId('admin-forbidden')).toHaveTextContent('Bu sayfa yöneticiler içindir');
+    expect(await screen.findByTestId('panel-forbidden')).toHaveTextContent('Bu sayfa yöneticiler içindir');
     expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual(['/api/auth/me']);
   });
 
@@ -50,6 +52,8 @@ describe('AdminPage', () => {
     expect(await screen.findByTestId('admin-users-count')).toHaveTextContent('12');
     expect(screen.getByTestId('admin-users-count')).toHaveTextContent('1 yönetici · 2 bahçıvan');
     expect(screen.getByTestId('admin-active')).toHaveTextContent('7');
+    expect(screen.getByTestId('admin-open-questions')).toHaveTextContent('4');
+    expect(screen.getByTestId('admin-answer-time')).toHaveTextContent('3,5 saat');
     const top = within(screen.getByTestId('admin-top-species')).getAllByRole('listitem');
     expect(top[0]).toHaveTextContent('Fesleğen9');
   });
@@ -69,9 +73,9 @@ describe('AdminPage', () => {
 
     const rows = await screen.findAllByTestId('user-row');
     // Alt sayfadayken sekme bağlantıları doğru adrese gider ve etkin sekme işaretlenir
-    expect(screen.getByTestId('admin-tab-users')).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByTestId('admin-tab-overview')).toHaveAttribute('href', '/yonetim');
-    expect(screen.getByTestId('admin-tab-overview')).not.toHaveAttribute('aria-current');
+    expect(screen.getByTestId('panel-users')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('panel-overview')).toHaveAttribute('href', '/yonetim');
+    expect(screen.getByTestId('panel-overview')).not.toHaveAttribute('aria-current');
     expect(rows[0]).toHaveTextContent('(siz)');
     expect(within(rows[0]).queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.getByTestId('role-select-2')).toHaveValue('USER');

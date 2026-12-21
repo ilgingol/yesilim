@@ -1,18 +1,22 @@
 import type { ReactNode } from 'react';
 import { BookOpen, CloudRain, Droplets, ShieldCheck, Sprout, UserRound } from 'lucide-react';
 import { Logo } from '../components/Logo';
+import { PlantShelf } from '../components/PlantShelf';
+import type { Role } from '../types';
 
-const roles = [
-  { icon: UserRound, name: 'Kullanıcı', text: 'Kendi bitkilerini ekler; sulama planını, takvimi ve istatistikleri görür.' },
-  { icon: BookOpen, name: 'Bahçıvan', text: 'Bitki kataloğunu düzenler: türler, sulama aralıkları, bakım ipuçları.' },
-  { icon: ShieldCheck, name: 'Yönetici', text: 'Kullanıcıları ve rollerini yönetir, uygulama geneli özeti görür.' },
+const roles: { role: Role; icon: typeof UserRound; name: string; text: string }[] = [
+  { role: 'USER', icon: UserRound, name: 'Kullanıcı', text: 'Bitkilerini ekler, sulama planını izler; sorun olunca bahçıvana sorar.' },
+  { role: 'GARDENER', icon: BookOpen, name: 'Bahçıvan', text: 'Soruları yanıtlar, sulama önerir ve bitki kataloğunu düzenler.' },
+  { role: 'ADMIN', icon: ShieldCheck, name: 'Yönetici', text: 'Kullanıcıları ve rollerini yönetir, uygulama geneli özeti görür.' },
 ];
 
 /**
  * Giriş ve kayıt sayfalarının ortak düzeni, üç sütun: solda tanıtım, ortada form, sağda roller.
- * Herkes aynı formdan girer; hangi sayfaları göreceğini hesabın rolü belirler. Dar ekranda sütunlar alt alta dizilir.
+ * Hangi sayfaların görüleceğini hesabın rolü belirler; giriş formunda seçilen rol sağda vurgulanır. Dar ekranda sütunlar alt alta dizilir.
  */
-export function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+export function AuthLayout({ title, subtitle, activeRole, children }: {
+  title: string; subtitle: string; activeRole?: Role; children: ReactNode;
+}) {
   return (
     <div className="auth-page">
       <aside className="auth-hero">
@@ -26,6 +30,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
           <li><Droplets size={20} /> Sıcak günlerde sulama öne alınır</li>
           <li><Sprout size={20} /> Gübreleme takvimi ve bakım geçmişi tek yerde</li>
         </ul>
+        <PlantShelf categories={['FOLIAGE', 'FLOWERING', 'CACTUS']} size={130} />
       </aside>
       <main className="auth-main">
         <div className="auth-card">
@@ -37,8 +42,8 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
       <aside className="auth-roles" aria-labelledby="auth-roles-title" data-testid="auth-roles">
         <h2 id="auth-roles-title">Kim ne yapar?</h2>
         <ul>
-          {roles.map(({ icon: Icon, name, text }) => (
-            <li key={name}>
+          {roles.map(({ role, icon: Icon, name, text }) => (
+            <li key={role} className={role === activeRole ? 'active' : undefined}>
               <span className="auth-role-icon"><Icon size={18} aria-hidden="true" /></span>
               <span><strong>{name}</strong><span className="muted small">{text}</span></span>
             </li>

@@ -1,4 +1,4 @@
-import type { CareType, DailyWeather, HealthStatus, Role, Season } from './types';
+import type { CareType, CurrentWeather, DailyWeather, HealthStatus, Role, Season } from './types';
 
 /** "2026-12-21" biçimindeki tarihi saat diliminden etkilenmeden yerel tarihe çevirir. */
 export function parseDate(iso: string): Date {
@@ -9,6 +9,18 @@ export function parseDate(iso: string): Date {
 /** Bugünden itibaren gün farkı: 0 bugün, 1 yarın, -1 dün. */
 export function daysFrom(today: string, date: string): number {
   return Math.round((parseDate(date).getTime() - parseDate(today).getTime()) / 86_400_000);
+}
+
+/** ISO tarihe gün ekler: addDays("2026-12-30", 3) → "2027-01-02". */
+export function addDays(iso: string, days: number): string {
+  const date = parseDate(iso);
+  date.setDate(date.getDate() + days);
+  return toIso(date);
+}
+
+function toIso(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 const longDate = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
@@ -26,6 +38,14 @@ export function relativeDay(today: string, date: string): string {
   if (diff === 1) return 'Yarın';
   if (diff === -1) return 'Dün';
   return diff > 0 ? `${diff} gün sonra` : `${-diff} gün önce`;
+}
+
+/** Sulama planına göre kalan su yüzdesi: yeni sulandıysa 100, sulama günü geldiyse 0. */
+export function waterLevel(today: string, lastWatered: string, nextWatering: string): number {
+  const remaining = daysFrom(today, nextWatering);
+  const total = daysFrom(lastWatered, nextWatering);
+  if (remaining <= 0 || total <= 0) return 0;
+  return Math.min(100, Math.round((remaining / total) * 100));
 }
 
 export const careLabel: Record<CareType, string> = {
@@ -57,6 +77,17 @@ export function weatherKind(day: DailyWeather): WeatherKind {
   if (day.precipitationMm > 0) return 'drizzle';
   if (day.maxTemperature >= 30) return 'hot';
   return 'sunny';
+}
+
+/**
+ * Şu anki havanın türü; yalnızca anlık ölçümden bilinebilenler. Günlük tahmine bakılmaz: gece beklenen don,
+ * öğlen "şu an don" gibi gösterilmemelidir. Belirgin bir durum yoksa boş döner.
+ */
+export function currentWeatherKind(current: CurrentWeather): WeatherKind | null {
+  if (current.temperature <= 0) return 'frost';
+  if (current.windKmh != null && current.windKmh >= 50) return 'windy';
+  if (current.temperature >= 30) return 'hot';
+  return null;
 }
 
 export const weatherText: Record<WeatherKind, string> = {
@@ -129,7 +160,5 @@ export const roleLabel: Record<Role, string> = {
 };
 
 export function todayIso(): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return toIso(new Date());
 }

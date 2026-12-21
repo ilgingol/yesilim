@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth';
 import { Layout } from './components/Layout';
+import { adminPanel, gardenerPanel, PanelLayout } from './components/PanelLayout';
 import { Spinner } from './components/Spinner';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -12,24 +13,30 @@ import { PlantFormPage } from './pages/PlantFormPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { StatisticsPage } from './pages/StatisticsPage';
-import { AdminPage } from './pages/admin/AdminPage';
+import { QuestionsPage } from './pages/QuestionsPage';
+import { AdminOverviewTab } from './pages/admin/AdminOverviewTab';
+import { AdminUsersTab } from './pages/admin/AdminUsersTab';
+import { GardenerAnswerPage } from './pages/gardener/GardenerAnswerPage';
+import { GardenerQuestionsPage } from './pages/gardener/GardenerQuestionsPage';
 import { CatalogEditorPage } from './pages/CatalogEditorPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { landingFor } from './questions';
 
 /** Giriş yapılmamışsa giriş sayfasına yönlendirir; girişten sonra kullanıcı istediği sayfaya döner. */
 function RequireAuth({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, signedOut } = useAuth();
   const location = useLocation();
   if (loading) return <Spinner fullPage label="Oturum kontrol ediliyor" />;
-  if (!user) return <Navigate to="/giris" replace state={{ from: location.pathname }} />;
+  if (!user) return <Navigate to="/giris" replace state={signedOut ? null : { from: location.pathname + location.search }} />;
   return <>{children}</>;
 }
 
-/** Giriş yapmış kullanıcı giriş/kayıt sayfalarını görmez. */
+/** Giriş yapmış kullanıcı giriş/kayıt sayfalarını görmez; gitmek istediği sayfaya veya rolünün başlangıç sayfasına gider. */
 function GuestOnly({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, chosenRole } = useAuth();
+  const from = (useLocation().state as { from?: string } | null)?.from;
   if (loading) return <Spinner fullPage label="Oturum kontrol ediliyor" />;
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to={landingFor(user.role, from, chosenRole)} replace />;
   return <>{children}</>;
 }
 
@@ -46,10 +53,20 @@ export function App() {
         <Route path="bitkiler/:id/duzenle" element={<PlantFormPage />} />
         <Route path="takvim" element={<CalendarPage />} />
         <Route path="istatistik" element={<StatisticsPage />} />
-        <Route path="yonetim/*" element={<AdminPage />} />
-        <Route path="katalog" element={<CatalogEditorPage />} />
+        <Route path="sorular" element={<QuestionsPage />} />
         <Route path="ayarlar" element={<SettingsPage />} />
         <Route path="*" element={<NotFoundPage />} />
+      </Route>
+      <Route path="bahcivan" element={<RequireAuth><PanelLayout panel={gardenerPanel} /></RequireAuth>}>
+        <Route index element={<GardenerQuestionsPage />} />
+        <Route path="soru/:id" element={<GardenerAnswerPage />} />
+        <Route path="katalog" element={<CatalogEditorPage />} />
+        <Route path="*" element={<Navigate to="/bahcivan" replace />} />
+      </Route>
+      <Route path="yonetim" element={<RequireAuth><PanelLayout panel={adminPanel} /></RequireAuth>}>
+        <Route index element={<AdminOverviewTab />} />
+        <Route path="kullanicilar" element={<AdminUsersTab />} />
+        <Route path="*" element={<Navigate to="/yonetim" replace />} />
       </Route>
     </Routes>
   );

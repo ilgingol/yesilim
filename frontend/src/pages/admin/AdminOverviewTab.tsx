@@ -1,8 +1,9 @@
-import { Activity, Droplet, Leaf, Sprout, UserPlus, Users } from 'lucide-react';
+import { Activity, Droplet, Inbox, Leaf, MessageCircleReply, Sprout, Timer, UserPlus, Users } from 'lucide-react';
 import { api } from '../../api';
 import { ErrorState } from '../../components/ErrorState';
 import { Spinner } from '../../components/Spinner';
 import { healthInfo } from '../../format';
+import { formatHours } from '../../questions';
 import type { HealthStatus } from '../../types';
 import { useAsync } from '../../useAsync';
 
@@ -19,7 +20,13 @@ export function AdminOverviewTab() {
   const days = `son ${data.periodDays} gün`;
 
   return (
-    <>
+    <div className="page">
+      <div className="page-header">
+        <div>
+          <h1>Genel bakış</h1>
+          <p className="muted">Uygulama geneli sayılar; kullanıcıların bitki ayrıntıları gösterilmez.</p>
+        </div>
+      </div>
       <ul className="stat-tiles" data-testid="admin-overview">
         <Tile icon={<Users size={18} />} label="Kullanıcı" value={data.userCount} hint={`${data.adminCount} yönetici · ${data.gardenerCount} bahçıvan`} testId="admin-users-count" />
         <Tile icon={<Activity size={18} />} label="Aktif kullanıcı" value={data.activeUsers} hint={`${days} içinde bakım kaydı giren`} testId="admin-active" />
@@ -28,6 +35,16 @@ export function AdminOverviewTab() {
         <Tile icon={<Droplet size={18} />} label="Sulama" value={data.wateredCount} hint={days} testId="admin-watered" />
         <Tile icon={<Sprout size={18} />} label="Gübreleme" value={data.fertilizedCount} hint={days} testId="admin-fertilized" />
       </ul>
+
+      <section aria-labelledby="advice-heading">
+        <h2 id="advice-heading" className="card-title section-title">Bahçıvana sorulanlar</h2>
+        <ul className="stat-tiles" data-testid="admin-advice">
+          <Tile icon={<Inbox size={18} />} label="Yanıt bekleyen" value={data.openQuestions}
+            hint={data.openQuestions > 0 && data.gardenerCount === 0 ? 'yanıtlayacak bahçıvan yok' : 'şu anda'} testId="admin-open-questions" />
+          <Tile icon={<MessageCircleReply size={18} />} label="Yanıtlanan" value={data.answeredQuestions} hint={days} testId="admin-answered-questions" />
+          <Tile icon={<Timer size={18} />} label="Ortalama yanıt süresi" value={formatHours(data.averageAnswerHours)} hint={days} testId="admin-answer-time" />
+        </ul>
+      </section>
 
       <div className="stats-grid">
         <section className="card" data-testid="admin-health">
@@ -59,11 +76,11 @@ export function AdminOverviewTab() {
           )}
         </section>
       </div>
-    </>
+    </div>
   );
 }
 
-function Tile({ icon, label, value, hint, testId }: { icon: React.ReactNode; label: string; value: number; hint: string; testId: string }) {
+function Tile({ icon, label, value, hint, testId }: { icon: React.ReactNode; label: string; value: number | string; hint: string; testId: string }) {
   return (
     <li className="stat-tile" data-testid={testId}>
       <span className="stat-label">{icon}{label}</span>

@@ -20,5 +20,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Form doldurma testleri tek başına 2 sn sürer; bütün dosyalar aynı anda çalışınca yavaş makinelerde 5 sn'yi aşabiliyor.
+    testTimeout: 15_000,
   },
 });

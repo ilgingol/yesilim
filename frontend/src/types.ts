@@ -64,6 +64,48 @@ export interface AdminOverview {
   fertilizedCount: number;
   health: Record<HealthStatus, number>;
   topSpecies: { speciesId: number; commonName: string; plantCount: number }[];
+  openQuestions: number;
+  /** Dönem içinde yanıtlanan sorular ve ortalama yanıt süresi (yanıt yoksa boş). */
+  answeredQuestions: number;
+  averageAnswerHours: number | null;
+}
+
+/** Bahçıvana sorulan soru; yanıt gelene kadar yanıt alanları boştur. */
+export interface Question {
+  id: number;
+  plantId: number;
+  plantName: string;
+  body: string;
+  createdAt: string;
+  gardenerName: string | null;
+  diagnosis: string | null;
+  answer: string | null;
+  suggestedIntervalDays: number | null;
+  currentIntervalDays: number;
+  answeredAt: string | null;
+  seenAt: string | null;
+  appliedAt: string | null;
+}
+
+/** Bahçıvanın gördüğü soru: kullanıcının e-postası ve notları yer almaz. */
+export interface GardenerQuestion {
+  question: Question;
+  askerName: string;
+  cityName: string;
+  plant: Pick<Plant, 'speciesId' | 'species' | 'outdoor' | 'health' | 'wateringIntervalDays' | 'lastWatered'
+    | 'fertilizingIntervalDays' | 'lastFertilized' | 'photoUpdatedAt'>;
+}
+
+export interface GardenerQuestionDetail {
+  summary: GardenerQuestion;
+  recentCare: { type: CareType; date: string }[];
+  forecast: DailyWeather[];
+}
+
+export interface AnswerInput {
+  diagnosis: string;
+  answer: string;
+  suggestedIntervalDays: number | null;
 }
 
 export type SpeciesInput = Omit<Species, 'id' | 'slug'>;

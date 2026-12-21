@@ -37,6 +37,13 @@ export function AdminUsersTab() {
   };
 
   return (
+    <div className="page">
+    <div className="page-header">
+      <div>
+        <h1>Kullanıcılar</h1>
+        <p className="muted">Hesaplar ve roller</p>
+      </div>
+    </div>
     <section className="card" data-testid="admin-users">
       <div className="chart-head">
         <h2 className="card-title">{data.length} kullanıcı</h2>
@@ -93,9 +100,10 @@ export function AdminUsersTab() {
       </div>
       {visible.length === 0 && <p className="muted">"{query}" ile eşleşen kullanıcı yok.</p>}
       <p className="hint">
-        Bahçıvan bitki kataloğunu düzenler; yönetici kullanıcıları ve rolleri yönetir. Yönetici kendi rolünü değiştiremez,
+        Bahçıvan soruları yanıtlar ve bitki kataloğunu düzenler; yönetici kullanıcıları ve rolleri yönetir. Yönetici kendi rolünü değiştiremez,
         böylece sistem yöneticisiz kalmaz. Kullanıcıların bitki ayrıntıları burada gösterilmez.
       </p>
     </section>
+    </div>
   );
 }

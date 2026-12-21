@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Droplet, History, Pencil, Sprout, Trash2 } from 'lucide-react';
+import { ArrowLeft, Droplet, History, MessageCircleQuestion, Pencil, Sprout, Trash2 } from 'lucide-react';
 import { api, ApiError } from '../api';
 import { CareButton } from '../components/CareButton';
 import { CareInfo } from '../components/CareInfo';
@@ -69,6 +69,7 @@ export function PlantDetailPage() {
           </div>
         </div>
         <div className="actions">
+          <Link to={`/sorular?bitki=${plant.id}`} className="button button-primary" data-testid="ask-gardener"><MessageCircleQuestion size={16} /> Bahçıvana sor</Link>
           <Link to={`/bitkiler/${plant.id}/duzenle`} className="button button-ghost" data-testid="edit-plant"><Pencil size={16} /> Düzenle</Link>
           {confirmDelete ? (
             <span className="confirm" role="group" aria-label="Silme onayı">

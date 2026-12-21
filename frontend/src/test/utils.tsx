@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { render } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { vi } from 'vitest';
+import { App } from '../App';
 import { AuthProvider } from '../auth';
 import { ToastProvider } from '../components/Toast';
 import type { Species, User } from '../types';
@@ -15,6 +16,8 @@ export const demoUser: User = {
 };
 
 export const adminUser: User = { ...demoUser, id: 9, email: 'yonetici@ornek.com', displayName: 'Yönetici', role: 'ADMIN' };
+
+export const gardenerUser: User = { ...demoUser, id: 5, email: 'bahcivan@ornek.com', displayName: 'Bahçıvan Ali', role: 'GARDENER' };
 
 export const feslegen: Species = {
   id: 1, slug: 'feslegen', commonName: 'Fesleğen', scientificName: 'Ocimum basilicum', category: 'HERB',
@@ -73,6 +76,17 @@ export function renderPage(ui: ReactElement, { path = '/', route = '/' } = {}) {
             <Route path="*" element={<div data-testid="navigated" />} />
           </Routes>
         </ToastProvider>
+      </AuthProvider>
+    </MemoryRouter>,
+  );
+}
+
+/** Uygulamanın tamamını (yönlendirme, roller, paneller) verilen adreste açar. */
+export function renderApp(route = '/') {
+  return render(
+    <MemoryRouter initialEntries={[route]}>
+      <AuthProvider>
+        <ToastProvider><App /></ToastProvider>
       </AuthProvider>
     </MemoryRouter>,
   );

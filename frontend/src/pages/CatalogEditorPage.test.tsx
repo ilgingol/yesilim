@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { CatalogEditorPage } from './CatalogEditorPage';
-import { adminUser, demoUser, feslegen, mockApi, monstera, renderPage, signIn } from '../test/utils';
-import type { User } from '../types';
+import { adminUser, demoUser, feslegen, gardenerUser, mockApi, monstera, renderApp, signIn } from '../test/utils';
 
-const gardenerUser: User = { ...demoUser, id: 5, email: 'bahcivan@ornek.com', displayName: 'Bahçıvan', role: 'GARDENER' };
-const page = () => renderPage(<CatalogEditorPage />, { path: '/katalog', route: '/katalog' });
+const page = () => renderApp('/bahcivan/katalog');
 
 describe('CatalogEditorPage', () => {
   it.each([
@@ -17,7 +14,7 @@ describe('CatalogEditorPage', () => {
     const fetchMock = mockApi({ 'GET /api/auth/me': { body: user } });
     page();
 
-    expect(await screen.findByTestId('catalog-forbidden')).toHaveTextContent('Bu sayfa bahçıvanlar içindir');
+    expect(await screen.findByTestId('panel-forbidden')).toHaveTextContent('Bu sayfa bahçıvanlar içindir');
     expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual(['/api/auth/me']);
   });
 
