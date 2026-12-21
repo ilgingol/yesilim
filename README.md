@@ -35,6 +35,7 @@ Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulam
 - **Bakım günlüğü:** notlar, sağlık durumu (sağlıklı / ilgi istiyor / hasta), bitki fotoğrafı; ilgi bekleyen bitkiler Bugün panelinde
 - Bitki ekleme, düzenleme, silme; "Suladım" / "Gübreledim" ile tek tıkla kayıt
 - **Bakım geçmişi:** her bitkinin sulama ve gübreleme tarihçesi
+- **Konum:** "Konumumu bul" ile en yakın il (81 il); şehir seçilmediyse Bugün sayfası hangi şehrin havasının gösterildiğini söyler
 - Kullanıcının seçtiği şehre göre 5 günlük hava tahmini; ana servis [OpenWeatherMap](https://openweathermap.org),
   çökerse otomatik olarak yedek servis [Open-Meteo](https://open-meteo.com) kullanılır
 - Hava durumuna göre akıllı sulama takvimi:

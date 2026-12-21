@@ -326,3 +326,23 @@ bağımsız MET Norway tahminiyle 1–2 °C içinde. Farkın asıl nedeni göste
 | Girişte rol seçimi eklendi (5c'deki "rol seçimi yok" kararı değişti) | Kullanıcının isteği: kimin nereden gireceği baştan görünsün. Güvenlik gerekçesi korunuyor: seçim yetki vermez, yalnızca açılacak sayfayı belirler ve bu testle denetlenir. |
 | Arayüz testlerinde süre sınırı 15 sn | Form testleri tek başına 2 sn sürüyor, bütün dosyalar aynı anda çalışınca yavaş makinede 5 sn'yi aşabiliyor. |
 | Yeni özellik eklenmeyecek | Kalan süre projenin asıl konusuna ayrıldı: test otomasyonu, AI ajan ve deploy (Gün 6–14). |
+
+### Ek: Konum seçimi (aynı gün)
+Kullanıcının fark ettiği sorun: şehir seçmeyen herkes sessizce İstanbul sayılıyordu; başka şehirdeki kullanıcı yanlış havaya
+göre öneri alıyor ve bunu fark etmiyordu.
+
+- `V12`: `app_user.location_chosen`. `GET /api/cities/nearest` ve `NearestProvince` (81 il merkezi).
+- Arayüz: Bugün sayfasında şehir seçilmediyse uyarı ("Konumumu bul", "Şehir ara", "İstanbul doğru"); kayıt ve Ayarlar'da
+  "Konumumu bul"; kayıtta şehir seçilmezse düğme "Şimdilik atla" oldu. Yönetici kullanıcılar tablosunda açıklama yazısının
+  son satıra binmesi düzeltildi.
+- Testler 358'e çıktı (143 backend unit, 104 entegrasyon, 111 arayüz). V12 gerçek PostgreSQL'de uygulandı; tarayıcıda uyarı
+  (masaüstü ve telefon), konumdan il bulma ve Ayarlar denendi. Tarayıcı panelinde gerçek konum olmadığından konum test için
+  taklit edildi.
+
+| Karar | Neden |
+|---|---|
+| Varsayılan şehir korunuyor ama söyleniyor | Şehir zorunlu olursa kayıt uzar; sessiz varsayılan ise yanlış öneriye yol açar. Uyarı ikisinin ortası. |
+| İl adı uygulamanın içinden | Open-Meteo koordinattan ad vermiyor; dış servis kullanıcının konumunu üçüncü tarafa gönderir. 81 il sabit listedir, sonuç deterministik ve test edilebilir. |
+| Koordinat ~1 km'ye yuvarlanıyor | Hava tahmini için yeterli; kullanıcının tam yeri sunucuya gitmez. |
+| Konum yalnızca düğmeyle isteniyor | Sayfa açılır açılmaz izin istemek kullanıcıyı rahatsız eder ve çoğu zaman reddedilir. |
+| Mevcut kullanıcılarda şehri İstanbul olmayanlar "seçmiş" sayıldı | Onlar zaten şehir seçmiş; uyarıyı yalnızca gerçekten varsayılanda kalanlar görür. |

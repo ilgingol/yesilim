@@ -54,6 +54,7 @@ Hibernate şemayı değiştirmez, yalnızca entity'lerle uyumunu doğrular (`ddl
 | V8 | `V8__notlar_saglik_fotograf.sql` | `plant.health` (sağlık durumu), `plant.photo_updated_at`; `plant_note` (bakım günlüğü), `plant_photo` (bitki başına bir fotoğraf, en fazla 2 MB; JPEG/PNG/WebP) |
 | V9 | `V9__kullanici_rolu_ve_katalog_yonetimi.sql` | `app_user.role` (varsayılan `USER`); yeni katalog türleri için `plant_species_seq` (1000'den başlar) |
 | V10 | `V10__bahcivan_rolu.sql` | Rol kısıtına `GARDENER` (bahçıvan) eklendi |
+| V12 | `V12__konum_secimi.sql` | `app_user.location_chosen`: kullanıcı şehrini kendisi seçti mi; şehri İstanbul'dan farklı olan mevcut kullanıcılar seçmiş sayıldı |
 | V11 | `V11__bahcivana_sor.sql` | `plant_question`: bahçıvana sorulan sorular, teşhis, yanıt ve önerilen sulama aralığı; bitkiyle birlikte silinir, bahçıvanın hesabı silinirse yanıtı kalır |
 
 Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
@@ -138,6 +139,15 @@ Kullanıcı sorar ──► bekliyor ──► bahçıvan yanıtlar ──► ya
 
 Geçmiş hava verisi saklanmadığından bahçıvan geçmiş havayı değil tahmini görür.
 
+## Konum
+
+| Konu | Karar |
+|---|---|
+| Varsayılan şehir | Şehir seçmeyen kullanıcı İstanbul'dadır; `locationChosen = false` olduğu sürece Bugün sayfası hava durumunun hangi şehre göre olduğunu söyler ve seçim ister |
+| "Konumumu bul" | Tarayıcının konum servisi yalnızca düğmeye basılınca kullanılır. Koordinat tarayıcıda ~1 km'ye (iki basamak) yuvarlanıp gönderilir |
+| İl adı | `NearestProvince`: 81 il merkezi uygulamanın içinde, en yakını haversine uzaklığıyla seçilir. Dış servis yok: Open-Meteo koordinattan ad vermez, başka servisler konumu üçüncü tarafa gönderir. Kaydedilen koordinat il merkezi değil kullanıcının konumudur |
+| Yurt dışı | 150 km içinde il yoksa konum "Konumum" adıyla kaydedilir; hava tahmini yine bulunulan yer için alınır |
+
 ## Fotoğraflar
 
 | Konu | Karar |
@@ -211,7 +221,8 @@ Hatalar RFC 7807 (`application/problem+json`) biçiminde döner.
 | POST / PUT / DELETE | `/api/catalog/species[/{id}]` | **Bahçıvan.** Katalog türü ekleme/düzenleme/silme; bitkisi olan tür silinemez (`409`) |
 | GET | `/api/today` | "Bugün" paneli: bugünkü işler (gecikenler önce), 3 gün içinde yaklaşanlar, günün havası |
 | GET | `/api/cities?query=Ankara` | Şehir ara (en az 2 harf; servis kapalıysa `503`) |
-| PUT | `/api/me/location` | Hava durumu şehrini değiştir |
+| GET | `/api/cities/nearest?latitude=39.92&longitude=32.86` | Koordinata en yakın il ("Konumumu bul"); 150 km içinde il yoksa `404`, geçersiz koordinatta `400` |
+| PUT | `/api/me/location` | Hava durumu şehrini değiştir veya varsayılanı onayla (`locationChosen` olur) |
 | GET | `/api/me/forecast` | Kullanıcının şehri için günlük hava tahmini |
 | DELETE | `/api/plants/{id}` | Bitkiyi sil (`204`) |
 
