@@ -35,6 +35,8 @@ export interface User {
   displayName: string;
   location: Location;
   role: Role;
+  /** Kullanıcı şehrini kendisi seçti mi? Seçmediyse varsayılan şehirdedir ve Bugün sayfası seçmesini hatırlatır. */
+  locationChosen: boolean;
 }
 
 export type Role = 'USER' | 'GARDENER' | 'ADMIN';

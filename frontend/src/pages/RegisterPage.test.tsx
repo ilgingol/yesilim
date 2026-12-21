@@ -72,13 +72,15 @@ describe('RegisterPage', () => {
     const fetchMock = mockApi({
       'POST /api/auth/register': { status: 201, body: demoUser },
       'POST /api/auth/login': { body: token },
-      'GET /api/auth/me': { body: demoUser },
+      'GET /api/auth/me': { body: { ...demoUser, location: { cityName: 'İstanbul', latitude: 41.01, longitude: 28.98 }, locationChosen: false } },
       'GET /api/species': { body: [feslegen] },
     });
     page();
 
     await fillAccount();
-    await userEvent.click(await screen.findByTestId('location-next'));
+    expect(await screen.findByTestId('location-default-note')).toHaveTextContent('şimdilik İstanbul için');
+    expect(screen.getByTestId('location-next')).toHaveTextContent('Şimdilik atla');
+    await userEvent.click(screen.getByTestId('location-next'));
     await userEvent.click(await screen.findByTestId('first-plant-skip'));
 
     await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url === '/api/auth/me').length).toBe(2));

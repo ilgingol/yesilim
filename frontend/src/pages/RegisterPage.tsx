@@ -4,6 +4,7 @@ import { Check, MapPin } from 'lucide-react';
 import { api, ApiError, tokenStore } from '../api';
 import { useAuth } from '../auth';
 import { CitySearch } from '../components/CitySearch';
+import { LocateButton } from '../components/LocateButton';
 import { SpeciesPicker } from '../components/SpeciesPicker';
 import { todayIso } from '../format';
 import type { City, Location, Species } from '../types';
@@ -108,10 +109,11 @@ function AccountStep({ onDone }: { onDone: (displayName: string) => void }) {
 
 function LocationStep({ onDone }: { onDone: () => void }) {
   const [current, setCurrent] = useState<Location | null>(null);
+  const [chosen, setChosen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api.me().then((u) => setCurrent(u.location)).catch(() => setCurrent(null));
+    api.me().then((u) => { setCurrent(u.location); setChosen(u.locationChosen); }).catch(() => setCurrent(null));
   }, []);
 
   async function select(city: City) {
@@ -119,6 +121,7 @@ function LocationStep({ onDone }: { onDone: () => void }) {
     try {
       const user = await api.changeLocation({ cityName: city.name, latitude: city.latitude, longitude: city.longitude });
       setCurrent(user.location);
+      setChosen(true);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Konum kaydedilemedi');
     }
@@ -132,9 +135,16 @@ function LocationStep({ onDone }: { onDone: () => void }) {
         </p>
       )}
       {error && <div className="alert alert-error" role="alert">{error}</div>}
+      <div className="locate-row">
+        <LocateButton onFound={select} />
+        <span className="muted small">veya şehrinizi arayın</span>
+      </div>
       <CitySearch onSelect={select} />
-      <button type="button" className="button button-primary button-block" onClick={onDone} data-testid="location-next">
-        {current ? `${current.cityName} ile devam` : 'Devam'}
+      {!chosen && current && (
+        <p className="muted small" data-testid="location-default-note">Atlarsanız hava durumu şimdilik {current.cityName} için gösterilir; sonra değiştirebilirsiniz.</p>
+      )}
+      <button type="button" className={`button button-block ${chosen ? 'button-primary' : 'button-ghost'}`} onClick={onDone} data-testid="location-next">
+        {chosen && current ? `${current.cityName} ile devam` : 'Şimdilik atla'}
       </button>
     </div>
   );

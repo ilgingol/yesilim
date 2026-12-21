@@ -13,6 +13,7 @@ export const demoUser: User = {
   displayName: 'Ilgın Demo',
   location: { cityName: 'Ankara', latitude: 39.92, longitude: 32.85 },
   role: 'USER',
+  locationChosen: true,
 };
 
 export const adminUser: User = { ...demoUser, id: 9, email: 'yonetici@ornek.com', displayName: 'Yönetici', role: 'ADMIN' };

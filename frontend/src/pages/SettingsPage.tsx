@@ -2,6 +2,7 @@ import { MapPin } from 'lucide-react';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { CitySearch } from '../components/CitySearch';
+import { LocateButton } from '../components/LocateButton';
 import { useToast } from '../components/Toast';
 import type { City } from '../types';
 
@@ -41,6 +42,10 @@ export function SettingsPage() {
           <span className="muted small">{user.location.latitude.toFixed(2)}, {user.location.longitude.toFixed(2)}</span>
         </p>
 
+        <div className="locate-row">
+          <LocateButton onFound={select} />
+          <span className="muted small">veya şehrinizi arayın</span>
+        </div>
         <CitySearch onSelect={select} />
       </section>
     </div>

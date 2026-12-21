@@ -997,6 +997,7 @@ p { margin: 0; }
 .health-dot { width: 10px; height: 10px; border-radius: 50%; }
 
 .table-scroll { overflow-x: auto; }
+.table-scroll + .hint { margin-top: 1rem; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .data-table th, .data-table td { padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--border); text-align: left; }
 .data-table thead th { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
@@ -1338,4 +1339,18 @@ button.tab { border-width: 0 0 2px; background: none; font: inherit; font-weight
 .note-head .health-badge { margin-top: 0; }
 .note-head .icon-button { margin-left: auto; }
 .note p { margin-top: 0.3rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- Konum ---------- */
+
+.locate-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin: 0.25rem 0 0.75rem; }
+.locate-row .locate-error { flex-basis: 100%; margin: 0; }
+.location-banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1rem; margin-bottom: 1.25rem; padding: 0.9rem 1.1rem;
+  border: 1px solid var(--clay-100); border-left: 5px solid var(--clay-600); border-radius: var(--radius); background: var(--clay-50);
+}
+.location-banner-icon { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--surface); color: var(--clay-600); }
+.location-banner-text { flex: 1 1 16rem; min-width: 0; }
+.location-banner-text p { margin: 0.15rem 0 0; color: var(--text-muted); font-size: 0.9rem; }
+.location-banner-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.location-banner-actions .locate-error { flex-basis: 100%; margin: 0; }
 

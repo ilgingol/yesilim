@@ -191,5 +191,7 @@ export const api = {
   deleteSpecies: (id: number) => request<void>('DELETE', `/api/catalog/species/${id}`).finally(clearCaches),
 
   searchCities: (query: string) => request<City[]>('GET', `/api/cities?query=${encodeURIComponent(query)}`),
+  nearestCity: (latitude: number, longitude: number) =>
+    request<City>('GET', `/api/cities/nearest?latitude=${latitude}&longitude=${longitude}`),
   changeLocation: (location: Location) => request<User>('PUT', '/api/me/location', location),
 };

@@ -5,6 +5,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { CareButton } from '../components/CareButton';
 import { ErrorState } from '../components/ErrorState';
+import { LocationBanner } from '../components/LocationBanner';
 import { Spinner } from '../components/Spinner';
 import { categoryClass } from '../components/PlantArt';
 import { PlantShelf } from '../components/PlantShelf';
@@ -91,6 +92,7 @@ export function TodayPage() {
 
   return (
     <div className="page">
+      <LocationBanner onChanged={reloadAll} />
       <section className="hero" data-testid="today-hero">
         <div>
           <p className="hero-date">{formatLongDate(data.date)}</p>
