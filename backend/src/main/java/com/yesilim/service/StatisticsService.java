@@ -26,8 +26,13 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Bakım istatistikleri: seçilen dönemdeki bakım sayıları, zamanında sulama oranı, haftalık etkinlik,
+ * Bakım istatistikleri: seçilen dönemdeki bakım sayıları, zamanında sulama oranı, dönemin etkinlik grafiği,
  * sağlık dağılımı ve bitki bazında özet.
+ *
+ * <p><b>Etkinlik grafiği</b> seçilen dönemi kapsar ve sütun sayısı okunabilir kalsın diye birimi döneme göre
+ * seçilir: 31 güne kadar günlük, 120 güne kadar haftalık (pazartesi–pazar), daha uzunsa aylık. Dönemin başına ve
+ * sonuna denk gelen yarım hafta/ay, yalnızca dönem içindeki günleriyle sayılır; böylece sütunların toplamı her zaman
+ * özet sayılarına eşittir.</p>
  *
  * <p><b>Zamanında sulama:</b> Bir sulama, aynı bitkinin bir önceki sulamasından en fazla
  * "mevsime göre düzeltilmiş aralık + 1 gün" sonra yapıldıysa zamanındadır. Bir günlük tolerans, yağmur nedeniyle
@@ -39,10 +44,15 @@ public class StatisticsService {
 
     static final int MIN_DAYS = 7;
     static final int MAX_DAYS = 365;
-    static final int WEEKS = 12;
+    static final int DAILY_UP_TO_DAYS = 31;
+    static final int WEEKLY_UP_TO_DAYS = 120;
     static final int ON_TIME_TOLERANCE_DAYS = 1;
 
-    public record WeeklyActivity(LocalDate weekStart, int watered, int fertilized) {
+    /** Etkinlik grafiğindeki bir sütunun kapsadığı süre. */
+    public enum ActivityUnit { DAY, WEEK, MONTH }
+
+    /** Grafikte bir sütun: {@code start}–{@code end} (ikisi de dahil) arasındaki bakım sayıları. */
+    public record ActivityBucket(LocalDate start, LocalDate end, int watered, int fertilized) {
     }
 
     public record PlantStats(Long plantId, String plantName, int watered, int fertilized, Integer onTimePercent,
@@ -51,7 +61,8 @@ public class StatisticsService {
 
     public record Statistics(int periodDays, LocalDate from, LocalDate to, int plantCount, int wateredCount,
                              int fertilizedCount, long noteCount, Integer onTimePercent, int overdueNow,
-                             Map<HealthStatus, Long> health, List<WeeklyActivity> weekly, List<PlantStats> plants) {
+                             Map<HealthStatus, Long> health, ActivityUnit activityUnit, List<ActivityBucket> activity,
+                             List<PlantStats> plants) {
     }
 
     private final PlantService plantService;
@@ -73,10 +84,8 @@ public class StatisticsService {
         }
         LocalDate today = LocalDate.now(clock);
         LocalDate from = today.minusDays(days - 1L);
-        LocalDate weeklyFrom = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(WEEKS - 1L);
         // Dönemin ilk sulamasının "zamanında" olup olmadığını anlamak için önceki kayıtlar da gerekir.
-        LocalDate loadFrom = min(from, weeklyFrom).minusDays(90);
-        List<CareEvent> events = careEventRepository.findForOwnerBetween(ownerId, loadFrom, today);
+        List<CareEvent> events = careEventRepository.findForOwnerBetween(ownerId, from.minusDays(90), today);
 
         Overview overview = plantService.overview(ownerId);
         double latitude = overview.location().latitude();
@@ -107,7 +116,8 @@ public class StatisticsService {
 
         return new Statistics(days, from, today, plants.size(),
                 count(events, CareType.WATERED, from, today), count(events, CareType.FERTILIZED, from, today),
-                notes, percent(onTime, judged), overdueNow, health, weekly(events, weeklyFrom), plantStats);
+                notes, percent(onTime, judged), overdueNow, health, unitFor(days), activity(events, from, today, unitFor(days)),
+                plantStats);
     }
 
     /**
@@ -139,16 +149,35 @@ public class StatisticsService {
         return new int[]{onTime, judged};
     }
 
-    /** Son {@value #WEEKS} haftanın (pazartesiden başlayan) bakım sayıları; boş haftalar da listelenir. */
-    static List<WeeklyActivity> weekly(List<CareEvent> events, LocalDate firstMonday) {
-        List<WeeklyActivity> weeks = new ArrayList<>();
-        for (int i = 0; i < WEEKS; i++) {
-            LocalDate start = firstMonday.plusWeeks(i);
-            LocalDate end = start.plusDays(6);
-            weeks.add(new WeeklyActivity(start, count(events, CareType.WATERED, start, end),
-                    count(events, CareType.FERTILIZED, start, end)));
+    /** Dönem uzunluğuna göre grafik birimi: 7 ve 30 gün günlük, 90 gün haftalık, 365 gün aylık sütun verir. */
+    static ActivityUnit unitFor(int days) {
+        if (days <= DAILY_UP_TO_DAYS) {
+            return ActivityUnit.DAY;
         }
-        return weeks;
+        return days <= WEEKLY_UP_TO_DAYS ? ActivityUnit.WEEK : ActivityUnit.MONTH;
+    }
+
+    /**
+     * {@code from}–{@code to} aralığını birime göre ardışık sütunlara böler; boş sütunlar da listelenir.
+     * Haftalar pazar, aylar ay sonunda biter; ilk ve son sütun aralığın dışına taşmaz.
+     */
+    static List<ActivityBucket> activity(List<CareEvent> events, LocalDate from, LocalDate to, ActivityUnit unit) {
+        List<ActivityBucket> buckets = new ArrayList<>();
+        LocalDate start = from;
+        while (!start.isAfter(to)) {
+            LocalDate end = switch (unit) {
+                case DAY -> start;
+                case WEEK -> start.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
+                case MONTH -> start.with(TemporalAdjusters.lastDayOfMonth());
+            };
+            if (end.isAfter(to)) {
+                end = to;
+            }
+            buckets.add(new ActivityBucket(start, end, count(events, CareType.WATERED, start, end),
+                    count(events, CareType.FERTILIZED, start, end)));
+            start = end.plusDays(1);
+        }
+        return buckets;
     }
 
     private static int count(List<CareEvent> events, CareType type, LocalDate from, LocalDate to) {
@@ -160,9 +189,5 @@ public class StatisticsService {
     /** Yüzde, tam sayıya yuvarlanmış; değerlendirilecek kayıt yoksa {@code null}. */
     static Integer percent(int part, int total) {
         return total == 0 ? null : (int) Math.round(100.0 * part / total);
-    }
-
-    private static LocalDate min(LocalDate a, LocalDate b) {
-        return a.isBefore(b) ? a : b;
     }
 }

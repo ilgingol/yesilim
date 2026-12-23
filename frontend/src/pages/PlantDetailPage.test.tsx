@@ -48,7 +48,7 @@ describe('PlantDetailPage', () => {
     expect(screen.getByTestId('history-empty')).toBeInTheDocument();
   });
 
-  it('sağlık durumunu değiştirir ve durumu bildiren notu kaydeder', async () => {
+  it('sağlık durumu tek seçiciden değişir; yeni not o anki durumla etiketlenir', async () => {
     signIn();
     let health: HealthStatus = 'HEALTHY';
     const notes: unknown[] = [];
@@ -72,20 +72,23 @@ describe('PlantDetailPage', () => {
     renderPage(<PlantDetailPage />, { path: '/bitkiler/:id', route: '/bitkiler/5' });
 
     expect(await screen.findByTestId('notes-empty')).toBeInTheDocument();
+    expect(screen.queryByTestId('note-health-hint')).not.toBeInTheDocument();
     await userEvent.click(screen.getByTestId('health-needs_attention'));
     await waitFor(() => expect(screen.getByTestId('health-needs_attention')).toHaveAttribute('aria-checked', 'true'));
     expect(screen.getAllByTestId('health-badge')[0]).toHaveTextContent('İlgi istiyor');
 
-    await userEvent.type(screen.getByTestId('note-body'), 'Kök çürümesi olabilir');
-    await userEvent.click(screen.getByTestId('note-health-sick'));
+    // Durumu değiştirmenin tek yolu üstteki seçicidir; not formunda ikinci bir seçici yoktur.
+    expect(screen.queryByTestId('note-health-sick')).not.toBeInTheDocument();
+    expect(screen.getByTestId('note-health-hint')).toHaveTextContent('Not "İlgi istiyor" olarak etiketlenir');
+
+    await userEvent.type(screen.getByTestId('note-body'), 'Yapraklarda sararma var');
     await userEvent.click(screen.getByTestId('add-note'));
 
     const note = await screen.findByTestId('note');
-    expect(note).toHaveTextContent('Kök çürümesi olabilir');
-    expect(within(note).getByTestId('health-badge')).toHaveTextContent('Hasta');
+    expect(note).toHaveTextContent('Yapraklarda sararma var');
+    expect(within(note).getByTestId('health-badge')).toHaveTextContent('İlgi istiyor');
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST');
-    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ body: 'Kök çürümesi olabilir', health: 'SICK' });
-    await waitFor(() => expect(screen.getByTestId('health-sick')).toHaveAttribute('aria-checked', 'true'));
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ body: 'Yapraklarda sararma var', health: 'NEEDS_ATTENTION' });
     expect(screen.getByTestId('note-body')).toHaveValue('');
   });
 

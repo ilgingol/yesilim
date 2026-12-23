@@ -137,6 +137,11 @@ export function monthTitle(month: string): string {
   return monthTitleFormat.format(new Date(year, m - 1, 1));
 }
 
+const shortMonthFormat = new Intl.DateTimeFormat('tr-TR', { month: 'short' });
+
+/** "2026-04-16" → "Nis". */
+export const formatShortMonth = (iso: string) => shortMonthFormat.format(parseDate(iso));
+
 /** Ayı `delta` ay kaydırır: shiftMonth("2026-12", 1) → "2027-01". */
 export function shiftMonth(month: string, delta: number): string {
   const [year, m] = month.split('-').map(Number);
