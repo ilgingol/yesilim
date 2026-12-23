@@ -128,3 +128,46 @@ Branch: `feature/weather`
 - CI ve canlı ortam için OpenWeatherMap anahtarı Gün 13'te GitHub Secrets / Render ortam değişkeni olarak eklenecek.
 - OpenWeatherMap'in ücretsiz tahmini 3 saatlik dilimlerle başladığından, gece geç saatte o günün tahmini bulunmayabilir; takvim bu günü hava durumu olmadan değerlendirir.
 - HTTP seviyesindeki servis testleri Gün 7'de WireMock ile uygulama bağlamında genişletilecek.
+
+## 21 Aralık 2026 – Gün 5: Bakım geçmişi, "Bugün" paneli, React arayüzü
+
+Branch: `feature/react-ui`
+
+### Yapılanlar
+- `V5__bakim_gecmisi.sql`: `care_event` tablosu. "Suladım" / "Gübreledim" artık tarihçeye de yazılıyor; `GET /api/plants/{id}/history`.
+- `TodayService` ve `GET /api/today`: bugün yapılacak işler (gecikenler önce), 3 gün içinde yaklaşanlar, günün havası.
+  Bakım planları ile hava tahmini tek sorguda hesaplanıyor (`PlantService.overview`).
+- `frontend/`: React 19 + TypeScript + Vite arayüzü. Sayfalar: Bugün, Bitkilerim, bitki ayrıntısı (bakım geçmişi),
+  bitki formu, Ayarlar (şehir arama), giriş/kayıt. Mobilde alt menüye geçen duyarlı tasarım, bildirim mesajları,
+  yükleniyor/boş/hata durumları, Selenium için `data-testid`'ler.
+- Spring Boot arayüzü sunuyor: `SpaController` arayüz adreslerini `index.html`'e yönlendiriyor; `mvn package -Pfrontend`
+  Node.js'i indirip arayüzü test ediyor, derliyor ve jar'a gömüyor.
+- Thymeleaf sayfaları, form girişi ve ilgili sınıflar kaldırıldı; tek kimlik doğrulama yöntemi JWT.
+- Arayüz için sıkı `Content-Security-Policy` ve güvenlik başlıkları eklendi.
+- CI'a paralel "Frontend Unit Test" işi eklendi (tip denetimi, Vitest, üretim derlemesi); Integration Test her iki unit işine bağlı.
+- Testler 95'ten 132'ye çıktı (63 backend unit, 44 entegrasyon, 25 arayüz), hepsi geçiyor.
+- Gerçek PostgreSQL'de V5 uygulandı. Tarayıcıda uçtan uca denendi: giriş, bitki ekleme, Bugün panelinde geciken iş,
+  "Suladım" / "Gübreledim", bakım geçmişi, sayfa adresini doğrudan açma, şehir arama, mobil görünüm.
+  Konsolda hata (CSP ihlali dahil) yok. Denemede bulunan bir hata düzeltildi: mobilde alt menü üst bara hapsoluyordu
+  (`backdrop-filter`, `position: fixed` öğeler için yeni bir kapsayıcı oluşturuyor).
+
+### Kararlar
+| Karar | Neden |
+|---|---|
+| Bakım geçmişi ayrı tablo (`care_event`), `plant.last_watered` korunuyor | Plan hesabı için son tarih hızlı ve basit kalır; geçmiş ise denetim ve görselleştirme için ayrı tutulur. Tek bir sorgu ile son 50 kayıt okunur. |
+| Aynı gün aynı işlem bir kez kaydedilir (uygulama kontrolü + veritabanı `UNIQUE` kısıtı) | Butona iki kez basmak geçmişi kirletmez. Kısıt, uygulama kontrolünü atlayan bir hataya karşı son savunma hattıdır. |
+| "Bugün" mantığı ayrı bir `TodayService`'te; tarihleri yine zamanlayıcılar hesaplıyor | Bakım kuralları tek yerde kalır; panel yalnızca gruplar ve sıralar. Servis, sahte `PlantService` ile hızlı unit test edilir. |
+| "Gecikti" yalnızca daha önce yapılmış ve süresi geçmiş işler için | Hiç gübrelenmemiş yeni bir bitki "gecikmiş" değildir; kullanıcıyı yanlış uyarmamak için ayrıldı. |
+| React, ayrı bir sunucu yerine Spring Boot jar'ının içinden sunuluyor | Tek imaj, tek adres: CORS gerekmez, deploy basitleşir, E2E testleri tek uygulamayı başlatır. Geliştirmede Vite'ın hızlı yenilemesi proxy ile korunur. |
+| Arayüz kütüphanesi olarak yalnızca React Router ve ikon seti; tasarım sistemi kendi CSS değişkenlerimiz | Bağımlılık az, paket küçük (~94 KB gzip). Renkler ve aralıklar tek dosyada, tutarlı. |
+| Thymeleaf ve form girişi tamamen kaldırıldı | İki ayrı kimlik doğrulama yolu (oturum + JWT) saldırı yüzeyini ve bakım yükünü artırıyordu. Çerez kullanılmadığından CSRF riski de ortadan kalktı. |
+| Token tarayıcıda `localStorage`'da, süresi istemcide de kontrol ediliyor; sıkı CSP | Durumsuz API ile en sade çözüm. XSS riski CSP (`script-src 'self'`) ve React'in otomatik kaçışıyla azaltıldı; 401'de oturum hemen kapatılıyor. |
+| SPA yönlendirmesinde açık adres listesi (`/bitkiler/**` vb.) | Her bilinmeyen adresi `index.html`'e yönlendirmek, olmayan dosyalarda da 200 döndürüp hataları gizlerdi. |
+| Arayüz derlemesi Maven profiline (`-Pfrontend`) bağlı | Backend testleri Node.js olmadan da çalışır; tek komutla tam jar üretmek ise Docker/deploy aşamasına hazır. |
+| Frontend testleri ayrı, paralel bir CI işi | Unit Test aşaması iki dili de kapsar; biri kırmızıysa Integration Test ve sonrası çalışmaz. Paralel çalıştığı için pipeline uzamaz. |
+
+### Açık konular
+- Branch korumasındaki zorunlu kontrollere "Frontend Unit Test" de eklenecek (Gün 13).
+- Arayüz test kapsamı Gün 6'da JaCoCo ile birlikte raporlanacak (Vitest coverage).
+- Selenium testleri (Gün 8–9) arayüzdeki `data-testid`'leri kullanacak.
+

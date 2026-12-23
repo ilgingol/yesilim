@@ -3,30 +3,31 @@
 ## Katmanlar
 
 ```
-Tarayıcı / API istemcisi
+Tarayıcı ── React arayüzü (frontend/, Vite + TypeScript) ── fetch + Bearer token
    │
    ▼
 Spring Security ─┬─ /api/**   : JWT (Bearer) doğrulaması, durumsuz
-                 └─ diğerleri : form girişi + oturum + CSRF
+                 └─ diğerleri : arayüz dosyaları (herkese açık) + Content-Security-Policy
    │
-   ├── PlantController, AuthWebController   (web sayfaları)
-   └── PlantApiController, AuthApiController (JSON API: /api/plants, /api/auth)
+   ├── SpaController          (/bitkiler/5 gibi adresleri index.html'e yönlendirir)
+   └── PlantApiController, AuthApiController, AccountApiController, TodayApiController (JSON API)
             │
             ▼
-       PlantService ───────► WateringScheduler, FertilizingScheduler (bakım kuralları, saf Java)
+       TodayService ─► PlantService ─► WateringScheduler, FertilizingScheduler (bakım kuralları, saf Java)
             │        └─────► WeatherService (arayüz)
             │                  └── ResilientWeatherService (önbellek + yedeğe geçiş)
             │                        ├── 1. OpenWeatherMapProvider ──► OpenWeatherMap API
             │                        └── 2. OpenMeteoWeatherProvider ─► Open-Meteo API
        CitySearchService ──► Open-Meteo Geocoding API (şehir → koordinat)
             ▼
-       PlantRepository, UserRepository (Spring Data JPA) ──► PostgreSQL
+       PlantRepository, CareEventRepository, UserRepository (Spring Data JPA) ──► PostgreSQL
 ```
 
 | Katman | Sorumluluk | Paket |
 |---|---|---|
 | Güvenlik | Kimlik doğrulama, token üretimi, giriş yapan kullanıcının belirlenmesi | `com.yesilim.security` |
 | Kullanıcı | Kayıt, şifre özeti, kullanıcı sorguları | `com.yesilim.user` |
+| Arayüz | Sayfalar, oturum, API istemcisi; derlenip jar'a gömülür | `frontend/src` |
 | Web | HTTP isteklerini karşılar, doğrulama hatalarını döner | `com.yesilim.web` |
 | Servis | İş akışı: bitkileri getir, hava tahminini al, takvimi hesapla | `com.yesilim.service` |
 | Alan mantığı | Sulama kuralları; dış dünyadan bağımsız | `WateringScheduler` |
@@ -44,6 +45,7 @@ Hibernate şemayı değiştirmez, yalnızca entity'lerle uyumunu doğrular (`ddl
 | V2 | `V2__kullanici_ve_bitki_sahipligi.sql` | `app_user` tablosu (benzersiz e-posta, BCrypt özeti); `plant.owner_id` yabancı anahtarı ve indeksi |
 | V3 | `V3__kullanici_konumu.sql` | Kullanıcının şehri ve koordinatları (varsayılan İstanbul); koordinat aralığı kısıtları |
 | V4 | `V4__gubreleme_takvimi.sql` | İsteğe bağlı gübreleme aralığı (7–180 gün) ve son gübreleme tarihi |
+| V5 | `V5__bakim_gecmisi.sql` | `care_event` tablosu: sulama/gübreleme geçmişi; bitkiyle birlikte silinir, aynı gün aynı işlem bir kez kaydedilir |
 
 Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 
@@ -52,7 +54,8 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 | Konu | Uygulama |
 |---|---|
 | API kimlik doğrulaması | `POST /api/auth/login` bir JWT (HS256, 8 saat geçerli) döner; sonraki istekler `Authorization: Bearer <token>` taşır. Sunucuda oturum tutulmaz. |
-| Web kimlik doğrulaması | Form ile giriş, oturum çerezi, formlarda CSRF token'ı |
+| Arayüz | React uygulaması token'ı tarayıcıda saklar, süresi dolunca kullanmaz; 401 yanıtında oturumu kapatır. Çerez kullanılmadığı için CSRF riski yoktur |
+| Tarayıcı güvenliği | `Content-Security-Policy` yalnızca uygulamanın kendi betik ve stillerine izin verir (dışarıdan betik yüklenemez); `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy` |
 | Şifre saklama | BCrypt; şifrenin kendisi hiçbir yerde saklanmaz veya yanıtlarda dönmez |
 | İmza anahtarı | `JWT_SECRET` ortam değişkeni (en az 32 bayt); repoda yoktur |
 | Yetkilendirme | Her bitki sorgusu sahibe göre filtrelenir; başka kullanıcının bitkisi `404` döner |
@@ -106,10 +109,22 @@ Hatalar RFC 7807 (`application/problem+json`) biçiminde döner.
 | PUT | `/api/plants/{id}` | Bitkiyi güncelle |
 | POST | `/api/plants/{id}/water` | Son sulamayı bugüne çek |
 | POST | `/api/plants/{id}/fertilize` | Son gübrelemeyi bugüne çek |
+| GET | `/api/plants/{id}/history` | Bakım geçmişi (en yeni önce, en fazla 50 kayıt) |
+| GET | `/api/today` | "Bugün" paneli: bugünkü işler (gecikenler önce), 3 gün içinde yaklaşanlar, günün havası |
 | GET | `/api/cities?query=Ankara` | Şehir ara (en az 2 harf; servis kapalıysa `503`) |
 | PUT | `/api/me/location` | Hava durumu şehrini değiştir |
 | GET | `/api/me/forecast` | Kullanıcının şehri için günlük hava tahmini |
 | DELETE | `/api/plants/{id}` | Bitkiyi sil (`204`) |
+
+## Arayüz
+
+React 19 + TypeScript (Vite). Sayfalar: Bugün, Bitkilerim, bitki ayrıntısı (bakım geçmişi), bitki formu, Ayarlar,
+giriş/kayıt. Mobilde alt menüye geçen duyarlı tasarım. Önemli öğelerde `data-testid` bulunur (Selenium için).
+
+| Ortam | Nasıl çalışır |
+|---|---|
+| Geliştirme | `npm run dev` (port 5173); `/api` istekleri yerel Spring Boot'a yönlendirilir |
+| Üretim | `mvn package -Pfrontend`: Maven Node.js'i indirir, arayüz testlerini çalıştırır, derler ve jar'ın `static/` klasörüne koyar. Tek jar hem API'yi hem arayüzü sunar |
 
 ## Hedef mimari (Gün 15)
 

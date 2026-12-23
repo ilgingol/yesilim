@@ -17,24 +17,24 @@ Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulam
 ## Özellikler
 
 - Kayıt ve giriş; her kullanıcı yalnızca kendi bitkilerini görür (Spring Security, JWT, BCrypt)
-- Bitki ekleme, düzenleme, silme; "💧 Suladım" ile son sulama tarihini güncelleme
+- Modern, mobil uyumlu React arayüzü (telefonda alt menü)
+- **"Bugün" paneli:** günün havası, bugün yapılacak bakım işleri (gecikenler önce) ve önümüzdeki 3 günde yaklaşanlar
+- Bitki ekleme, düzenleme, silme; "Suladım" / "Gübreledim" ile tek tıkla kayıt
+- **Bakım geçmişi:** her bitkinin sulama ve gübreleme tarihçesi
 - Kullanıcının seçtiği şehre göre 5 günlük hava tahmini; ana servis [OpenWeatherMap](https://openweathermap.org),
   çökerse otomatik olarak yedek servis [Open-Meteo](https://open-meteo.com) kullanılır
 - Hava durumuna göre akıllı sulama takvimi:
   - Dış mekân bitkileri için yağmurlu günlerde (≥ 5 mm) sulama ertelenir
   - Sıcak havalarda (≥ 30 °C) sulama bir gün öne çekilir
 - JSON REST API (`/api/auth`, `/api/plants`), hatalar RFC 7807 biçiminde
-
 - Gübreleme takvimi: dış mekân bitkileri yağmurlu ve aşırı sıcak günlerde gübrelenmez
-
-Planlanan: bakım geçmişi, "Bugün" paneli, React arayüzü.
 
 ## Klasör yapısı
 
 | Klasör | İçerik | Pipeline aşaması |
 |---|---|---|
 | [`backend/`](backend) | Spring Boot REST API + unit ve integration testler | Unit, Integration |
-| `frontend/` | React arayüzü _(Gün 5)_ | – |
+| [`frontend/`](frontend) | React + TypeScript arayüzü (Vite) ve Vitest testleri | Unit |
 | `e2e-tests/` | Selenium testleri _(Gün 8)_ | E2E |
 | `ai-agent/` | AI test ajanı _(Gün 10)_ | AI Agent |
 | [`docs/`](docs) | Plan, ilerleme, mimari, test stratejisi, CI/CD, sunum notları | – |
@@ -42,19 +42,23 @@ Planlanan: bakım geçmişi, "Bugün" paneli, React arayüzü.
 
 ## Teknolojiler
 
-Java 21 · Spring Boot 3.5 · Spring Security (JWT) · Spring Data JPA · PostgreSQL 17 · Flyway · Thymeleaf · Docker Compose · Maven · JUnit 5 · Mockito · AssertJ · GitHub Actions
+Java 21 · Spring Boot 3.5 · Spring Security (JWT) · Spring Data JPA · PostgreSQL 17 · Flyway · React 19 · TypeScript · Vite · Vitest · Testing Library · Docker Compose · Maven · JUnit 5 · Mockito · AssertJ · GitHub Actions
 
 ## Çalıştırma
 
-Gereksinimler: Java 21, Maven 3.9+, Docker
+Gereksinimler: Java 21, Maven 3.9+, Docker (arayüz geliştirmek için ayrıca Node.js 22)
 
 ```bash
 docker compose up -d        # yerel PostgreSQL (port 5433)
 cd backend
-mvn spring-boot:run         # şema ilk açılışta Flyway ile oluşturulur
+mvn package -Pfrontend      # arayüzü derleyip jar'a gömer (Node.js'i Maven kendisi indirir)
+java -jar target/yesilim-0.1.0.jar   # şema ilk açılışta Flyway ile oluşturulur
 ```
 
 Tarayıcıda: http://localhost:8080
+
+Arayüz üzerinde çalışırken: backend `mvn spring-boot:run` ile açıkken `cd frontend && npm install && npm run dev`
+(http://localhost:5173, değişiklikler anında görünür).
 
 | Ortam değişkeni | Varsayılan | Açıklama |
 |---|---|---|
@@ -73,17 +77,21 @@ cd backend
 mvn test                            # unit testler
 mvn verify -DskipUnitTests=true     # entegrasyon testleri
 mvn verify                          # hepsi
+
+cd frontend
+npm test                            # arayüz testleri (Vitest)
 ```
 
 Ayrıntılar: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md)
 
 ## Mevcut durum
 
-- **Testler:** 95 otomatik test (55 unit, 40 entegrasyon), hepsi geçiyor.
+- **Testler:** 132 otomatik test (63 backend unit, 44 entegrasyon, 25 arayüz), hepsi geçiyor.
+- **Arayüz:** React; Bugün paneli, bitki kartları, bakım geçmişi, şehir seçimi.
 - **Hava durumu:** OpenWeatherMap + Open-Meteo yedeği, önbellek, şehir seçimi.
 - **Veritabanı:** PostgreSQL 17, şema Flyway migration'larıyla sürümleniyor.
-- **Güvenlik:** Kayıt/giriş; API'de JWT, web sayfalarında oturum + CSRF; kullanıcılar arası veri izolasyonu.
-- **Pipeline:** Unit Test → Integration Test çalışıyor; E2E, AI Agent ve Deploy aşamaları planlandı.
+- **Güvenlik:** Kayıt/giriş, JWT, Content-Security-Policy, kullanıcılar arası veri izolasyonu.
+- **Pipeline:** Unit Test (backend + frontend) → Integration Test çalışıyor; E2E, AI Agent ve Deploy aşamaları planlandı.
 - Plan ve aşamalar: [docs/GELISTIRME_PLANI.md](docs/GELISTIRME_PLANI.md) · Günlük ilerleme ve kararlar: [docs/ILERLEME.md](docs/ILERLEME.md)
 
 ## Belgeler

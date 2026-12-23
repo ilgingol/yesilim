@@ -3,13 +3,16 @@ package com.yesilim.web;
 import com.jayway.jsonpath.JsonPath;
 import com.yesilim.model.DailyWeather;
 import com.yesilim.model.Location;
+import com.yesilim.repository.CareEventRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 
 import java.time.LocalDate;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
@@ -29,6 +32,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class PlantApiIT extends ApiIntegrationTest {
 
     private String token;
+
+    @Autowired
+    private CareEventRepository careEventRepository;
 
     @BeforeEach
     void loginAsAyse() throws Exception {
@@ -117,6 +123,37 @@ class PlantApiIT extends ApiIntegrationTest {
         mvc.perform(withToken(get("/api/plants/{id}", id), token))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value("Kayıt bulunamadı"));
+    }
+
+    @Test
+    void careActionsAreRecordedInHistoryOncePerDay() throws Exception {
+        long id = createPlant(token, "Fesleğen");
+        mvc.perform(withToken(get("/api/plants/{id}/history", id), token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        mvc.perform(withToken(post("/api/plants/{id}/water", id), token)).andExpect(status().isOk());
+        mvc.perform(withToken(post("/api/plants/{id}/water", id), token)).andExpect(status().isOk());
+        mvc.perform(withToken(post("/api/plants/{id}/fertilize", id), token)).andExpect(status().isOk());
+
+        mvc.perform(withToken(get("/api/plants/{id}/history", id), token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].type").value("FERTILIZED"))
+                .andExpect(jsonPath("$[0].date").value(LocalDate.now().toString()))
+                .andExpect(jsonPath("$[1].type").value("WATERED"));
+    }
+
+    @Test
+    void historyIsPrivateAndDeletedWithPlant() throws Exception {
+        long id = createPlant(token, "Fesleğen");
+        mvc.perform(withToken(post("/api/plants/{id}/water", id), token)).andExpect(status().isOk());
+
+        String mehmet = registerAndLogin("mehmet@ornek.com", "Mehmet");
+        mvc.perform(withToken(get("/api/plants/{id}/history", id), mehmet)).andExpect(status().isNotFound());
+
+        mvc.perform(withToken(delete("/api/plants/{id}", id), token)).andExpect(status().isNoContent());
+        assertThat(careEventRepository.count()).isZero();
     }
 
     @Test
