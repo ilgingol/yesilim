@@ -1,5 +1,5 @@
 import { NavLink, Link, Outlet } from 'react-router-dom';
-import { BookOpen, Inbox, LayoutDashboard, LogOut, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
+import { BookOpen, Inbox, LayoutDashboard, LogOut, ShieldCheck, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { useAuth } from '../auth';
 import { roleLabel } from '../format';
 import { Logo } from './Logo';
@@ -22,6 +22,7 @@ export const gardenerPanel: PanelInfo = {
   items: [
     { to: '/bahcivan', label: 'Sorular', icon: Inbox, testId: 'questions', end: true },
     { to: '/bahcivan/katalog', label: 'Bitki kataloğu', icon: BookOpen, testId: 'catalog' },
+    { to: '/bahcivan/hesap', label: 'Hesabım', icon: UserRound, testId: 'account' },
   ],
 };
 
@@ -33,6 +34,7 @@ export const adminPanel: PanelInfo = {
   items: [
     { to: '/yonetim', label: 'Genel bakış', icon: LayoutDashboard, testId: 'overview', end: true },
     { to: '/yonetim/kullanicilar', label: 'Kullanıcılar', icon: Users, testId: 'users' },
+    { to: '/yonetim/hesap', label: 'Hesabım', icon: UserRound, testId: 'account' },
   ],
 };
 

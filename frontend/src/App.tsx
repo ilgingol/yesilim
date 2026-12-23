@@ -18,6 +18,7 @@ import { AdminOverviewTab } from './pages/admin/AdminOverviewTab';
 import { AdminUsersTab } from './pages/admin/AdminUsersTab';
 import { GardenerAnswerPage } from './pages/gardener/GardenerAnswerPage';
 import { GardenerQuestionsPage } from './pages/gardener/GardenerQuestionsPage';
+import { AccountPage } from './pages/AccountPage';
 import { CatalogEditorPage } from './pages/CatalogEditorPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { homeFor, landingFor } from './questions';
@@ -71,11 +72,13 @@ export function App() {
         <Route index element={<GardenerQuestionsPage />} />
         <Route path="soru/:id" element={<GardenerAnswerPage />} />
         <Route path="katalog" element={<CatalogEditorPage />} />
+        <Route path="hesap" element={<AccountPage />} />
         <Route path="*" element={<Navigate to="/bahcivan" replace />} />
       </Route>
       <Route path="yonetim" element={<RequireAuth><PanelLayout panel={adminPanel} /></RequireAuth>}>
         <Route index element={<AdminOverviewTab />} />
         <Route path="kullanicilar" element={<AdminUsersTab />} />
+        <Route path="hesap" element={<AccountPage />} />
         <Route path="*" element={<Navigate to="/yonetim" replace />} />
       </Route>
     </Routes>

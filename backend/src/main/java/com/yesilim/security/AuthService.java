@@ -1,11 +1,13 @@
 package com.yesilim.security;
 
+import com.yesilim.catalog.InvalidFieldException;
 import com.yesilim.user.AppUser;
 import com.yesilim.user.UserService;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 /** API girişi: e-posta ve şifreyi doğrular, başarılıysa token üretir. */
@@ -13,6 +15,7 @@ import java.util.Optional;
 public class AuthService {
 
     static final String INVALID_CREDENTIALS = "E-posta veya şifre hatalı";
+    static final String WRONG_CURRENT_PASSWORD = "Mevcut şifre yanlış";
 
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
@@ -46,5 +49,27 @@ public class AuthService {
         }
         attemptGuard.recordSuccess(email);
         return tokenService.issue(user.get());
+    }
+
+    /**
+     * Şifreyi değiştirir. Yanlış girilen mevcut şifre, girişteki hatalı denemelerle aynı sayaca yazılır; böylece
+     * açık kalmış bir oturumdan şifre tahmin edilemez.
+     *
+     * @throws LoginLockedException çok fazla hatalı deneme yapıldıysa
+     * @throws InvalidFieldException mevcut şifre yanlışsa veya yeni şifre eskisiyle aynıysa
+     */
+    public void changePassword(long userId, String currentPassword, String newPassword) {
+        AppUser user = userService.findById(userId).orElseThrow(() -> new NoSuchElementException("Kullanıcı bulunamadı"));
+        String email = user.getEmail();
+        attemptGuard.checkAllowed(email);
+        if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            attemptGuard.recordFailure(email);
+            throw new InvalidFieldException("currentPassword", WRONG_CURRENT_PASSWORD);
+        }
+        attemptGuard.recordSuccess(email);
+        if (passwordEncoder.matches(newPassword, user.getPasswordHash())) {
+            throw new InvalidFieldException("newPassword", "Yeni şifre mevcut şifreyle aynı olamaz");
+        }
+        userService.changePasswordHash(userId, passwordEncoder.encode(newPassword));
     }
 }

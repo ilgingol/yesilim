@@ -960,7 +960,11 @@ p { margin: 0; }
 .bar-grid { position: absolute; inset: 0 0 1.6rem 0; pointer-events: none; }
 .bar-grid span { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); }
 .bar-grid em { position: absolute; left: -1.6rem; top: -0.55rem; width: 1.3rem; text-align: right; font-style: normal; font-size: 0.72rem; color: var(--text-muted); }
-.bars { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; }
+.bars { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; display: grid; gap: 2px; }
+/* 30 günlük grafikte sütunlar dar; aralık ve köşe yuvarlaması küçülür. */
+.bars-dense { gap: 1px; }
+.bars-dense .bar-column { border-radius: 3px; }
+.bars-dense .bar-stack { width: min(80%, 14px); }
 .bar-column { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 1.6rem; outline: none; border-radius: 6px; }
 .bar-column.is-active { background: var(--green-50); }
 .bar-column:focus-visible { box-shadow: 0 0 0 2px var(--green-600) inset; }
@@ -1241,7 +1245,7 @@ button.tab { border-width: 0 0 2px; background: none; font: inherit; font-weight
   .detail-grid { grid-template-columns: 1fr; }
   .hero { padding: 1.35rem; }
   .hero h1 { font-size: 1.6rem; }
-  .hero > div:first-child, .hero .hero-weather { flex: 1 1 100%; }
+  .hero > div:first-child { flex: 1 1 100%; }
   .field-row { flex-direction: column; }
   .plant-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
   .plant-tile-art { height: 112px; }
@@ -1294,6 +1298,7 @@ button.tab { border-width: 0 0 2px; background: none; font: inherit; font-weight
 .health-healthy { background: var(--ok-100); color: var(--ok-600); }
 .health-attention { background: var(--amber-50); color: var(--amber-600); }
 .health-sick { background: var(--red-50); color: var(--red-600); }
+.health-picker-label { margin: 0 0 0.4rem; font-weight: 600; font-size: 0.9rem; }
 .health-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin-bottom: 1rem; }
 .health-option {
   padding: 0.55rem 0.5rem; border-radius: var(--radius-small); border: 1px solid var(--border);
@@ -1328,8 +1333,8 @@ button.tab { border-width: 0 0 2px; background: none; font: inherit; font-weight
 .locate-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin: 0.25rem 0 0.75rem; }
 .locate-row .locate-error { flex-basis: 100%; order: 99; margin: 0; }
 .location-banner {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1rem; margin-bottom: 1.25rem; padding: 0.9rem 1.1rem;
-  border: 1px solid var(--clay-100); border-left: 5px solid var(--clay-600); border-radius: var(--radius); background: var(--clay-50);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.8rem; margin-bottom: 0.9rem; padding: 0.65rem 0.85rem;
+  border: 1px solid var(--clay-100); border-radius: var(--radius-small); background: var(--clay-50);
 }
 .location-banner-icon { flex: none; color: var(--clay-600); }
 .location-banner-text { flex: 1 1 14rem; min-width: 0; margin: 0; font-size: 0.92rem; }

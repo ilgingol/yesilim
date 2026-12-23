@@ -18,7 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Rollerin birbirinden tamamen ayrı olduğunun entegrasyon testi: yönetici ve bahçıvan hesapları
  * kullanıcı uçlarına (bitkiler, bugün, takvim, istatistik, konum, sorular) erişemez; her rol yalnızca kendi
- * uçlarını kullanır. Ortak olanlar: oturum bilgisi ve kataloğu okumak.
+ * uçlarını kullanır. Ortak olanlar: oturum bilgisi, kataloğu okumak ve kendi adını/şifresini değiştirmek.
  */
 class RoleSeparationIT extends ApiIntegrationTest {
 
@@ -68,6 +68,21 @@ class RoleSeparationIT extends ApiIntegrationTest {
         mvc.perform(withToken(get("/api/auth/me"), gardener)).andExpect(jsonPath("$.role").value("GARDENER"));
         for (String token : new String[] {user, admin, gardener}) {
             mvc.perform(withToken(get("/api/species"), token)).andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void everyRoleCanChangeItsOwnNameAndPassword() throws Exception {
+        String[][] accounts = {{user, "Ayşe Yılmaz"}, {admin, "Kurucu Selin"}, {gardener, "Ali Usta"}};
+        for (String[] account : accounts) {
+            mvc.perform(withToken(put("/api/me/name"), account[0])
+                            .contentType(MediaType.APPLICATION_JSON).content(json("{\"displayName\": \"%s\"}", account[1])))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.displayName").value(account[1]));
+            mvc.perform(withToken(put("/api/me/password"), account[0])
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json("{\"currentPassword\": \"%s\", \"newPassword\": \"baska-sifre-789\"}", PASSWORD)))
+                    .andExpect(status().isNoContent());
         }
     }
 
