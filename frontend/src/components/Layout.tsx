@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
-import { BarChart3, BookOpen, CalendarDays, House, LogOut, MapPin, MessageCircleQuestion, Settings, ShieldCheck, Sprout } from 'lucide-react';
+import { BarChart3, CalendarDays, House, LogOut, MapPin, MessageCircleQuestion, Settings, Sprout } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { unreadAnswers } from '../questions';
@@ -50,16 +50,6 @@ export function Layout() {
               {user?.location.cityName}
             </Link>
             <span className="user-name" data-testid="current-user">{user?.displayName}</span>
-            {user?.role === 'GARDENER' && (
-              <Link to="/bahcivan" className="icon-button" aria-label="Bahçıvan paneli" title="Bahçıvan paneli" data-testid="nav-gardener">
-                <BookOpen size={18} />
-              </Link>
-            )}
-            {user?.role === 'ADMIN' && (
-              <Link to="/yonetim" className="icon-button" aria-label="Yönetim paneli" title="Yönetim paneli" data-testid="nav-admin">
-                <ShieldCheck size={18} />
-              </Link>
-            )}
             <NavLink to="/ayarlar" className="icon-button admin-link" aria-label="Ayarlar" title="Ayarlar" data-testid="nav-ayarlar">
               <Settings size={18} />
             </NavLink>

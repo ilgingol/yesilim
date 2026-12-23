@@ -20,7 +20,7 @@ import { GardenerAnswerPage } from './pages/gardener/GardenerAnswerPage';
 import { GardenerQuestionsPage } from './pages/gardener/GardenerQuestionsPage';
 import { CatalogEditorPage } from './pages/CatalogEditorPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { landingFor } from './questions';
+import { homeFor, landingFor } from './questions';
 
 /** Giriş yapılmamışsa giriş sayfasına yönlendirir; girişten sonra kullanıcı istediği sayfaya döner. */
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -31,12 +31,22 @@ function RequireAuth({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/**
+ * Kullanıcı sayfaları (bitkiler, bugün, takvim…) yalnızca Kullanıcı rolü içindir. Roller ayrı olduğundan
+ * yönetici ve bahçıvan buraya gelirse kendi paneline yönlendirilir. Asıl denetim sunucudadır (403).
+ */
+function RequireUserRole({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  if (user && user.role !== 'USER') return <Navigate to={homeFor(user.role)} replace />;
+  return <>{children}</>;
+}
+
 /** Giriş yapmış kullanıcı giriş/kayıt sayfalarını görmez; gitmek istediği sayfaya veya rolünün başlangıç sayfasına gider. */
 function GuestOnly({ children }: { children: ReactNode }) {
-  const { user, loading, chosenRole } = useAuth();
+  const { user, loading } = useAuth();
   const from = (useLocation().state as { from?: string } | null)?.from;
   if (loading) return <Spinner fullPage label="Oturum kontrol ediliyor" />;
-  if (user) return <Navigate to={landingFor(user.role, from, chosenRole)} replace />;
+  if (user) return <Navigate to={landingFor(user.role, from)} replace />;
   return <>{children}</>;
 }
 
@@ -45,7 +55,7 @@ export function App() {
     <Routes>
       <Route path="/giris" element={<GuestOnly><LoginPage /></GuestOnly>} />
       <Route path="/kayit" element={<GuestOnly><RegisterPage /></GuestOnly>} />
-      <Route element={<RequireAuth><Layout /></RequireAuth>}>
+      <Route element={<RequireAuth><RequireUserRole><Layout /></RequireUserRole></RequireAuth>}>
         <Route index element={<TodayPage />} />
         <Route path="bitkiler" element={<PlantsPage />} />
         <Route path="bitkiler/yeni" element={<PlantFormPage />} />

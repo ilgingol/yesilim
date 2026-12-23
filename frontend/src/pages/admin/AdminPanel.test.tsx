@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { adminUser, demoUser, mockApi, renderApp, signIn } from '../../test/utils';
@@ -80,12 +80,26 @@ describe('Yönetim paneli', () => {
     expect(within(rows[0]).queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.getByTestId('role-select-2')).toHaveValue('USER');
 
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     await userEvent.selectOptions(screen.getByTestId('role-select-2'), 'Bahçıvan');
 
+    // Ayşe'nin 3 bitkisi var: roller ayrı olduğundan bahçıvan olunca bitkilerini göremeyeceği sorulur
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('3 bitkisi var'));
     expect(await screen.findByText('Ayşe artık bahçıvan')).toBeInTheDocument();
     const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
     expect(JSON.parse(String(put?.[1]?.body))).toEqual({ role: 'GARDENER' });
     await waitFor(() => expect(screen.getByTestId('role-select-2')).toHaveValue('GARDENER'));
+  });
+
+  it('bitkisi olan kullanıcının rolü onay verilmezse değişmez', async () => {
+    signIn();
+    const fetchMock = mockApi({ 'GET /api/auth/me': { body: adminUser }, 'GET /api/admin/users': { body: users } });
+    page('/yonetim/kullanicilar');
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    await userEvent.selectOptions(await screen.findByTestId('role-select-2'), 'Bahçıvan');
+
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
   });
 
   it('kullanıcılar ada veya e-postaya göre aranır', async () => {
