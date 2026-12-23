@@ -160,7 +160,7 @@ class AdminApiIT extends ApiIntegrationTest {
                 .andExpect(jsonPath("$.newUsers").value(2))
                 .andExpect(jsonPath("$.activeUsers").value(1))
                 .andExpect(jsonPath("$.plantCount").value(1))
-                .andExpect(jsonPath("$.speciesCount").value(32))
+                .andExpect(jsonPath("$.speciesCount").value(119))
                 .andExpect(jsonPath("$.wateredCount").value(1))
                 .andExpect(jsonPath("$.fertilizedCount").value(0))
                 .andExpect(jsonPath("$.health.HEALTHY").value(1))

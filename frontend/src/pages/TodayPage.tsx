@@ -19,7 +19,7 @@ import { WeekPlan } from '../components/WeekPlan';
 import { careLabel, currentWeatherKind, formatLongDate, relativeDay, seasonInfo, weatherKind, weatherText } from '../format';
 import { sortPlants } from '../plantFilters';
 import { todayHeadline } from '../today';
-import type { CareTask, CurrentWeather, DailyWeather, Plant, PlantCategory, PlantWithPlan } from '../types';
+import type { CareTask, CurrentWeather, DailyWeather, Plant, PlantWithPlan, Species } from '../types';
 import { useAsync } from '../useAsync';
 import { useCatalog } from '../useCatalog';
 
@@ -44,7 +44,7 @@ export function TodayPage() {
 
   const plantList = plants.data ?? [];
   const byId = new Map(plantList.map(({ plant }) => [plant.id, plant]));
-  const categoryOf = (plant: Plant | undefined) => catalog.byId.get(plant?.speciesId ?? -1)?.category ?? null;
+  const speciesOf = (plant: Plant | undefined) => catalog.byId.get(plant?.speciesId ?? -1);
   const reloadAll = () => {
     reload();
     plants.reload();
@@ -61,7 +61,7 @@ export function TodayPage() {
       ) : (
         <ul className="plant-tiles">
           {sortPlants(plantList, 'need', data.date).map((item) => (
-            <PlantTile key={item.plant.id} item={item} today={data.date} category={categoryOf(item.plant)} />
+            <PlantTile key={item.plant.id} item={item} today={data.date} species={speciesOf(item.plant)} />
           ))}
         </ul>
       )}
@@ -83,7 +83,7 @@ export function TodayPage() {
         <ul className="task-list" data-testid="today-tasks">
           {data.tasks.map((task) => (
             <TaskItem key={`${task.plantId}-${task.type}`} task={task} onDone={reloadAll}
-              plant={byId.get(task.plantId)} category={categoryOf(byId.get(task.plantId))} />
+              plant={byId.get(task.plantId)} species={speciesOf(byId.get(task.plantId))} />
           ))}
         </ul>
       )}
@@ -102,7 +102,7 @@ export function TodayPage() {
             <CalendarRange size={15} /> {seasonInfo[data.season].label} · {seasonInfo[data.season].note}
           </p>
         </div>
-        <PlantShelf categories={plantList.slice(0, 4).map(({ plant }) => categoryOf(plant))} size={92} />
+        <PlantShelf plants={plantList.slice(0, 4).map(({ plant }) => ({ category: speciesOf(plant)?.category ?? null, slug: speciesOf(plant)?.slug }))} size={92} />
         <TodayWeather current={data.current} weather={data.weather} city={data.location.cityName} />
       </section>
 
@@ -123,19 +123,20 @@ export function TodayPage() {
       )}
 
       <WeekPlan today={data.date} city={data.location.cityName} forecast={data.forecast} plants={plantList}
-        categoryOf={(id) => categoryOf(byId.get(id))} refreshKey={refreshKey} />
+        speciesOf={(id) => speciesOf(byId.get(id))} refreshKey={refreshKey} />
     </div>
   );
 }
 
 /** Bitkinin resmi, sağlığı ve sulamaya kalan süre; ayrıntı sayfasına götürür. Sulama düğmesi yalnızca zamanı gelen işlerde vardır. */
-function PlantTile({ item: { plant, plan }, today, category }: { item: PlantWithPlan; today: string; category: PlantCategory | null }) {
+function PlantTile({ item: { plant, plan }, today, species }: { item: PlantWithPlan; today: string; species?: Species }) {
+  const category = species?.category ?? null;
   const due = plan.nextWatering <= today;
   return (
     <li>
       <Link to={`/bitkiler/${plant.id}`} className="plant-tile" data-testid="plant-tile">
         <span className={`plant-tile-art ${categoryClass(category)}`}>
-          <PlantVisual plantId={plant.id} plantName={plant.name} photoVersion={plant.photoUpdatedAt} category={category} size={96} />
+          <PlantVisual plantId={plant.id} plantName={plant.name} photoVersion={plant.photoUpdatedAt} category={category} slug={species?.slug} size={96} />
           {plant.health !== 'HEALTHY' && <HealthBadge health={plant.health} />}
         </span>
         <span className="plant-tile-body">
@@ -232,19 +233,19 @@ function CompleteAllButton({ tasks, onDone }: { tasks: CareTask[]; onDone: () =>
   );
 }
 
-function TaskItem({ task, onDone, plant, category }: {
+function TaskItem({ task, onDone, plant, species }: {
   task: CareTask;
   onDone: () => void;
   plant: Plant | undefined;
-  category: PlantCategory | null;
+  species?: Species;
 }) {
   const watering = task.type === 'WATERED';
   const Icon = watering ? Droplet : Sprout;
   return (
     <li className="task" data-testid="task">
-      <span className={`task-visual ${categoryClass(category)}`}>
+      <span className={`task-visual ${categoryClass(species?.category ?? null)}`}>
         <span className="task-photo">
-          <PlantVisual plantId={task.plantId} plantName={task.plantName} photoVersion={plant?.photoUpdatedAt ?? null} category={category} size={44} />
+          <PlantVisual plantId={task.plantId} plantName={task.plantName} photoVersion={plant?.photoUpdatedAt ?? null} category={species?.category ?? null} slug={species?.slug} size={44} />
         </span>
         <span className={`task-icon ${watering ? 'task-water' : 'task-fertilize'}`}><Icon size={13} /></span>
       </span>

@@ -30,7 +30,7 @@ export function AuthLayout({ title, subtitle, activeRole, children }: {
           <li><Droplets size={20} /> Sıcak günlerde sulama öne alınır</li>
           <li><Sprout size={20} /> Gübreleme takvimi ve bakım geçmişi tek yerde</li>
         </ul>
-        <PlantShelf categories={['FOLIAGE', 'FLOWERING', 'CACTUS']} size={130} />
+        <PlantShelf plants={[{ category: 'FOLIAGE', slug: 'monstera' }, { category: 'FLOWERING', slug: 'orkide' }, { category: 'CACTUS', slug: 'kaktus' }]} size={130} />
       </aside>
       <main className="auth-main">
         <div className="auth-card">

@@ -57,7 +57,7 @@ export function PlantDetailPage() {
         <div className="detail-identity">
           <span className={`detail-art ${categoryClass(species?.category ?? null)}`}>
             <PlantVisual plantId={plant.id} plantName={plant.name} photoVersion={plant.photoUpdatedAt}
-              category={species?.category ?? null} size={84} />
+              category={species?.category ?? null} slug={species?.slug} size={84} />
           </span>
           <div>
             <h1 data-testid="plant-title">{plant.name}</h1>

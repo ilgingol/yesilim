@@ -40,10 +40,11 @@ class CatalogApiIT extends ApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", containsString("no-cache")))
                 .andExpect(header().exists("ETag"))
-                .andExpect(jsonPath("$", hasSize(32)))
-                .andExpect(jsonPath("$[0].commonName").value("Afrika menekşesi"))
-                // Türkçe sırada "Ç", "B" ve "C"den sonra gelir (Afrika…Boston, sonra Çilek)
-                .andExpect(jsonPath("$[8].commonName").value("Çilek"))
+                .andExpect(jsonPath("$", hasSize(119)))
+                // Türkçe sırada "Ç", "C"den sonra ve "D"den önce gelir: Açelya, Adaçayı, Afrika menekşesi…
+                .andExpect(jsonPath("$[0].commonName").value("Açelya"))
+                .andExpect(jsonPath("$[1].commonName").value("Adaçayı"))
+                .andExpect(jsonPath("$[2].commonName").value("Afrika menekşesi"))
                 .andExpect(jsonPath("$[?(@.slug == 'cilek')].category").value("VEGETABLE"))
                 .andExpect(jsonPath("$[?(@.slug == 'monstera')].toxicToPets").value(true))
                 .andExpect(jsonPath("$[?(@.slug == 'orkide')].light").value("BRIGHT"));

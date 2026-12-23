@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { CalendarRange, Check, CloudRain, Droplet, Sprout, Wind } from 'lucide-react';
 import { api } from '../api';
 import { addDays, careLabel, formatLongDate, formatWeekday, shiftMonth, weatherKind, weatherText } from '../format';
-import type { CalendarEntry, DailyWeather, PlantCategory, PlantWithPlan } from '../types';
+import type { CalendarEntry, DailyWeather, PlantWithPlan, Species } from '../types';
 import { useAsync } from '../useAsync';
 import { categoryClass, PlantArt } from './PlantArt';
 import { WeatherIcon } from './Weather';
@@ -28,12 +28,12 @@ function reasonFor(entry: CalendarEntry, item: PlantWithPlan | undefined): strin
 }
 
 /** Haftalık plan: her günün havası ve o gün bakım isteyen bitkiler yan yana; güne tıklayınca ayrıntısı. */
-export function WeekPlan({ today, city, forecast, plants, categoryOf, refreshKey }: {
+export function WeekPlan({ today, city, forecast, plants, speciesOf, refreshKey }: {
   today: string;
   city: string;
   forecast: DailyWeather[];
   plants: PlantWithPlan[];
-  categoryOf: (plantId: number) => PlantCategory | null;
+  speciesOf: (plantId: number) => Species | undefined;
   /** Bir bakım kaydedilince değişir; plan yeniden yüklenir. */
   refreshKey: number;
 }) {
@@ -75,8 +75,8 @@ export function WeekPlan({ today, city, forecast, plants, categoryOf, refreshKey
               <span className="week-plants">
                 {due.slice(0, MAX_AVATARS).map((e) => (
                   <span key={`${e.plantId}-${e.type}-${e.status}`}
-                    className={`week-avatar ${categoryClass(categoryOf(e.plantId))} ${e.type === 'WATERED' ? 'avatar-water' : 'avatar-fertilize'} ${e.status === 'DONE' ? 'avatar-done' : ''}`}>
-                    <PlantArt category={categoryOf(e.plantId)} size={24} />
+                    className={`week-avatar ${categoryClass(speciesOf(e.plantId)?.category ?? null)} ${e.type === 'WATERED' ? 'avatar-water' : 'avatar-fertilize'} ${e.status === 'DONE' ? 'avatar-done' : ''}`}>
+                    <PlantArt category={speciesOf(e.plantId)?.category ?? null} slug={speciesOf(e.plantId)?.slug} size={24} />
                   </span>
                 ))}
                 {due.length > MAX_AVATARS && <span className="week-more">+{due.length - MAX_AVATARS}</span>}
