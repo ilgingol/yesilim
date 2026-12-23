@@ -39,6 +39,15 @@ hata loglanır ve takvim hava durumu olmadan, temel kurala göre hesaplanır.
 Hayır. Seçim yalnızca hangi sayfanın açılacağını belirler ve sunucuya gönderilmez. Yetkiyi sunucu, her istekte hesabın
 veritabanındaki rolüne bakarak verir; yetkisiz istek `403` alır.
 
+**Yönetici kullanıcıların bitkilerini görebilir mi?**
+Hayır. Roller tamamen ayrıdır: yönetici ve bahçıvan kullanıcı uçlarına istek atarsa `403` alır; yönetici yalnızca
+sayıları görür. Bu kural sunucuda uygulanır ve `RoleSeparationIT` her kullanıcı ucunu iki rol için tek tek dener.
+
+**119 bitkinin görselleri nereden geliyor?**
+Fotoğraf kullanılmadı (telif, boyut ve dış adres bağımlılığı). Her türün bir çizim tarifi var; tek bir çizim motoru
+tarifi SVG'ye dönüştürür. Bir test, iki türün aynı tarifi paylaşmadığını ve migration'lardaki her türün tarifi
+olduğunu denetler; bahçıvanın sonradan eklediği tür, kategorisinin çizimini alır.
+
 **Pipeline'da bir test başarısız olursa ne olur?**
 Sonraki aşamalar `needs:` bağımlılığı nedeniyle çalışmaz, deploy yapılmaz ve Pull Request birleştirilemez.
 

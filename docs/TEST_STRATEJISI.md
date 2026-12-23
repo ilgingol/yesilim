@@ -21,7 +21,9 @@ Altta çok sayıda hızlı test, yukarı çıktıkça daha az ama daha gerçekç
 | E2E | Tarayıcıdan kullanıcı akışları | Yalnızca dış hava servisi | Selenium | `e2e-tests/` | _Gün 8_ |
 | AI Agent | LLM'in ürettiği senaryolar | – | Ücretsiz LLM API / Ollama | `ai-agent/` | _Gün 10_ |
 
-## Mevcut testler (358)
+## Mevcut testler (431)
+
+Backend 166 unit + 133 entegrasyon, arayüz 132 test.
 
 Entegrasyon testlerinde şema, üretimle aynı Flyway migration'larıyla oluşturulur (H2, PostgreSQL kipi).
 Entegrasyon testleri gerçek güvenlik yapılandırmasıyla çalışır: kullanıcı API üzerinden kayıt olur,
@@ -31,12 +33,12 @@ test edilir; gerçek ağa çıkılmaz.
 
 | Sınıf | Seviye | Sayı | Kapsadığı |
 |---|---|---|---|
-| `WateringSchedulerTest` | Unit | 12 | Kışın aralığın uzaması, yazın kısalması, mevsim + yağmur birlikte, en az 1 gün; normal takvim, gecikme, yağmurda erteleme, art arda yağmur, iç mekân, eşik altı yağış, sıcakta öne çekme, bugünden önceye çekmeme |
+| `WateringSchedulerTest` | Unit | 12 | Kışın aralığın uzaması, yazın kısalması, mevsim + yağmur birlikte, en az 1 gün; normal takvim, gecikme, yağmurda erteleme, art arda yağmur, iç mekân, eşik altı yağış, sıcakta öne çekme, bugünden önceye çekmeme; her durumda planın nedeninin (`cause`) doğru olması |
 | `FertilizingSchedulerTest` | Unit | 8 | Aralık yoksa plan yok, normal takvim, gecikme, hiç gübrelenmemiş, yağmurda ve sıcakta erteleme, iç mekânın havadan etkilenmemesi, erteleme üst sınırı |
 | `SeasonTest` | Unit | 14 | Ay ve yarım küreye göre mevsim (parametreli), mevsimin sulama aralığına etkisi |
 | `WeatherAlertServiceTest` | Unit | 9 | Don (tehlike/uyarı ve eşik sınırı), sıcak, fırtına, sağanak, yalnızca dış mekân bitkileri, tehlike önce sıralama, 4 günlük pencere, eksik veride yanlış uyarı olmaması, Türkçe gün adları |
 | `CalendarServiceTest` | Unit | 6 | Planların aralıkla tekrarı, gecikenin bugüne yazılması, her tarihin mevsiminin kullanılması, gübreleme planı, aralık dışı tarihler, 12 aydan uzak ayın reddi |
-| `StatisticsServiceTest` | Unit | 4 | Zamanında sulama (tolerans ve kış aralığı), yüzde yuvarlama, 12 haftalık etkinlik |
+| `StatisticsServiceTest` | Unit | 7 | Zamanında sulama (tolerans ve kış aralığı), yüzde yuvarlama; grafik biriminin döneme göre seçilmesi, günlük sütunlar, haftalık ve aylık sütunların dönemin başında ve sonunda kırpılması |
 | `ImageTypeTest` | Unit | 2 | JPEG/PNG/WebP'nin içerikten tanınması; SVG, PDF, WAVE ve kesik dosyaların reddi |
 | `TodayServiceTest` | Unit | 9 | İlgi bekleyen bitkilerin (önce hasta) listelenmesi, anlık havanın eklenmesi ve alınamazsa boş kalması, hava uyarıları ve mevsim, bugün/yaklaşan ayrımı, gecikenlerin işaretlenip öne alınması, gübrelemenin ayrı iş olması, günün havası, bugünün tahmini yoksa boş hava |
 | `PlantServiceTest` | Unit | 13 | Katalogda olmayan türün reddi, bakım geçmişine kayıt, aynı gün tekrarın tek kayıt olması, başkasının bitkisinin geçmişi, "Suladım", "Gübreledim", olmayan/başkasının bitkisi, sahip atama, güncelleme, kullanıcının şehrine göre tahmin, varsayılan konum, bitki yoksa hava servisinin çağrılmaması |
@@ -49,38 +51,44 @@ test edilir; gerçek ağa çıkılmaz.
 | `AdminServiceTest` | Unit | 3 | Yöneticinin kendi rolünü değiştirememesi, rolün zorunlu olması, ortalama yanıt süresi (yanıt yoksa boş) |
 | `PlantQuestionTest` | Unit | 4 | Sorunun bir kez yanıtlanması, önerinin bir kez uygulanıp bitkiyi değiştirmesi, önerisiz yanıtın uygulanamaması, yanıtsız sorunun okundu sayılmaması |
 | `CatalogServiceTest` | Unit | 7 | Türkçe karakterli adlardan adres adı (slug), çakışan adres adına numara, bitkisi olan türün silinmemesi, içerik değişince katalog sürümünün değişmesi |
-| `UserServiceTest` | Unit | 6 | Yeni hesabın Kullanıcı, yapılandırılmış adresin Yönetici olarak açılması; E-posta normalizasyonu ve BCrypt özeti, varsayılan konum, aynı e-postayla kayıt, Türkçe yerel ayardan bağımsızlık, konum değiştirme |
-| `AuthServiceTest` | Unit | 3 | Doğru bilgiyle token, yanlış şifre, kayıtsız e-postada aynı hata |
+| `UserServiceTest` | Unit | 9 | Yeni hesabın Kullanıcı, yapılandırılmış adresin Yönetici olarak açılması; E-posta normalizasyonu ve BCrypt özeti, varsayılan konum, aynı e-postayla kayıt, Türkçe yerel ayardan bağımsızlık, konum değiştirme, adın kırpılarak değişmesi, şifre özetinin değişmesi, olmayan kullanıcı |
+| `AuthServiceTest` | Unit | 10 | Doğru bilgiyle token, yanlış şifre, kayıtsız e-postada aynı hata; art arda hatalı denemede kilit (doğru şifre de reddedilir), kayıtsız e-postaların da sayılması, başarılı girişin sayacı sıfırlaması; şifre değiştirme, yanlış mevcut şifrenin alan hatası olması, aynı şifrenin reddi, yanlış mevcut şifrelerin giriş kilidine sayılması |
+| `LoginAttemptGuardTest` | Unit | 10 | Sınırın altında kilit olmaması, 5. denemede kilit, kilidin 15 dk sonra açılması, sonra sayımın baştan başlaması, pencere dışındaki denemelerin unutulması, başarılı girişte sıfırlama, büyük/küçük harf, diğer hesapların etkilenmemesi, eski kayıtların temizlenmesi |
 | `TokenServiceTest` | Unit | 5 | Token süresinin uygulama saatiyle doğrulanması, token içeriği ve süresi, başka anahtarla imzalı token reddi, kısa anahtar reddi, anahtar yoksa rastgele anahtar |
 | `PlantApiIT` | Integration | 13 | Bakım geçmişi (günde bir kayıt, sıralama), geçmişin gizliliği ve bitkiyle silinmesi, ekle + listele, hava tahmininin plana etkisi, doğrulama hataları, güncelle + sula + sil, token'sız erişim, kullanıcılar arası izolasyon, gübreleme takvimi ve "Gübreledim", geçersiz gübreleme aralığı, tahminin kullanıcının şehri için istenmesi |
 | `AccountApiIT` | Integration | 11 | Şehir seçildi bilgisi ve varsayılanın onaylanması, en yakın il ucu (yurt dışında 404, geçersiz koordinatta 400); Varsayılan şehir, şehir arama, kısa aramanın dış servise gitmemesi, arama servisi kapalıyken 503, konum değiştirme, geçersiz koordinat, tahmin ucu, token zorunluluğu |
-| `AuthApiIT` | Integration | 7 | Kayıt (şifre özeti dönmez), tekrar kayıt (409), geçersiz kayıt (400), giriş + `/me`, hatalı girişte aynı yanıt, değiştirilmiş token, süresi dolmuş token |
+| `AuthApiIT` | Integration | 8 | Kayıt (şifre özeti dönmez), tekrar kayıt (409), geçersiz kayıt (400), giriş + `/me`, hatalı girişte aynı yanıt, değiştirilmiş token, süresi dolmuş token, 5 hatalı denemeden sonra `429` + `Retry-After` |
+| `RoleSeparationIT` | Integration | 14 | Yönetici ve bahçıvanın kullanıcı uçlarını kullanamaması (parametreli: bitkiler, bugün, takvim, istatistik, konum, sorular…), kullanıcının kendi uçları, her rolün kendi hesabını ve kataloğu okuması, her rolün adını ve şifresini değiştirmesi, rollerin birbirinin paneline girememesi, rol değişiminin yeniden giriş gerektirmemesi |
+| `ProfileApiIT` | Integration | 7 | Adın kırpılarak değişmesi, boş/uzun adın alan hatası, şifre değişince yalnızca yeni şifrenin çalışması, yanlış mevcut şifrede şifrenin değişmemesi, kısa ve aynı yeni şifrenin reddi, tahmin denemesinde `429`, token zorunluluğu |
+| `ApiErrorsIT` | Integration | 6 | Bozuk JSON, yanlış alan tipi (ayrıştırıcı ayrıntısı sızmaz), sayısal olmayan yol ve sorgu parametresi için Türkçe RFC 7807 yanıtı; desteklenmeyen metotta `405`, JSON olmayan gövdede `415` |
 | `AdminApiIT` | Integration | 9 | Yönetici uçlarında Kullanıcıya 403, token'sıza 401; rolün `/me`'de görünmesi; kullanıcı listesinde bitki sayısı ama bitkilerin olmaması; yetki verilip alınınca aynı token'la hemen geçerli olması; bahçıvan atanması ve yöneticinin kataloğu düzenleyememesi; kendi rolünü değiştirememe; genel özet |
 | `CatalogEditApiIT` | Integration | 6 | Katalog düzenlemede Kullanıcı ve Yöneticiye 403, token'sıza 401; bahçıvanın tür ekleyip düzenleyip silmesi ve herkesin kataloğunda görünmesi; doğrulama ve aynı ad; bitkisi olan türün silinememesi (409) |
 | `AdviceApiIT` | Integration | 7 | Sorudan önerinin uygulanmasına tam akış (e-postanın bahçıvana gitmemesi, sonraki sulamanın değişmesi, yönetici sayıları); Kullanıcı ve Yöneticiye 403; kullanıcıların birbirinin sorusuna erişememesi; bitki başına tek açık soru ve geri çekme; doğrulama; fotoğraf; silinen bitki ve bahçıvan |
-| `CatalogApiIT` | Integration | 5 | Değişmeyen kataloğun ETag ile yeniden indirilmemesi; 32 türün Türkçe alfabetik sırada listelenmesi ve önbellek başlığı, bitkinin türe bağlanıp bağlantının kaldırılması, olmayan türde alan hatası, token zorunluluğu |
+| `CatalogApiIT` | Integration | 5 | Değişmeyen kataloğun ETag ile yeniden indirilmemesi; 119 türün Türkçe alfabetik sırada listelenmesi ve önbellek başlığı, bitkinin türe bağlanıp bağlantının kaldırılması, olmayan türde alan hatası, token zorunluluğu |
 | `PlantJournalApiIT` | Integration | 13 | Notların eklenmesi/sıralanması/silinmesi, sağlık durumunun notla ve doğrudan değişmesi, formdan değiştirilememesi, Bugün panelinde görünmesi, fotoğrafın içerikten tanınan türle kaydı ve ETag/304, değiştirme, betikli/büyük/eksik dosya reddi, silme, başka kullanıcının erişememesi, bitki silinince notların ve fotoğrafın da silinmesi, token zorunluluğu |
 | `TodayApiIT` | Integration | 7 | Anlık havanın yanıtta yer alması, dış mekân bitkisi için don uyarısı ve mevsim, yeni kullanıcı, geciken ve yaklaşan işler, sulayınca işin listeden çıkması, günün havası, token zorunluluğu |
-| `InsightsApiIT` | Integration | 8 | Bu ayın yapılan/planlanan bakımları, geçmiş ay, geçersiz ve uzak ay, 30 ve 7 günlük istatistik (sayılar, zamanında oranı, haftalık dağılım, bitki bazında), geçersiz dönem, kullanıcı ayrımı, token zorunluluğu |
+| `InsightsApiIT` | Integration | 9 | Bu ayın yapılan/planlanan bakımları, geçmiş ay, geçersiz ve uzak ay, 30 ve 7 günlük istatistik (sayılar, zamanında oranı, günlük grafik, bitki bazında), 90 günde haftalık ve 365 günde aylık grafik, geçersiz dönem, kullanıcı ayrımı, token zorunluluğu |
 | `FrontendIT` | Integration | 18 | Arayüz adreslerinin index.html'e yönlendirilmesi, güvenlik başlıkları (CSP vb.), API'nin hâlâ token istemesi, olmayan dosyada 404 |
-| `format.test.ts` | Frontend unit | 15 | Su seviyesi, gün ekleme ve anlık havanın türü; Ay kaydırma ve pazartesiden başlayan takvim ızgarası; Tür alt başlığının tekrar etmemesi, Göreli tarih ("Yarın", "3 gün önce"), ay/yıl ve yaz saati geçişi, hava eşikleri (don ve rüzgâr dahil) |
+| `format.test.ts` | Frontend unit | 21 | Şehre göre Türkçe ek ("İstanbul'dayım", "İzmir'deyim", "Muş'tayım"), su seviyesi, gün ekleme ve anlık havanın türü; Ay kaydırma ve pazartesiden başlayan takvim ızgarası; Tür alt başlığının tekrar etmemesi, Göreli tarih ("Yarın", "3 gün önce"), ay/yıl ve yaz saati geçişi, hava eşikleri (don ve rüzgâr dahil) |
 | `api.test.ts` | Frontend unit | 7 | Süresi dolmuş/bozuk token, Bearer başlığı, RFC 7807 hatalarının okunması, 401'de oturum kapatma, ağ hatası, URL kodlama |
 | `questions.test.ts` | Frontend unit | 11 | Bekleme ve ortalama yanıt süresinin yazımı; girişten sonra açılacak sayfa (role, istenen adrese ve seçilen role göre) |
 | `today.test.ts` | Frontend unit | 5 | Bugün başlığının uyarı, iş ve ilgi bekleyen bitkilerle çelişmemesi |
 | `PlantsPage.test.tsx` | Frontend unit | 3 | Bitki listesinde filtre, sıralama ve liste görünümü |
 | `QuestionsPage.test.tsx` | Frontend unit | 4 | Soru gönderme ve eksik alanlar, bitki sayfasından gelince seçili bitki, yanıtın okunması ve önerinin uygulanması, bildirim |
 | `GardenerPanel.test.tsx` | Frontend unit | 7 | Sorunun bitki dosyasıyla gösterilip yanıtlanması, boş gelen kutusu, başka rollerin girememesi, girişten sonra doğru sayfa |
-| `AdminPanel.test.tsx` | Frontend unit | 4 | Yönetici olmayana yetki mesajı (veri istenmeden), genel özet, kullanıcıyı bahçıvan yapma ve kendi satırında rol seçimi olmaması, sekme bağlantıları, arama |
+| `AdminPanel.test.tsx` | Frontend unit | 5 | Yönetici olmayana yetki mesajı (veri istenmeden), genel özet, kullanıcıyı bahçıvan yapma ve kendi satırında rol seçimi olmaması, bitkisi olan kullanıcının rolünün onaysız değişmemesi, arama |
 | `CatalogEditorPage.test.tsx` | Frontend unit | 4 | Kullanıcı ve Yöneticinin katalog sayfasına girememesi, bahçıvanın tür eklemesi ve sunucu alan hatası, kullanılan türün silinememesi |
 | `RegisterPage.test.tsx` | Frontend unit | 3 | Üç adımda hesap + şehir + ilk bitki, kayıtlı e-postada ilk adımda kalma, adımların atlanabilmesi (şehir atlanınca varsayılan şehrin söylenmesi) |
-| `LoginPage.test.tsx` | Frontend unit | 5 | Başarılı giriş ve yönlendirme, hatalı girişte mesaj, rol seçimi, "Yönetici" seçmenin yetki vermemesi, bahçıvanın "Kullanıcı" olarak girmesi |
-| `TodayPage.test.tsx` | Frontend unit | 14 | Haftalık plan, "Hepsini yaptım", bitki kartları; İlgi bekleyen bitkiler; Şu anki sıcaklık, hissedilen ve günlük aralık; anlık veri yokken günlük en yüksek; hava uyarıları, etkilenen bitkiler ve mevsim; uyarı yoksa alanın gizlenmesi; işlerin listelenmesi, "Suladım" sonrası yenileme, bitkisiz kullanıcı, tahmin yokken mesaj, hata sonrası tekrar deneme |
+| `LoginPage.test.tsx` | Frontend unit | 6 | Başarılı giriş ve yönlendirme, hatalı girişte mesaj, rol seçimi, "Yönetici" seçmenin yetki vermemesi, bahçıvanın "Kullanıcı" seçse de kendi panelinde başlaması, kullanıcı sayfasına giden bahçıvanın kendi paneline yönlendirilmesi |
+| `TodayPage.test.tsx` | Frontend unit | 16 | Havanın hangi bitkiyi nasıl etkilediğinin hem hava bölümünde hem bitki kartında görünmesi, havanın planı değiştirmediği haftada bunun söylenmesi, işlerin bitkilerin önüne alınması; haftalık plan, "Hepsini yaptım", bitki kartları; İlgi bekleyen bitkiler; Şu anki sıcaklık, hissedilen ve günlük aralık; anlık veri yokken günlük en yüksek; hava uyarıları, etkilenen bitkiler ve mevsim; uyarı yoksa alanın gizlenmesi; işlerin listelenmesi, "Suladım" sonrası yenileme, bitkisiz kullanıcı, tahmin yokken mesaj, hata sonrası tekrar deneme |
 | `CalendarPage.test.tsx` | Frontend unit | 4 | Ay ızgarası ve erişilebilir gün etiketleri, gün ayrıntısı, aylar arası gezinme, 12 ay sınırı |
-| `StatisticsPage.test.tsx` | Frontend unit | 4 | Özet kutuları ve bitki tablosu, dönem değişimi ve gecikme uyarısı, grafik etiketleri/ipucu/tablo görünümü, eksen üst sınırı |
+| `StatisticsPage.test.tsx` | Frontend unit | 6 | Özet kutuları ve bitki tablosu, dönem değişimi ve gecikme uyarısı, 1 ayda günlük grafik (etiket, ipucu, tablo görünümü), 1 yılda aylık grafik ve kırpılmış ilk ay, sütun ve eksen adları, eksen üst sınırı |
 | `photo.test.ts` | Frontend unit | 3 | Küçük fotoğrafın olduğu gibi, büyüğün küçültülerek gönderilmesi; desteklenmeyen biçim ve küçültülemeyen fotoğrafın reddi |
-| `PlantDetailPage.test.tsx` | Frontend unit | 5 | Sağlık durumunun değişmesi ve durumu bildiren not, boş notun gönderilmemesi, fotoğrafın gösterilmesi/yüklenmesi ve fotoğraf olmayan dosyanın reddi; Katalog bakım bilgisi ve evcil hayvan uyarısı, katalogsuz bitkide kartın olmaması, geçmiş |
+| `PlantDetailPage.test.tsx` | Frontend unit | 5 | Sağlık durumunun tek seçiciden değişmesi ve yeni notun o anki durumla etiketlenmesi, boş notun gönderilmemesi, fotoğrafın gösterilmesi/yüklenmesi ve fotoğraf olmayan dosyanın reddi; Katalog bakım bilgisi ve evcil hayvan uyarısı, katalogsuz bitkide kartın olmaması, geçmiş |
 | `LocationBanner.test.tsx` | Frontend unit | 6 | Şehrini seçmiş kullanıcıya görünmemesi, varsayılanı onaylama, "Konumumu bul" ile en yakın il ve yuvarlanmış koordinat, yurt dışında "Konumum", izin verilmemesi, konum desteklenmiyorsa düğmenin gizlenmesi |
 | `ThemeToggle.test.tsx` | Frontend unit | 1 | Tema değişimi ve tercihin hatırlanması |
+| `SettingsPage.test.tsx` | Frontend unit | 5 | Adın kaydedilmesi (değişmemişken düğmenin kapalı olması), eşleşmeyen yeni şifrelerin sunucuya gitmemesi, yanlış mevcut şifrenin alanın altında gösterilmesi, başarılı değişimde formun temizlenmesi, bahçıvan panelinde "Hesabım" sayfası ve konum ayarının olmaması |
+| `looks.test.tsx` | Frontend unit | 4 | Migration'lardaki 119 türün her birinin çizim tarifi olması, hiçbir iki türün aynı tarifi paylaşmaması, her tarifin çizilebilmesi, tarifi olmayan türde çizimin kararlı ve türe göre farklı olması |
 | `PlantFormPage.test.tsx` | Frontend unit | 6 | Katalogdan seçince değerlerin dolması ve türün gönderilmesi, kullanıcının yazdığı adın korunması, formun API isteğine çevrilmesi, gübreleme alanları, sunucu alan hatalarının gösterimi, kaydedip yönlendirme |
 
 Frontend testleri Vitest + Testing Library ile, sahte `fetch` kullanılarak çalışır (`cd frontend && npm test`).

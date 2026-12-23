@@ -346,3 +346,91 @@ göre öneri alıyor ve bunu fark etmiyordu.
 | Koordinat ~1 km'ye yuvarlanıyor | Hava tahmini için yeterli; kullanıcının tam yeri sunucuya gitmez. |
 | Konum yalnızca düğmeyle isteniyor | Sayfa açılır açılmaz izin istemek kullanıcıyı rahatsız eder ve çoğu zaman reddedilir. |
 | Mevcut kullanıcılarda şehri İstanbul olmayanlar "seçmiş" sayıldı | Onlar zaten şehir seçmiş; uyarıyı yalnızca gerçekten varsayılanda kalanlar görür. |
+
+## 22 Aralık 2026 – Gün 5 gözden geçirme: giriş denemesi sınırı ve test çıktısı
+
+Gün 6'ya geçmeden önce Gün 5'in tamamı gözden geçirildi: 358 testin hepsi yeşil, plandaki işler tamam, kodda unutulmuş
+hata ayıklama satırı veya gizli bilgi yok. Bulunan eksikler:
+
+- **Giriş denemesi sınırı yoktu.** Bir e-posta için sınırsız şifre denenebiliyordu (kaba kuvvet saldırısı).
+  `LoginAttemptGuard` eklendi: 15 dakika içinde 5 hatalı denemeden sonra giriş 15 dakika kapanır; yanıt
+  `429 Too Many Requests`, `Retry-After` başlığı ve Türkçe açıklamadır. Arayüz sunucunun mesajını zaten gösterdiği için
+  arayüzde değişiklik gerekmedi.
+- **Test çıktısında Türkçe harfler bozuk görünüyordu** ("ula?lamad?"). Sebep: sistem dili en-GB olduğundan Java, çıktı
+  bir dosyaya veya başka bir programa yönlendirildiğinde Windows-1252 kullanıyor ve ş, ı gibi harfleri yazamıyordu.
+  `backend/.mvn/jvm.config` ile Maven'ın çıktısı UTF-8'e sabitlendi. (Çıktıdaki iki `ERROR` satırı beklenen davranıştır:
+  "iki hava servisi de çökerse" senaryosunu deneyen testten gelir.)
+- Testler 372'ye çıktı (156 backend unit, 105 entegrasyon, 111 arayüz).
+- Ertelenenler: arayüzün tek 400 KB'lık dosya olması Gün 13'e (deploy) bırakıldı. 33 commit'lik dalın 2–3 PR'a bölünmesi
+  GitHub'a gönderirken yapılacak.
+
+| Karar | Neden |
+|---|---|
+| Sayaç e-postaya göre, IP'ye göre değil | Canlı ortamda (Render) uygulama bir vekil sunucunun arkasında çalışır; gerçek IP ancak `X-Forwarded-For` başlığından okunabilir ve bu başlık istemci tarafından taklit edilebilir. E-posta ise saldırının hedefidir. |
+| Kilit sürerken doğru şifre de reddedilir | Aksi hâlde saldırgan denemeye devam eder ve doğru şifreyi bulduğunu yanıttan anlar. |
+| Kayıtsız e-postalar da sayılır | Yalnızca kayıtlı hesaplar kilitlenseydi, kilit mesajı e-postanın kayıtlı olduğunu ele verirdi. |
+| Kilit kısa (15 dk) | Saldırgan bir kullanıcıyı bilerek kilitleyebilir (hizmet engelleme). Kısa süre bu zararı sınırlarken saatte en fazla ~20 denemeye izin verir; bu, şifre tahminini pratikte imkânsız kılar. |
+| Sayaçlar bellekte | Uygulama tek sunucuda çalışır; veritabanı tablosu veya Redis gereksiz karmaşıklık olurdu. Sunucu yeniden başlarsa sayaçlar sıfırlanır; bu kabul edilebilir. Bellek şişmesin diye süresi dolan kayıtlar temizlenir. |
+| Zaman `Clock` ile | Kilit süresi testlerde saati ileri sararak beklemeden denenir (kural 4: testler deterministik). |
+
+## 22–23 Aralık 2026 – Gün 5e: Gözden geçirme sonrası düzeltmeler ve kullanıcının istekleri
+
+Gün 5 gözden geçirmesinin ardından uygulama kullanıcı gözüyle ve bir arayüz geliştiricisi gözüyle yeniden incelendi.
+Bulunan sorunlar düzeltildi; kullanıcının açıkça istediği iki ek (genişletilmiş katalog, hesap ayarları) yapıldı.
+Gün 5d'deki "yeni özellik eklenmeyecek" kararı bu iki istek için bilerek esnetildi; ikisi de mevcut yapının üzerine
+kuruldu, yeni dış bağımlılık getirmedi.
+
+### Yapılanlar
+
+- **Hata yanıtları:** Bozuk JSON, yanlış alan tipi, sayısal olmayan yol/sorgu parametresi, eksik parametre,
+  desteklenmeyen metot ve JSON olmayan gövde artık Spring'in varsayılan sayfası yerine Türkçe RFC 7807 yanıtı alıyor
+  (`400`, `405`, `415`). Ayrıştırıcının iç ayrıntıları (sınıf adları, satır/sütun) yanıta sızmıyor. `ApiErrorsIT`.
+- **Tam rol ayrımı:** Yönetici ve bahçıvan artık kullanıcı uçlarını (bitkiler, bugün, takvim, istatistik, konum,
+  sorular) kullanamıyor (`403`); her rolün yalnızca kendi paneli var. Panellerdeki "Bitkilerime geç" kaldırıldı;
+  girişten sonra ve adres elle yazıldığında kişi kendi rolünün sayfasına yönlendiriliyor. Yönetici, bitkisi olan bir
+  kullanıcının rolünü değiştirirken onay isteniyor. `RoleSeparationIT`.
+- **Hava ve bitkiler bölümü:** Bugün sayfasında hava bilgisi tek bölümde toplandı: günün havası, şehir bilgisi,
+  uyarılar ve "bu hafta hava hangi bitkiyi nasıl etkiliyor" listesi (yağmurda erteleme, sıcakta öne çekme, mevsim).
+  Bunun için sulama planı artık nedenini de döndürüyor (`cause`: `NORMAL`, `OVERDUE`, `HEAT`, `RAIN`, `SEASON`).
+  Bitki kartlarında hava etkisi ("Yağmur: ertelendi") gösteriliyor; haftalık plana açıklama eklendi. Şehir seçilmediyse
+  çıkan uyarı tek satıra indi ("Evet, İstanbul'dayım"; Türkçe ek, şehrin son ünlüsüne göre seçiliyor).
+- **Katalog 32'den 119 türe çıktı (`V13`).** Her türün kendine özgü çizimi var: fotoğraf yerine, tür başına bir
+  "tarif" (`plantArt/looks.ts`: yaprak biçimi, renk, desen, çiçek, meyve, saksı) tek bir çizim motoruyla
+  (`plantArt/draw.tsx`) SVG'ye dönüştürülüyor. Tarifi olmayan tür (bahçıvanın sonradan eklediği) kategorisinin
+  çizimini, adından türetilen renk ve saksıyla alıyor.
+- **Hesap ayarları:** Her rol adını ve şifresini değiştirebiliyor (`PUT /api/me/name`, `PUT /api/me/password`).
+  Kullanıcıda Ayarlar sayfası, bahçıvan ve yönetici panellerinde "Hesabım" sayfası. Ayarlar sayfası diğer sayfalarla aynı
+  genişliğe getirildi; telefonda da üst barda ayarlar düğmesi görünüyor. `ProfileApiIT`.
+- **Bitki ayrıntısında tek sağlık seçici:** Sağlık durumu önceden hem üstteki seçiciden hem not formundan
+  değiştirilebiliyordu. Artık tek yer üstteki seçici; yeni not, yazıldığı andaki durumla otomatik etiketleniyor.
+- **İstatistik grafiği seçilen dönemi gösteriyor:** Önceden dönem ne olursa olsun "son 12 hafta" çiziliyordu.
+  Artık 1 hafta ve 1 ay günlük, 3 ay haftalık, 1 yıl aylık sütunlarla çiziliyor (`activityUnit`, `activity`).
+- **Konum izni mesajı:** İzin reddedilince tarayıcı bir daha sormuyor; mesaj artık iznin nereden geri açılacağını
+  da söylüyor.
+- Küçük düzeltmeler: bitki ayrıntısındaki simge hatası, dar ekranda dönem seçicinin ve iş satırının taşması.
+- Testler 431'e çıktı (166 backend unit, 133 entegrasyon, 132 arayüz). Değişiklikler tarayıcıda masaüstü ve telefon
+  boyutunda, üç rolle denendi.
+
+### Kararlar
+
+| Karar | Neden |
+|---|---|
+| Roller tamamen ayrı (5d'deki "ayrı paneller, ortak hesap" kararı değişti) | Kullanıcının isteği. Bir yönetici kullanıcı sayfalarına geçebildiğinde kimin hangi yetkiyle ne yaptığı belirsizleşiyordu. Görev ayrılığı ilkesine de daha uygun. Ayrım sunucuda uygulanır; arayüzdeki yönlendirme yalnızca kolaylıktır |
+| Bitkisi olan kullanıcının rolü onayla değişir | Bahçıvan veya yönetici olunca kullanıcı uçlarına erişemez; bitkileri silinmez ama görünmez olur. Yönetici bunu bilerek yapmalı |
+| Ayrıştırıcı hata ayrıntısı yanıta yazılmaz | Sınıf ve alan adları saldırgana uygulamanın içini anlatır; kullanıcıya yararı yoktur |
+| Planın nedeni sunucudan gelir (`cause`) | Arayüz nedeni metinden çıkarmaya çalışsaydı metin değiştiğinde bozulurdu. Neden, kuralı uygulayan kodun bildiği bir bilgidir |
+| Bitki görseli fotoğraf değil, kodla çizim | Fotoğraflar telif ve lisans sorunu getirir, boyut büyür, dış adrese bağımlılık CSP'yi gevşetmeyi gerektirir. Çizim yerel, hafif ve her temada tutarlı. Benzersizlik bir testle denetleniyor: hiçbir iki tür aynı tarifi paylaşamaz |
+| Evcil hayvana zehirliliği kesin olmayan türler "zehirli" işaretlendi | Yanlış "zararsız" bilgisi bir hayvana zarar verebilir; yanlış "zehirli" yalnızca fazladan dikkat ister. Migration'ın başında belirtildi |
+| Konum yalnızca Kullanıcı'da; ad ve şifre her rolde | Konum hava tahmini ve bakım planı içindir, bitkisi olmayan rollerin işine yaramaz. Ad ve şifre ise her hesabın kendisidir |
+| Şifre değiştirirken mevcut şifre istenir ve yanlış denemeler giriş kilidine sayılır | Açık unutulmuş bir oturumu ele geçiren kişi şifreyi değiştirip hesabı kalıcı olarak alamasın; mevcut şifreyi tahmin etmeye çalışırsa girişteki gibi 15 dakika kilitlenir |
+| Grafik birimi döneme göre seçilir | 365 günlük sütun okunamaz, 7 günü hafta olarak göstermek tek sütun verir. Başta ve sonda yarım kalan hafta/ay yalnızca dönem içindeki günleriyle sayılır; böylece sütunların toplamı özet sayılarına eşittir |
+| Not formundaki sağlık seçimi kaldırıldı | Aynı bilginin iki yerden değiştirilmesi kafa karıştırıyordu ("hangisi geçerli?"). Notun durumla etiketlenmesi korunarak günlükteki bilgi kaybolmadı |
+
+### Açık konular
+
+- **Şifre değişince açık oturumlar kapanmıyor.** Eski token süresi dolana kadar (en fazla 8 saat) geçerli kalıyor.
+  Çözümü token'a sürüm numarası eklemek ve her istekte veritabanıyla karşılaştırmak; şimdilik bilinen sınır olarak
+  bırakıldı.
+- `V13` henüz gerçek PostgreSQL'de uygulanmadı (Docker Desktop açılmıyor; yalnızca H2'de doğrulandı). Docker
+  düzeltilince Gün 7'den önce denenecek.
+

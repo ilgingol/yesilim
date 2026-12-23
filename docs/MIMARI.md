@@ -54,8 +54,9 @@ Hibernate şemayı değiştirmez, yalnızca entity'lerle uyumunu doğrular (`ddl
 | V8 | `V8__notlar_saglik_fotograf.sql` | `plant.health` (sağlık durumu), `plant.photo_updated_at`; `plant_note` (bakım günlüğü), `plant_photo` (bitki başına bir fotoğraf, en fazla 2 MB; JPEG/PNG/WebP) |
 | V9 | `V9__kullanici_rolu_ve_katalog_yonetimi.sql` | `app_user.role` (varsayılan `USER`); yeni katalog türleri için `plant_species_seq` (1000'den başlar) |
 | V10 | `V10__bahcivan_rolu.sql` | Rol kısıtına `GARDENER` (bahçıvan) eklendi |
-| V12 | `V12__konum_secimi.sql` | `app_user.location_chosen`: kullanıcı şehrini kendisi seçti mi; şehri İstanbul'dan farklı olan mevcut kullanıcılar seçmiş sayıldı |
 | V11 | `V11__bahcivana_sor.sql` | `plant_question`: bahçıvana sorulan sorular, teşhis, yanıt ve önerilen sulama aralığı; bitkiyle birlikte silinir, bahçıvanın hesabı silinirse yanıtı kalır |
+| V12 | `V12__konum_secimi.sql` | `app_user.location_chosen`: kullanıcı şehrini kendisi seçti mi; şehri İstanbul'dan farklı olan mevcut kullanıcılar seçmiş sayıldı |
+| V13 | `V13__katalog_genisletme.sql` | Kataloğa 87 tür daha (toplam 119). Evcil hayvana zehirliliği kaynaklarda kesin olmayan türler ihtiyaten "zehirli" işaretlendi |
 
 Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 
@@ -70,23 +71,27 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 | İmza anahtarı | `JWT_SECRET` ortam değişkeni (en az 32 bayt); repoda yoktur |
 | Yetkilendirme | Her bitki sorgusu sahibe göre filtrelenir; başka kullanıcının bitkisi `404` döner. Role bağlı uçlar aşağıda |
 | Bilgi sızıntısına karşı | Yanlış şifre ve kayıtsız e-posta aynı yanıtı alır |
+| Kaba kuvvet saldırısına karşı | Aynı e-postayla 15 dakika içinde 5 hatalı denemeden sonra giriş 15 dakika kapanır (`429 Too Many Requests` + `Retry-After`). Kilit sürerken doğru şifre de reddedilir; kayıtsız e-postalar da sayılır, böylece kilit e-postanın kayıtlı olup olmadığını ele vermez (`LoginAttemptGuard`) |
 
 ## Roller
 
 | Rol | Yapabildikleri |
 |---|---|
-| Kullanıcı (`USER`) | Kendi bitkileri, bakım kayıtları, notlar, takvim ve istatistikler. Yeni hesaplar bu rolle açılır |
-| Bahçıvan (`GARDENER`) | Ek olarak kullanıcı sorularını yanıtlar (`/api/gardener/**`, arayüzde `/bahcivan`) ve bitki kataloğunu düzenler (`/api/catalog/**`, `/bahcivan/katalog`) |
-| Yönetici (`ADMIN`) | Ek olarak kullanıcıları ve rollerini yönetir, genel özeti görür (`/api/admin/**`, arayüzde `/yonetim`) |
+| Kullanıcı (`USER`) | Kendi bitkileri, bakım kayıtları, notlar, takvim, istatistikler, konum ve bahçıvana sorular. Yeni hesaplar bu rolle açılır |
+| Bahçıvan (`GARDENER`) | Yalnızca kullanıcı sorularını yanıtlar (`/api/gardener/**`, arayüzde `/bahcivan`) ve bitki kataloğunu düzenler (`/api/catalog/**`, `/bahcivan/katalog`) |
+| Yönetici (`ADMIN`) | Yalnızca kullanıcıları ve rollerini yönetir, genel özeti görür (`/api/admin/**`, arayüzde `/yonetim`) |
+| Hepsi | Kendi hesap bilgisi, ad ve şifre değiştirme (`/api/auth/me`, `/api/me/name`, `/api/me/password`), kataloğu okuma (`/api/species`) |
 
 | Konu | Karar |
 |---|---|
-| Görev ayrılığı | Her hesabın tek rolü vardır. Yönetici kataloğu düzenleyemez (bitki bilgisi bahçıvanın uzmanlığıdır), bahçıvan kullanıcıları yönetemez |
+| Görev ayrılığı | Her hesabın tek rolü vardır ve roller birbirinin işini yapamaz: yönetici ve bahçıvan kullanıcı uçlarını kullanamaz (`403`), yönetici kataloğu düzenleyemez (bitki bilgisi bahçıvanın uzmanlığıdır), bahçıvan kullanıcıları yönetemez. `SecurityConfig`'te tanımsız her uç varsayılan olarak yalnızca Kullanıcı'ya açıktır |
+| Rol değişince bitkiler | Bahçıvan veya yönetici yapılan kullanıcının bitkileri silinmez ama erişilemez olur; arayüz bu yüzden bitkisi olan kullanıcının rolünü onayla değiştirir |
 | Rolün okunduğu yer | Rol token'a yazılmaz; role bağlı her istekte veritabanından okunur (`RoleAccess`). Rolü değiştirilen kullanıcı token süresini (8 saat) beklemeden yeni yetkisine geçer. Ek sorgu yalnızca role bağlı uçlarda yapılır |
 | İlk yönetici | `YESILIM_ADMIN_EMAILS` ortam değişkenindeki adresler (virgülle ayrılmış): kayıtta doğrudan, kayıtlıysa açılışta yönetici yapılır. E-postalar repoda değil ortamda durur. Listeden çıkarmak rolü geri almaz; bu bilinçli bir yönetici işlemidir |
 | Yöneticisiz kalmama | Yönetici kendi rolünü değiştiremez; işlemi yapan yönetici her zaman kalır |
 | Gizlilik | Yönetici kullanıcıların bitkilerini, notlarını ve fotoğraflarını görmez; yalnızca sayıları görür. Bahçıvan yalnızca hakkında soru sorulan bitkiyi görür; soranın e-postası ve notları paylaşılmaz (soru formunda da yazar) |
-| Girişte rol seçimi | Yalnızca ilk açılacak sayfayı belirler, sunucuya gönderilmez ve yetki vermez. Hesapta olmayan bir rol seçilirse hesabın kendi sayfası açılır ve kullanıcı bilgilendirilir |
+| Girişte rol seçimi | Yalnızca ilk açılacak sayfayı belirler, sunucuya gönderilmez ve yetki vermez. Hesapta olmayan bir rol seçilirse hesabın kendi sayfası açılır ve kullanıcı bilgilendirilir. Başka rolün sayfasına elle gidilirse kişi kendi rolünün sayfasına yönlendirilir |
+| Şifre değiştirme | Mevcut şifre istenir; yanlış denemeler girişle aynı sayaca yazılır ve 5 denemede hesap 15 dakika kilitlenir. Bilinen sınır: önceden verilmiş token'lar süreleri dolana kadar (en fazla 8 saat) geçerli kalır |
 | Yanıtlar | Token'sız istek `401`, yetkisi olmayan kullanıcı `403`. Arayüzdeki rol kontrolü yalnızca kolaylıktır; asıl denetim sunucudadır |
 | Katalog önbelleği | Katalog düzenlenebildiği için 1 saatlik önbellek yerine `ETag` + `no-cache`: değişmediyse `304`, değiştiyse hemen güncel |
 
@@ -113,6 +118,9 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 | Dış mekân + o gün ≥ 5 mm yağış | 1 gün ertelenir (art arda yağmurlu günlerde her biri için) |
 | Sulamadan önceki gün ≥ 30 °C | 1 gün öne çekilir (bugünden önceye değil) |
 
+Plan, tarihi belirleyen kuralı da döndürür (`cause`: `NORMAL`, `OVERDUE`, `HEAT`, `RAIN`, `SEASON`). Arayüz "hava hangi
+bitkiyi nasıl etkiliyor" listesini ve bitki kartındaki hava etiketini bundan üretir; açıklama metnini ayrıştırmaz.
+
 ## Takvim ve istatistik
 
 | Konu | Karar |
@@ -120,7 +128,7 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 | Gelecek tarihler | İlk tarih hava ve mevsim kurallarıyla hesaplanan plandır; sonrası aralık kadar ileri tekrar edilir ve her adımda o tarihin mevsimi uygulanır (ör. haziranda aralık kısalır). Hava tahmini birkaç gün öteye uzanmadığı için sonraki tekrarlar tahmindir; arayüz bunu belirtir |
 | Geçmiş | Bakım geçmişindeki kayıtlar; tüm bitkiler tek sorguda (`join fetch`) okunur |
 | Zamanında sulama | Bir sulama, önceki sulamadan en fazla "mevsime göre aralık + 1 gün" sonra yapıldıysa zamanındadır. Tolerans, yağmur nedeniyle ertelenen sulamaların gecikme sayılmaması içindir. Öncesi bilinmeyen ilk kayıt orana katılmaz; değerlendirilecek kayıt yoksa oran boştur (0 değil) |
-| Grafik | Haftalık etkinlik yığılmış sütun grafiği; renkler renk körlüğü ve kontrast denetiminden geçirildi (açık ve koyu tema ayrı). Her sütunun ekran okuyucu etiketi ve tablo görünümü vardır |
+| Grafik | Seçilen dönemin yığılmış sütun grafiği (sulama + gübreleme). Sütun birimi döneme göre seçilir: 31 güne kadar günlük, 120 güne kadar haftalık (pazartesi–pazar), daha uzunsa aylık; böylece 7 ile 30 sütun arasında kalır. Dönemin başına ve sonuna denk gelen yarım hafta/ay yalnızca dönem içindeki günleriyle sayılır, sütunların toplamı özet sayılarına eşittir. Renkler renk körlüğü ve kontrast denetiminden geçirildi (açık ve koyu tema ayrı). Her sütunun ekran okuyucu etiketi ve tablo görünümü vardır |
 
 ## Bahçıvana sor
 
@@ -144,7 +152,7 @@ Geçmiş hava verisi saklanmadığından bahçıvan geçmiş havayı değil tahm
 | Konu | Karar |
 |---|---|
 | Varsayılan şehir | Şehir seçmeyen kullanıcı İstanbul'dadır; `locationChosen = false` olduğu sürece Bugün sayfası hava durumunun hangi şehre göre olduğunu söyler ve seçim ister |
-| "Konumumu bul" | Tarayıcının konum servisi yalnızca düğmeye basılınca kullanılır. Koordinat tarayıcıda ~1 km'ye (iki basamak) yuvarlanıp gönderilir |
+| "Konumumu bul" | Tarayıcının konum servisi yalnızca düğmeye basılınca kullanılır. Koordinat tarayıcıda ~1 km'ye (iki basamak) yuvarlanıp gönderilir. İzin reddedilmişse tarayıcı bir daha sormaz; mesaj iznin site ayarlarından açılabileceğini söyler |
 | İl adı | `NearestProvince`: 81 il merkezi uygulamanın içinde, en yakını haversine uzaklığıyla seçilir. Dış servis yok: Open-Meteo koordinattan ad vermez, başka servisler konumu üçüncü tarafa gönderir. Kaydedilen koordinat il merkezi değil kullanıcının konumudur |
 | Yurt dışı | 150 km içinde il yoksa konum "Konumum" adıyla kaydedilir; hava tahmini yine bulunulan yer için alınır |
 
@@ -185,14 +193,19 @@ eski biçimde gelmezse boş kalır ve yanlış uyarı üretilmez).
 
 ## REST API
 
-`/api/auth/register` ve `/api/auth/login` dışındaki tüm uçlar JWT ister (yoksa `401`).
-Hatalar RFC 7807 (`application/problem+json`) biçiminde döner.
+`/api/auth/register` ve `/api/auth/login` dışındaki tüm uçlar JWT ister (yoksa `401`). İşaretsiz uçlar yalnızca
+Kullanıcı rolüne açıktır; **Bahçıvan**, **Yönetici** ve **Her rol** işaretlileri dışında başka rol `403` alır (bkz. Roller).
+Hatalar RFC 7807 (`application/problem+json`) biçiminde, Türkçe döner. Alan hatalarında `errors` nesnesi alan adı → mesaj
+eşlemesi taşır. Bozuk JSON, yanlış alan tipi ve eksik parametre `400`, desteklenmeyen metot `405`, JSON olmayan gövde
+`415` alır; ayrıştırıcının iç ayrıntıları yanıta yazılmaz.
 
 | Metot | Uç | Açıklama |
 |---|---|---|
 | POST | `/api/auth/register` | Kayıt (`201`; geçersizse `400`, e-posta kayıtlıysa `409`) |
-| POST | `/api/auth/login` | Giriş; erişim token'ı döner (hatalıysa `401`) |
-| GET | `/api/auth/me` | Giriş yapmış kullanıcının bilgisi |
+| POST | `/api/auth/login` | Giriş; erişim token'ı döner (hatalıysa `401`, çok fazla hatalı denemede `429`) |
+| GET | `/api/auth/me` | **Her rol.** Giriş yapmış kullanıcının bilgisi |
+| PUT | `/api/me/name` | **Her rol.** Görünen adı değiştirme (boşluklar kırpılır, en fazla 100 karakter) |
+| PUT | `/api/me/password` | **Her rol.** Şifre değiştirme (`204`); mevcut şifre yanlışsa `400` + `errors.currentPassword`, yeni şifre 8–72 karakter olmalı ve eskisiyle aynı olamaz, çok fazla yanlış denemede `429` |
 | GET | `/api/plants` | Kullanıcının bitkileri ve hesaplanan sulama planları |
 | GET | `/api/plants/{id}` | Tek bitki (yoksa veya başkasınınsa `404`) |
 | POST | `/api/plants` | Bitki ekle (`201`; geçersizse `400`) |
@@ -200,13 +213,13 @@ Hatalar RFC 7807 (`application/problem+json`) biçiminde döner.
 | POST | `/api/plants/{id}/water` | Son sulamayı bugüne çek |
 | POST | `/api/plants/{id}/fertilize` | Son gübrelemeyi bugüne çek |
 | GET | `/api/plants/{id}/history` | Bakım geçmişi (en yeni önce, en fazla 50 kayıt) |
-| GET | `/api/species` | Bitki kataloğu, Türkçe alfabetik sırada (tarayıcıda 1 saat önbelleğe alınabilir) |
+| GET | `/api/species` | **Her rol.** Bitki kataloğu (119 tür), Türkçe alfabetik sırada; `ETag` ile, değişmediyse `304` |
 | GET / POST | `/api/plants/{id}/notes` | Bakım günlüğü (son 50 not) / not ekleme; sağlık durumu bildirilirse bitkinin durumu güncellenir |
 | DELETE | `/api/plants/{id}/notes/{noteId}` | Notu silme |
 | PUT | `/api/plants/{id}/health` | Sağlık durumunu değiştirme (`HEALTHY`, `NEEDS_ATTENTION`, `SICK`) |
 | GET / PUT / DELETE | `/api/plants/{id}/photo` | Fotoğrafı indirme (ETag ile) / yükleme (multipart, alan adı `file`) / kaldırma |
 | GET | `/api/calendar?month=2026-12` | Ayın bakım takvimi: yapılanlar (`DONE`), planlananlar (`PLANNED`), gecikenler (`OVERDUE`, bugüne yazılır); en fazla 12 ay öncesi/sonrası |
-| GET | `/api/stats?days=30` | Son 7–365 günün bakım sayıları, zamanında sulama oranı, son 12 haftanın etkinliği, sağlık dağılımı, bitki bazında özet |
+| GET | `/api/stats?days=30` | Son 7–365 günün bakım sayıları, zamanında sulama oranı, dönemin grafiği (`activityUnit`: `DAY`/`WEEK`/`MONTH`, `activity`: sütunlar), sağlık dağılımı, bitki bazında özet |
 | POST | `/api/plants/{id}/questions` | Bitki için bahçıvana soru sorma (`201`; yanıt bekleyen soru varsa `409`) |
 | GET | `/api/questions` | Kullanıcının soruları ve yanıtları, en yeni önce |
 | POST | `/api/questions/seen` | Bütün yanıtları okundu sayma |
@@ -228,13 +241,18 @@ Hatalar RFC 7807 (`application/problem+json`) biçiminde döner.
 
 ## Arayüz
 
-React 19 + TypeScript (Vite). Her kategori için el çizimi SVG bitki illüstrasyonu (dış görsel yok), açık/karanlık tema
-(seçim tarayıcıda saklanır, yoksa işletim sisteminin tercihi), sade giriş animasyonları (`prefers-reduced-motion`'a uyar). Sayfalar: Bugün, Bitkilerim, bitki ayrıntısı (bakım geçmişi), bitki formu, Takvim, İstatistik, Bahçıvana sor, Ayarlar,
+React 19 + TypeScript (Vite). Her katalog türü için kendine özgü SVG bitki çizimi (dış görsel yok; aşağıya bakın), açık/karanlık tema
+(seçim tarayıcıda saklanır, yoksa işletim sisteminin tercihi), sade giriş animasyonları (`prefers-reduced-motion`'a uyar). Sayfalar: Bugün, Bitkilerim, bitki ayrıntısı (bakım geçmişi), bitki formu, Takvim, İstatistik, Bahçıvana sor, Ayarlar (hesap ve konum),
 üç sütunlu giriş (tanıtım, rol seçimli form, roller) ve üç adımlı kayıt (hesap, şehir, ilk bitki). Mobilde alt menüye geçen duyarlı tasarım. Önemli öğelerde `data-testid` bulunur (Selenium için).
 
 Bahçıvan (`/bahcivan`) ve yönetici (`/yonetim`) panelleri `PanelLayout` iskeletini kullanır: yan menü ve role özel renkler
 (kullanıcı yeşil/krem, bahçıvan kiremit, yönetici lacivert). Panel yalnızca renk değişkenlerini değiştirir, bileşenler ortaktır.
-Hesap tektir; "Bitkilerime geç" ile kullanıcı sayfalarına dönülür.
+Panelden kullanıcı sayfalarına geçiş yoktur; her panelde ad ve şifre için "Hesabım" sayfası bulunur.
+
+**Bitki çizimleri:** Fotoğraf yerine her türün bir "tarifi" vardır (`plantArt/looks.ts`: büyüme biçimi, yaprak şekli,
+renk, desen, çiçek, meyve, saksı). Tek bir çizim motoru (`plantArt/draw.tsx`) tarifi SVG'ye dönüştürür. Tarifi olmayan
+tür (bahçıvanın sonradan eklediği) kategorisinin tarifini, adından türetilen renk ve saksıyla alır; sonuç her açılışta
+aynıdır. Bir test, migration'lardaki her türün tarifi olduğunu ve hiçbir iki türün aynı tarifi paylaşmadığını denetler.
 
 | Ortam | Nasıl çalışır |
 |---|---|

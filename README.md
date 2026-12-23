@@ -18,20 +18,23 @@ Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulam
 
 - Kayıt ve giriş; her kullanıcı yalnızca kendi bitkilerini görür (Spring Security, JWT, BCrypt)
 - Modern, mobil uyumlu React arayüzü (telefonda alt menü)
-- **"Bugün" paneli:** günün havası, bugün yapılacak bakım işleri (gecikenler önce) ve önümüzdeki 3 günde yaklaşanlar
+- **"Bugün" paneli:** bugün yapılacak bakım işleri (gecikenler önce), önümüzdeki 3 günde yaklaşanlar ve
+  **havanın hangi bitkiyi nasıl etkilediği** (yağmurda erteleme, sıcakta öne çekme, mevsim)
 - **Hava uyarıları:** don, kavurucu sıcak, fırtına ve sağanak için dış mekân bitkilerine özel uyarı ve öneri
 - **Anlık hava:** şu anki ve hissedilen sıcaklık, günün en yüksek/en düşük değerleri, rüzgâr
 - **Mevsime göre sulama:** kışın sulama aralıkları uzar, yazın kısalır
-- **Bitki kataloğu:** 32 tür; seçince sulama/gübreleme aralığı otomatik dolar, ışık ihtiyacı, bakım zorluğu,
+- **Bitki kataloğu:** 119 tür; seçince sulama/gübreleme aralığı otomatik dolar, ışık ihtiyacı, bakım zorluğu,
   evcil hayvanlar için zehirlilik uyarısı ve bakım ipucu gösterilir
-- Her bitki türü için çizim, açık / karanlık tema
+- Her katalog türü için kendine özgü çizim (fotoğraf veya dış görsel yok), açık / karanlık tema
 - **Bahçıvana sor:** bitkinin fotoğrafıyla soru sorulur, bahçıvan teşhis ve sulama önerisi yazar, öneri tek tuşla plana uygulanır
-- **Roller:** Kullanıcı, Bahçıvan (soruları yanıtlar, bitki kataloğunu düzenler), Yönetici (kullanıcıları ve rolleri yönetir,
-  genel özeti görür); bahçıvan ve yöneticinin ayrı panelleri vardır
+- **Roller:** Kullanıcı (bitkilerine bakar), Bahçıvan (soruları yanıtlar, bitki kataloğunu düzenler), Yönetici (kullanıcıları
+  ve rolleri yönetir, genel özeti görür). Roller tamamen ayrıdır; her rolün kendi paneli vardır
+- **Hesap ayarları:** her rol adını ve şifresini değiştirebilir (şifre değişiminde mevcut şifre istenir)
 - **Haftalık plan:** önümüzdeki 7 günün havası ve bakım işleri yan yana
 - **Kolay başlangıç:** üç adımlı kayıt (hesap, şehir, ilk bitki)
 - **Bakım takvimi:** ay görünümünde yapılan, planlanan ve geciken sulama/gübrelemeler
-- **İstatistikler:** dönem seçimiyle bakım sayıları, zamanında sulama oranı, 12 haftalık grafik, sağlık dağılımı
+- **İstatistikler:** dönem seçimiyle (1 hafta – 1 yıl) bakım sayıları, zamanında sulama oranı, döneme göre günlük,
+  haftalık veya aylık grafik, sağlık dağılımı
 - **Bakım günlüğü:** notlar, sağlık durumu (sağlıklı / ilgi istiyor / hasta), bitki fotoğrafı; ilgi bekleyen bitkiler Bugün panelinde
 - Bitki ekleme, düzenleme, silme; "Suladım" / "Gübreledim" ile tek tıkla kayıt
 - **Bakım geçmişi:** her bitkinin sulama ve gübreleme tarihçesi
@@ -41,7 +44,7 @@ Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulam
 - Hava durumuna göre akıllı sulama takvimi:
   - Dış mekân bitkileri için yağmurlu günlerde (≥ 5 mm) sulama ertelenir
   - Sıcak havalarda (≥ 30 °C) sulama bir gün öne çekilir
-- JSON REST API (`/api/auth`, `/api/plants`), hatalar RFC 7807 biçiminde
+- JSON REST API (`/api/auth`, `/api/plants`, …), hatalar Türkçe ve RFC 7807 biçiminde
 - Gübreleme takvimi: dış mekân bitkileri yağmurlu ve aşırı sıcak günlerde gübrelenmez
 
 ## Klasör yapısı
@@ -102,11 +105,11 @@ Ayrıntılar: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md)
 
 ## Mevcut durum
 
-- **Testler:** 284 otomatik test (129 backend unit, 92 entegrasyon, 63 arayüz), hepsi geçiyor.
-- **Arayüz:** React; Bugün paneli, bitki kartları, bakım geçmişi, şehir seçimi.
+- **Testler:** 431 otomatik test (166 backend unit, 133 entegrasyon, 132 arayüz), hepsi geçiyor.
+- **Arayüz:** React; Bugün paneli, takvim, istatistik, bahçıvan ve yönetici panelleri, 119 türlük resimli katalog.
 - **Hava durumu:** OpenWeatherMap + Open-Meteo yedeği, önbellek, şehir seçimi.
 - **Veritabanı:** PostgreSQL 17, şema Flyway migration'larıyla sürümleniyor.
-- **Güvenlik:** Kayıt/giriş, JWT, Content-Security-Policy, kullanıcılar arası veri izolasyonu.
+- **Güvenlik:** Kayıt/giriş, JWT, Content-Security-Policy, kullanıcılar arası veri izolasyonu, tam rol ayrımı, giriş denemesi sınırı (kaba kuvvet koruması).
 - **Pipeline:** Unit Test (backend + frontend) → Integration Test çalışıyor; E2E, AI Agent ve Deploy aşamaları planlandı.
 - Plan ve aşamalar: [docs/GELISTIRME_PLANI.md](docs/GELISTIRME_PLANI.md) · Günlük ilerleme ve kararlar: [docs/ILERLEME.md](docs/ILERLEME.md)
 
