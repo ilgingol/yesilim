@@ -133,7 +133,7 @@ public class ApiExceptionHandler {
                 "İstek gövdesi application/json olmalıdır");
     }
 
-    private static ProblemDetail problem(HttpStatus status, String title, String detail) {
+    static ProblemDetail problem(HttpStatus status, String title, String detail) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setTitle(title);
         return problem;

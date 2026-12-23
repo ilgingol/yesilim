@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -64,9 +65,23 @@ class ApiErrorsIT extends ApiIntegrationTest {
 
     @Test
     void unsupportedMethodGetsMethodNotAllowed() throws Exception {
-        // Yöntem uyuşmazlığı controller seçilmeden önce oluşur; Spring'in kendi 405 yanıtı yeterlidir.
+        // Yöntem uyuşmazlığı controller seçilmeden önce oluşur; yine de yanıt diğer hatalarla aynı biçimdedir.
         mvc.perform(withToken(patch("/api/plants"), token))
-                .andExpect(status().isMethodNotAllowed());
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Desteklenmeyen metot"))
+                .andExpect(jsonPath("$.detail").value("PATCH bu adreste kullanılamaz"))
+                .andExpect(header().string("Allow", "GET, POST"));
+    }
+
+    @Test
+    void unknownApiAddressGetsTurkishNotFound() throws Exception {
+        mvc.perform(withToken(get("/api/plants/1/olmayan-adres"), token))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Adres bulunamadı"))
+                .andExpect(jsonPath("$.detail").value("Böyle bir adres yok: /api/plants/1/olmayan-adres"))
+                .andExpect(jsonPath("$.timestamp").doesNotExist());
     }
 
     @Test
