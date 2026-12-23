@@ -3,6 +3,8 @@ package com.yesilim.user;
 import com.yesilim.model.Location;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -38,6 +40,14 @@ public class AppUser {
     @Embedded
     private Location location = Location.DEFAULT;
 
+    /** Kullanıcı şehrini kendisi seçti mi (V12)? Seçmediyse arayüz varsayılan şehri onaylamasını ister. */
+    @Column(name = "location_chosen", nullable = false)
+    private boolean locationChosen;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private Role role = Role.USER;
+
     protected AppUser() {
     }
 
@@ -54,8 +64,17 @@ public class AppUser {
     public String getDisplayName() { return displayName; }
     public Instant getCreatedAt() { return createdAt; }
     public Location getLocation() { return location; }
+    public Role getRole() { return role; }
+    public boolean isLocationChosen() { return locationChosen; }
+    public boolean isAdmin() { return role == Role.ADMIN; }
+    public boolean hasRole(Role role) { return this.role == role; }
+
+    public void changeRole(Role role) {
+        this.role = role;
+    }
 
     public void changeLocation(Location location) {
         this.location = location;
+        this.locationChosen = true;
     }
 }

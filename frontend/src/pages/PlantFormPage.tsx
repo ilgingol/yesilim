@@ -3,12 +3,15 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { api, ApiError } from '../api';
 import { ErrorState } from '../components/ErrorState';
+import { SpeciesPicker } from '../components/SpeciesPicker';
 import { Spinner } from '../components/Spinner';
 import { useToast } from '../components/Toast';
 import { todayIso } from '../format';
-import type { PlantInput } from '../types';
+import type { PlantInput, Species } from '../types';
+import { useCatalog } from '../useCatalog';
 
 interface FormState {
+  speciesId: number | null;
   name: string;
   species: string;
   wateringIntervalDays: string;
@@ -20,6 +23,7 @@ interface FormState {
 }
 
 const emptyForm = (): FormState => ({
+  speciesId: null,
   name: '',
   species: '',
   wateringIntervalDays: '3',
@@ -40,6 +44,7 @@ export function toPlantInput(form: FormState): PlantInput {
     lastWatered: form.lastWatered,
     fertilizingIntervalDays: form.trackFertilizing ? Number(form.fertilizingIntervalDays) : null,
     lastFertilized: form.trackFertilizing && form.lastFertilized ? form.lastFertilized : null,
+    speciesId: form.speciesId,
   };
 }
 
@@ -55,11 +60,14 @@ export function PlantFormPage() {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const catalog = useCatalog();
+  const selectedSpecies = form.speciesId === null ? null : catalog.byId.get(form.speciesId) ?? null;
 
   useEffect(() => {
     if (editingId === null) return;
     api.plant(editingId)
       .then((plant) => setForm({
+        speciesId: plant.speciesId,
         name: plant.name,
         species: plant.species ?? '',
         wateringIntervalDays: String(plant.wateringIntervalDays),
@@ -75,6 +83,23 @@ export function PlantFormPage() {
 
   const set = <K extends keyof FormState>(field: K, value: FormState[K]) =>
     setForm((current) => ({ ...current, [field]: value }));
+
+  /** Katalogdan seçilen türün önerilen değerlerini forma uygular. Kullanıcının kendi yazdığı ad korunur. */
+  function selectSpecies(species: Species | null) {
+    setForm((current) => {
+      if (species === null) return { ...current, speciesId: null };
+      const nameIsDefault = current.name.trim() === '' || current.name === selectedSpecies?.commonName;
+      return {
+        ...current,
+        speciesId: species.id,
+        name: nameIsDefault ? species.commonName : current.name,
+        species: species.scientificName,
+        wateringIntervalDays: String(species.wateringIntervalDays),
+        trackFertilizing: species.fertilizingIntervalDays !== null || current.trackFertilizing,
+        fertilizingIntervalDays: String(species.fertilizingIntervalDays ?? current.fertilizingIntervalDays),
+      };
+    });
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -114,6 +139,14 @@ export function PlantFormPage() {
       {error && <div className="alert alert-error" role="alert" data-testid="form-error">{error}</div>}
 
       <form onSubmit={handleSubmit} className="card form" data-testid="plant-form" noValidate>
+        {catalog.species.length > 0 && (
+          <div className="field">
+            <span>Tür <em className="optional">katalogdan seçerseniz bakım değerleri otomatik dolar</em></span>
+            <SpeciesPicker species={catalog.species} selected={selectedSpecies} onSelect={selectSpecies} />
+            {fieldError('speciesId')}
+          </div>
+        )}
+
         <label className="field">
           <span>Bitki adı</span>
           <input id="name" required maxLength={100} value={form.name} onChange={(e) => set('name', e.target.value)}
@@ -122,7 +155,7 @@ export function PlantFormPage() {
         </label>
 
         <label className="field">
-          <span>Tür <em className="optional">isteğe bağlı</em></span>
+          <span>Bilimsel ad <em className="optional">isteğe bağlı</em></span>
           <input id="species" maxLength={150} value={form.species} onChange={(e) => set('species', e.target.value)}
                  placeholder="ör. Ocimum basilicum" />
           {fieldError('species')}

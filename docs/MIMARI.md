@@ -14,6 +14,7 @@ Spring Security ─┬─ /api/**   : JWT (Bearer) doğrulaması, durumsuz
             │
             ▼
        TodayService ─► PlantService ─► WateringScheduler, FertilizingScheduler (bakım kuralları, saf Java)
+            └─► WeatherAlertService (hava uyarıları, saf Java)
             │        └─────► WeatherService (arayüz)
             │                  └── ResilientWeatherService (önbellek + yedeğe geçiş)
             │                        ├── 1. OpenWeatherMapProvider ──► OpenWeatherMap API
@@ -27,6 +28,8 @@ Spring Security ─┬─ /api/**   : JWT (Bearer) doğrulaması, durumsuz
 |---|---|---|
 | Güvenlik | Kimlik doğrulama, token üretimi, giriş yapan kullanıcının belirlenmesi | `com.yesilim.security` |
 | Kullanıcı | Kayıt, şifre özeti, kullanıcı sorguları | `com.yesilim.user` |
+| Katalog | Bitki türleri ve önerilen bakım profilleri | `com.yesilim.catalog` |
+| Danışma | "Bahçıvana sor": sorular, yanıtlar, önerinin uygulanması | `com.yesilim.advice` |
 | Arayüz | Sayfalar, oturum, API istemcisi; derlenip jar'a gömülür | `frontend/src` |
 | Web | HTTP isteklerini karşılar, doğrulama hatalarını döner | `com.yesilim.web` |
 | Servis | İş akışı: bitkileri getir, hava tahminini al, takvimi hesapla | `com.yesilim.service` |
@@ -46,6 +49,13 @@ Hibernate şemayı değiştirmez, yalnızca entity'lerle uyumunu doğrular (`ddl
 | V3 | `V3__kullanici_konumu.sql` | Kullanıcının şehri ve koordinatları (varsayılan İstanbul); koordinat aralığı kısıtları |
 | V4 | `V4__gubreleme_takvimi.sql` | İsteğe bağlı gübreleme aralığı (7–180 gün) ve son gübreleme tarihi |
 | V5 | `V5__bakim_gecmisi.sql` | `care_event` tablosu: sulama/gübreleme geçmişi; bitkiyle birlikte silinir, aynı gün aynı işlem bir kez kaydedilir |
+| V6 | `V6__bitki_katalogu.sql` | `plant_species`: 32 türün bakım profili (sulama/gübreleme aralığı, ışık, zorluk, evcil hayvan zehirliliği, ipucu); salt okunur referans verisi |
+| V7 | `V7__bitki_tur_baglantisi.sql` | `plant.species_id`: bitkinin katalogdaki türü (isteğe bağlı) |
+| V8 | `V8__notlar_saglik_fotograf.sql` | `plant.health` (sağlık durumu), `plant.photo_updated_at`; `plant_note` (bakım günlüğü), `plant_photo` (bitki başına bir fotoğraf, en fazla 2 MB; JPEG/PNG/WebP) |
+| V9 | `V9__kullanici_rolu_ve_katalog_yonetimi.sql` | `app_user.role` (varsayılan `USER`); yeni katalog türleri için `plant_species_seq` (1000'den başlar) |
+| V10 | `V10__bahcivan_rolu.sql` | Rol kısıtına `GARDENER` (bahçıvan) eklendi |
+| V12 | `V12__konum_secimi.sql` | `app_user.location_chosen`: kullanıcı şehrini kendisi seçti mi; şehri İstanbul'dan farklı olan mevcut kullanıcılar seçmiş sayıldı |
+| V11 | `V11__bahcivana_sor.sql` | `plant_question`: bahçıvana sorulan sorular, teşhis, yanıt ve önerilen sulama aralığı; bitkiyle birlikte silinir, bahçıvanın hesabı silinirse yanıtı kalır |
 
 Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 
@@ -58,8 +68,27 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 | Tarayıcı güvenliği | `Content-Security-Policy` yalnızca uygulamanın kendi betik ve stillerine izin verir (dışarıdan betik yüklenemez); `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy` |
 | Şifre saklama | BCrypt; şifrenin kendisi hiçbir yerde saklanmaz veya yanıtlarda dönmez |
 | İmza anahtarı | `JWT_SECRET` ortam değişkeni (en az 32 bayt); repoda yoktur |
-| Yetkilendirme | Her bitki sorgusu sahibe göre filtrelenir; başka kullanıcının bitkisi `404` döner |
+| Yetkilendirme | Her bitki sorgusu sahibe göre filtrelenir; başka kullanıcının bitkisi `404` döner. Role bağlı uçlar aşağıda |
 | Bilgi sızıntısına karşı | Yanlış şifre ve kayıtsız e-posta aynı yanıtı alır |
+
+## Roller
+
+| Rol | Yapabildikleri |
+|---|---|
+| Kullanıcı (`USER`) | Kendi bitkileri, bakım kayıtları, notlar, takvim ve istatistikler. Yeni hesaplar bu rolle açılır |
+| Bahçıvan (`GARDENER`) | Ek olarak kullanıcı sorularını yanıtlar (`/api/gardener/**`, arayüzde `/bahcivan`) ve bitki kataloğunu düzenler (`/api/catalog/**`, `/bahcivan/katalog`) |
+| Yönetici (`ADMIN`) | Ek olarak kullanıcıları ve rollerini yönetir, genel özeti görür (`/api/admin/**`, arayüzde `/yonetim`) |
+
+| Konu | Karar |
+|---|---|
+| Görev ayrılığı | Her hesabın tek rolü vardır. Yönetici kataloğu düzenleyemez (bitki bilgisi bahçıvanın uzmanlığıdır), bahçıvan kullanıcıları yönetemez |
+| Rolün okunduğu yer | Rol token'a yazılmaz; role bağlı her istekte veritabanından okunur (`RoleAccess`). Rolü değiştirilen kullanıcı token süresini (8 saat) beklemeden yeni yetkisine geçer. Ek sorgu yalnızca role bağlı uçlarda yapılır |
+| İlk yönetici | `YESILIM_ADMIN_EMAILS` ortam değişkenindeki adresler (virgülle ayrılmış): kayıtta doğrudan, kayıtlıysa açılışta yönetici yapılır. E-postalar repoda değil ortamda durur. Listeden çıkarmak rolü geri almaz; bu bilinçli bir yönetici işlemidir |
+| Yöneticisiz kalmama | Yönetici kendi rolünü değiştiremez; işlemi yapan yönetici her zaman kalır |
+| Gizlilik | Yönetici kullanıcıların bitkilerini, notlarını ve fotoğraflarını görmez; yalnızca sayıları görür. Bahçıvan yalnızca hakkında soru sorulan bitkiyi görür; soranın e-postası ve notları paylaşılmaz (soru formunda da yazar) |
+| Girişte rol seçimi | Yalnızca ilk açılacak sayfayı belirler, sunucuya gönderilmez ve yetki vermez. Hesapta olmayan bir rol seçilirse hesabın kendi sayfası açılır ve kullanıcı bilgilendirilir |
+| Yanıtlar | Token'sız istek `401`, yetkisi olmayan kullanıcı `403`. Arayüzdeki rol kontrolü yalnızca kolaylıktır; asıl denetim sunucudadır |
+| Katalog önbelleği | Katalog düzenlenebildiği için 1 saatlik önbellek yerine `ETag` + `no-cache`: değişmediyse `304`, değiştiyse hemen güncel |
 
 ## Hava durumu
 
@@ -69,7 +98,8 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 | Yedek servis | Open-Meteo (anahtarsız). Ana servis hata verirse, boş yanıt dönerse veya anahtar tanımlı değilse otomatik kullanılır |
 | Hiçbiri çalışmazsa | Boş tahmin döner; takvim hava durumu olmadan hesaplanır, sayfada bilgi mesajı gösterilir |
 | Zaman aşımı | Bağlantı 3 sn, okuma 5 sn; yavaş servis kullanıcıyı bekletmez |
-| Önbellek | Başarılı tahmin konum başına 30 dk saklanır (`yesilim.weather.cache-ttl`); hatalar önbelleğe alınmaz |
+| Önbellek | Başarılı tahmin konum başına 30 dk (`yesilim.weather.cache-ttl`), anlık hava 10 dk (`yesilim.weather.current-cache-ttl`) saklanır; hatalar önbelleğe alınmaz |
+| Anlık hava | Sıcaklık, hissedilen sıcaklık ve rüzgâr (OpenWeatherMap "current weather", Open-Meteo `current`); aynı yedeğe geçiş düzeniyle alınır. Arayüzün büyük rakamı anlık sıcaklıktır, bakım kuralları ise günlük en yüksek/en düşük değerlerle çalışır |
 | Konum | Her kullanıcının seçtiği şehir; şehir adı Open-Meteo Geocoding ile koordinata çevrilir |
 | Gizli bilgi | `OPENWEATHERMAP_API_KEY` ortam değişkeni; anahtar loglara ve hata mesajlarına yazılmaz |
 
@@ -77,10 +107,70 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 
 | Durum | Kural |
 |---|---|
-| Normal | Son sulama + sulama aralığı |
+| Normal | Son sulama + sulama aralığı (mevsime göre düzeltilmiş) |
+| Mevsim | Kış ×1,5, yaz ×0,8, ilkbahar/sonbahar ×1 (en az 1 gün); güney yarım kürede mevsimler ters hesaplanır |
 | Sulama günü geçmiş | Bugün sulanır |
 | Dış mekân + o gün ≥ 5 mm yağış | 1 gün ertelenir (art arda yağmurlu günlerde her biri için) |
 | Sulamadan önceki gün ≥ 30 °C | 1 gün öne çekilir (bugünden önceye değil) |
+
+## Takvim ve istatistik
+
+| Konu | Karar |
+|---|---|
+| Gelecek tarihler | İlk tarih hava ve mevsim kurallarıyla hesaplanan plandır; sonrası aralık kadar ileri tekrar edilir ve her adımda o tarihin mevsimi uygulanır (ör. haziranda aralık kısalır). Hava tahmini birkaç gün öteye uzanmadığı için sonraki tekrarlar tahmindir; arayüz bunu belirtir |
+| Geçmiş | Bakım geçmişindeki kayıtlar; tüm bitkiler tek sorguda (`join fetch`) okunur |
+| Zamanında sulama | Bir sulama, önceki sulamadan en fazla "mevsime göre aralık + 1 gün" sonra yapıldıysa zamanındadır. Tolerans, yağmur nedeniyle ertelenen sulamaların gecikme sayılmaması içindir. Öncesi bilinmeyen ilk kayıt orana katılmaz; değerlendirilecek kayıt yoksa oran boştur (0 değil) |
+| Grafik | Haftalık etkinlik yığılmış sütun grafiği; renkler renk körlüğü ve kontrast denetiminden geçirildi (açık ve koyu tema ayrı). Her sütunun ekran okuyucu etiketi ve tablo görünümü vardır |
+
+## Bahçıvana sor
+
+```
+Kullanıcı sorar ──► bekliyor ──► bahçıvan yanıtlar ──► yanıtlandı ──► kullanıcı öneriyi uygular ──► uygulandı
+                       └─► kullanıcı geri çeker (silinir)
+```
+
+| Kural | Uygulama |
+|---|---|
+| Bitki başına tek açık soru | İkinci soru `409`; yanıt gelince yeniden sorulabilir |
+| Soru bir kez yanıtlanır | Yanıtlanırken kayıt kilitlenir (`PESSIMISTIC_WRITE`); iki bahçıvan aynı anda yanıtlarsa ikincisi `409` alır |
+| Plan kendiliğinden değişmez | Bahçıvan yalnızca sulama aralığı önerir (1–60 gün); kullanıcı "Öneriyi uygula" deyince bitkiye yazılır |
+| Bahçıvanın gördükleri | Fotoğraf, tür ve katalog önerisi, sulama planı, son 10 bakım, kullanıcının şehrindeki hava tahmini |
+| Bildirim | Okunmamış yanıt her sayfada bildirim ve menüde sayı olarak görünür; Sorular sayfası açılınca okundu sayılır |
+
+Geçmiş hava verisi saklanmadığından bahçıvan geçmiş havayı değil tahmini görür.
+
+## Konum
+
+| Konu | Karar |
+|---|---|
+| Varsayılan şehir | Şehir seçmeyen kullanıcı İstanbul'dadır; `locationChosen = false` olduğu sürece Bugün sayfası hava durumunun hangi şehre göre olduğunu söyler ve seçim ister |
+| "Konumumu bul" | Tarayıcının konum servisi yalnızca düğmeye basılınca kullanılır. Koordinat tarayıcıda ~1 km'ye (iki basamak) yuvarlanıp gönderilir |
+| İl adı | `NearestProvince`: 81 il merkezi uygulamanın içinde, en yakını haversine uzaklığıyla seçilir. Dış servis yok: Open-Meteo koordinattan ad vermez, başka servisler konumu üçüncü tarafa gönderir. Kaydedilen koordinat il merkezi değil kullanıcının konumudur |
+| Yurt dışı | 150 km içinde il yoksa konum "Konumum" adıyla kaydedilir; hava tahmini yine bulunulan yer için alınır |
+
+## Fotoğraflar
+
+| Konu | Karar |
+|---|---|
+| Saklama | Veritabanında (`plant_photo`, `BYTEA`). Bulut sunucusunun dosya sistemi kalıcı değildir; fotoğraf bitkiyle birlikte silinir (`ON DELETE CASCADE`) |
+| Biçim denetimi | İstemcinin bildirdiği türe değil dosyanın ilk baytlarına bakılır (JPEG, PNG, WebP). SVG/HTML gibi betik taşıyabilen dosyalar reddedilir |
+| Boyut | En fazla 2 MB (servis, veritabanı kısıtı ve Spring multipart sınırı). Daha büyük telefon fotoğrafları tarayıcıda 1600 piksele küçültülür |
+| Gösterim | Fotoğraf yetki gerektirdiğinden arayüz onu `fetch` ile indirip `blob:` adresiyle gösterir (CSP: `img-src 'self' data: blob:`). `ETag` + `Cache-Control: no-cache, private` ile değişmeyen fotoğraf yeniden indirilmez |
+
+## Hava uyarıları
+
+Önümüzdeki 4 gün (bugün dahil) incelenir; yalnızca dış mekânda bitkisi olan kullanıcıya gösterilir.
+Her uyarı türü için en erken gün raporlanır, tehlike seviyesindekiler önce gelir (`WeatherAlertService`).
+
+| Uyarı | Uyarı seviyesi | Tehlike seviyesi |
+|---|---|---|
+| Don | Günün en düşük sıcaklığı ≤ 2 °C | ≤ 0 °C |
+| Kavurucu sıcak | – | En yüksek ≥ 35 °C |
+| Fırtına | Rüzgâr ≥ 50 km/s | ≥ 75 km/s |
+| Sağanak | Günlük yağış ≥ 20 mm | – |
+
+Bu kurallar için hava verisine en düşük sıcaklık ve en yüksek rüzgâr eklendi (iki hava servisinden de okunur;
+eski biçimde gelmezse boş kalır ve yanlış uyarı üretilmez).
 
 ## Gübreleme kuralları
 
@@ -110,16 +200,41 @@ Hatalar RFC 7807 (`application/problem+json`) biçiminde döner.
 | POST | `/api/plants/{id}/water` | Son sulamayı bugüne çek |
 | POST | `/api/plants/{id}/fertilize` | Son gübrelemeyi bugüne çek |
 | GET | `/api/plants/{id}/history` | Bakım geçmişi (en yeni önce, en fazla 50 kayıt) |
+| GET | `/api/species` | Bitki kataloğu, Türkçe alfabetik sırada (tarayıcıda 1 saat önbelleğe alınabilir) |
+| GET / POST | `/api/plants/{id}/notes` | Bakım günlüğü (son 50 not) / not ekleme; sağlık durumu bildirilirse bitkinin durumu güncellenir |
+| DELETE | `/api/plants/{id}/notes/{noteId}` | Notu silme |
+| PUT | `/api/plants/{id}/health` | Sağlık durumunu değiştirme (`HEALTHY`, `NEEDS_ATTENTION`, `SICK`) |
+| GET / PUT / DELETE | `/api/plants/{id}/photo` | Fotoğrafı indirme (ETag ile) / yükleme (multipart, alan adı `file`) / kaldırma |
+| GET | `/api/calendar?month=2026-12` | Ayın bakım takvimi: yapılanlar (`DONE`), planlananlar (`PLANNED`), gecikenler (`OVERDUE`, bugüne yazılır); en fazla 12 ay öncesi/sonrası |
+| GET | `/api/stats?days=30` | Son 7–365 günün bakım sayıları, zamanında sulama oranı, son 12 haftanın etkinliği, sağlık dağılımı, bitki bazında özet |
+| POST | `/api/plants/{id}/questions` | Bitki için bahçıvana soru sorma (`201`; yanıt bekleyen soru varsa `409`) |
+| GET | `/api/questions` | Kullanıcının soruları ve yanıtları, en yeni önce |
+| POST | `/api/questions/seen` | Bütün yanıtları okundu sayma |
+| POST | `/api/questions/{id}/apply` | Önerilen sulama aralığını bitkiye uygulama (öneri yoksa veya uygulanmışsa `409`) |
+| DELETE | `/api/questions/{id}` | Yanıtlanmamış soruyu geri çekme |
+| GET | `/api/gardener/questions[?answered=true]` | **Bahçıvan.** Bekleyen sorular (en eski önce) veya son 50 yanıt |
+| GET | `/api/gardener/questions/{id}[/photo]` | **Bahçıvan.** Sorunun ayrıntısı ve bitkinin fotoğrafı |
+| PUT | `/api/gardener/questions/{id}/answer` | **Bahçıvan.** Teşhis, yanıt ve isteğe bağlı sulama aralığı |
+| GET | `/api/admin/overview` | **Yönetici.** Kullanıcı/yönetici/bahçıvan sayısı, son 30 günde yeni ve aktif kullanıcı, bitki ve bakım sayıları, sağlık dağılımı, en çok yetiştirilen 5 tür, bekleyen/yanıtlanan soru ve ortalama yanıt süresi |
+| GET | `/api/admin/users` | **Yönetici.** Kullanıcılar (rol, şehir, bitki sayısı, son bakım tarihi); bitkilerin kendisi dönmez |
+| PUT | `/api/admin/users/{id}/role` | **Yönetici.** Rol değiştirme (`USER`, `GARDENER`, `ADMIN`); kendi rolü değiştirilemez |
+| POST / PUT / DELETE | `/api/catalog/species[/{id}]` | **Bahçıvan.** Katalog türü ekleme/düzenleme/silme; bitkisi olan tür silinemez (`409`) |
 | GET | `/api/today` | "Bugün" paneli: bugünkü işler (gecikenler önce), 3 gün içinde yaklaşanlar, günün havası |
 | GET | `/api/cities?query=Ankara` | Şehir ara (en az 2 harf; servis kapalıysa `503`) |
-| PUT | `/api/me/location` | Hava durumu şehrini değiştir |
+| GET | `/api/cities/nearest?latitude=39.92&longitude=32.86` | Koordinata en yakın il ("Konumumu bul"); 150 km içinde il yoksa `404`, geçersiz koordinatta `400` |
+| PUT | `/api/me/location` | Hava durumu şehrini değiştir veya varsayılanı onayla (`locationChosen` olur) |
 | GET | `/api/me/forecast` | Kullanıcının şehri için günlük hava tahmini |
 | DELETE | `/api/plants/{id}` | Bitkiyi sil (`204`) |
 
 ## Arayüz
 
-React 19 + TypeScript (Vite). Sayfalar: Bugün, Bitkilerim, bitki ayrıntısı (bakım geçmişi), bitki formu, Ayarlar,
-giriş/kayıt. Mobilde alt menüye geçen duyarlı tasarım. Önemli öğelerde `data-testid` bulunur (Selenium için).
+React 19 + TypeScript (Vite). Her kategori için el çizimi SVG bitki illüstrasyonu (dış görsel yok), açık/karanlık tema
+(seçim tarayıcıda saklanır, yoksa işletim sisteminin tercihi), sade giriş animasyonları (`prefers-reduced-motion`'a uyar). Sayfalar: Bugün, Bitkilerim, bitki ayrıntısı (bakım geçmişi), bitki formu, Takvim, İstatistik, Bahçıvana sor, Ayarlar,
+üç sütunlu giriş (tanıtım, rol seçimli form, roller) ve üç adımlı kayıt (hesap, şehir, ilk bitki). Mobilde alt menüye geçen duyarlı tasarım. Önemli öğelerde `data-testid` bulunur (Selenium için).
+
+Bahçıvan (`/bahcivan`) ve yönetici (`/yonetim`) panelleri `PanelLayout` iskeletini kullanır: yan menü ve role özel renkler
+(kullanıcı yeşil/krem, bahçıvan kiremit, yönetici lacivert). Panel yalnızca renk değişkenlerini değiştirir, bileşenler ortaktır.
+Hesap tektir; "Bitkilerime geç" ile kullanıcı sayfalarına dönülür.
 
 | Ortam | Nasıl çalışır |
 |---|---|

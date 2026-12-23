@@ -1,10 +1,12 @@
-import { CloudDrizzle, CloudRain, Flame, Sun } from 'lucide-react';
-import { formatShortDate, formatWeekday, weatherKind, weatherText, type WeatherKind } from '../format';
-import type { DailyWeather } from '../types';
+import { CloudDrizzle, CloudRain, Flame, Snowflake, Sun, Thermometer, Wind } from 'lucide-react';
+import { currentWeatherKind, weatherKind, weatherText, type WeatherKind } from '../format';
+import type { CurrentWeather, DailyWeather } from '../types';
 
 const icons: Record<WeatherKind, typeof Sun> = {
   rain: CloudRain,
   drizzle: CloudDrizzle,
+  frost: Snowflake,
+  windy: Wind,
   hot: Flame,
   sunny: Sun,
 };
@@ -15,26 +17,9 @@ export function WeatherIcon({ day, size = 28 }: { day: DailyWeather; size?: numb
   return <Icon size={size} className={`weather-icon weather-${kind}`} aria-label={weatherText[kind]} />;
 }
 
-/** Önümüzdeki günlerin hava tahmini; bakım kurallarını etkileyen günler (yağmur, sıcak) renkle vurgulanır. */
-export function ForecastStrip({ forecast, days = 5 }: { forecast: DailyWeather[]; days?: number }) {
-  if (forecast.length === 0) {
-    return (
-      <p className="muted" data-testid="forecast-unavailable">
-        Hava tahmini şu anda alınamıyor; bakım planı yalnızca takvime göre hesaplandı.
-      </p>
-    );
-  }
-  return (
-    <ol className="forecast" data-testid="forecast">
-      {forecast.slice(0, days).map((day) => (
-        <li key={day.date} className={`forecast-day forecast-${weatherKind(day)}`}>
-          <span className="forecast-weekday">{formatWeekday(day.date)}</span>
-          <span className="forecast-date">{formatShortDate(day.date)}</span>
-          <WeatherIcon day={day} />
-          <strong>{Math.round(day.maxTemperature)}°</strong>
-          <span className="forecast-mm">{day.precipitationMm.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} mm</span>
-        </li>
-      ))}
-    </ol>
-  );
+/** Anlık ölçümün simgesi; belirgin bir durum yoksa termometre. */
+export function CurrentWeatherIcon({ current, size = 40 }: { current: CurrentWeather; size?: number }) {
+  const kind = currentWeatherKind(current);
+  const Icon = kind ? icons[kind] : Thermometer;
+  return <Icon size={size} className="weather-icon" aria-label={kind ? weatherText[kind] : 'Sıcaklık'} />;
 }

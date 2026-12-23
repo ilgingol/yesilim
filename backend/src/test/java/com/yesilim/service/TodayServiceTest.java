@@ -1,15 +1,19 @@
 package com.yesilim.service;
 
 import com.yesilim.model.CareType;
+import com.yesilim.model.CurrentWeather;
 import com.yesilim.model.DailyWeather;
 import com.yesilim.model.FertilizingPlan;
+import com.yesilim.model.HealthStatus;
 import com.yesilim.model.Location;
 import com.yesilim.model.Plant;
+import com.yesilim.model.Season;
 import com.yesilim.model.WateringPlan;
 import com.yesilim.service.PlantService.Overview;
 import com.yesilim.service.PlantService.PlantWithPlan;
 import com.yesilim.service.TodayService.CareTask;
 import com.yesilim.service.TodayService.TodaySummary;
+import com.yesilim.weather.WeatherService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,6 +24,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -32,24 +37,27 @@ class TodayServiceTest {
 
     @Mock
     private PlantService plantService;
+    @Mock
+    private WeatherService weatherService;
 
     private TodayService service;
 
     @BeforeEach
     void setUp() {
         Clock fixed = Clock.fixed(TODAY.atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
-        service = new TodayService(plantService, fixed);
+        service = new TodayService(plantService, new WeatherAlertService(), weatherService, fixed);
     }
 
     private static PlantWithPlan item(long id, String name, LocalDate lastWatered, int interval, LocalDate nextWatering,
                                       FertilizingPlan fertilizing) {
         Plant plant = new Plant(name, null, interval, false, lastWatered);
         plant.setId(id);
-        return new PlantWithPlan(plant, new WateringPlan(nextWatering, "Normal sulama takvimi"), fertilizing);
+        boolean overdue = lastWatered.plusDays(interval).isBefore(TODAY);
+        return new PlantWithPlan(plant, new WateringPlan(nextWatering, "Normal sulama takvimi", overdue), fertilizing);
     }
 
     private void givenOverview(List<DailyWeather> forecast, PlantWithPlan... plants) {
-        when(plantService.overview(OWNER_ID)).thenReturn(new Overview(Location.DEFAULT, forecast, List.of(plants)));
+        when(plantService.overview(OWNER_ID)).thenReturn(new Overview(Location.DEFAULT, Season.SUMMER, forecast, List.of(plants)));
     }
 
     @Test
@@ -112,5 +120,52 @@ class TodayServiceTest {
         givenOverview(List.of(new DailyWeather(TODAY.plusDays(1), 20, 0)));
 
         assertThat(service.summary(OWNER_ID).weather()).isNull();
+    }
+
+    @Test
+    void weatherAlertsAndSeasonAreIncluded() {
+        Plant tomato = new Plant("Domates", null, 2, true, TODAY);
+        tomato.setId(9L);
+        PlantWithPlan outdoor = new PlantWithPlan(tomato, new WateringPlan(TODAY.plusDays(2), "Normal sulama takvimi"), null);
+        givenOverview(List.of(new DailyWeather(TODAY.plusDays(1), 4, -2.0, 0, 10.0)), outdoor);
+
+        TodaySummary summary = service.summary(OWNER_ID);
+
+        assertThat(summary.season()).isEqualTo(Season.SUMMER);
+        assertThat(summary.alerts()).singleElement().satisfies(alert -> {
+            assertThat(alert.type()).isEqualTo(WeatherAlertService.AlertType.FROST);
+            assertThat(alert.plantNames()).containsExactly("Domates");
+        });
+    }
+
+    @Test
+    void currentWeatherIsIncludedWhenAvailable() {
+        givenOverview(List.of());
+        CurrentWeather now = new CurrentWeather(-0.4, -3.3, 4.6, "Open-Meteo");
+        when(weatherService.getCurrent(Location.DEFAULT)).thenReturn(Optional.of(now));
+
+        assertThat(service.summary(OWNER_ID).current()).isEqualTo(now);
+    }
+
+    @Test
+    void missingCurrentWeatherIsNull() {
+        givenOverview(List.of());
+        when(weatherService.getCurrent(Location.DEFAULT)).thenReturn(Optional.empty());
+
+        assertThat(service.summary(OWNER_ID).current()).isNull();
+    }
+
+    @Test
+    void plantsNeedingAttentionAreListedSickFirst() {
+        PlantWithPlan basil = item(1, "Fesleğen", TODAY, 3, TODAY.plusDays(3), null);
+        PlantWithPlan aloe = item(2, "Aloe", TODAY, 10, TODAY.plusDays(10), null);
+        PlantWithPlan cactus = item(3, "Kaktüs", TODAY, 30, TODAY.plusDays(30), null);
+        basil.plant().setHealth(HealthStatus.NEEDS_ATTENTION);
+        cactus.plant().setHealth(HealthStatus.SICK);
+        givenOverview(List.of(), basil, aloe, cactus);
+
+        assertThat(service.summary(OWNER_ID).needsAttention())
+                .extracting(TodayService.PlantAttention::plantName)
+                .containsExactly("Kaktüs", "Fesleğen");
     }
 }

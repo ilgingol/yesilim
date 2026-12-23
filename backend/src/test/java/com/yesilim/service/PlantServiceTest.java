@@ -1,5 +1,7 @@
 package com.yesilim.service;
 
+import com.yesilim.catalog.CatalogService;
+import com.yesilim.catalog.InvalidFieldException;
 import com.yesilim.model.CareEvent;
 import com.yesilim.model.CareType;
 import com.yesilim.model.DailyWeather;
@@ -48,6 +50,8 @@ class PlantServiceTest {
     private UserRepository userRepository;
     @Mock
     private WeatherService weatherService;
+    @Mock
+    private CatalogService catalogService;
 
     private PlantService service;
 
@@ -55,7 +59,7 @@ class PlantServiceTest {
     void setUp() {
         Clock fixed = Clock.fixed(TODAY.atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
         service = new PlantService(repository, careEventRepository, userRepository, weatherService, new WateringScheduler(),
-                new FertilizingScheduler(), fixed);
+                new FertilizingScheduler(), catalogService, fixed);
     }
 
     @Test
@@ -92,6 +96,18 @@ class PlantServiceTest {
 
         assertThat(plant.getLastFertilized()).isEqualTo(TODAY);
         verify(careEventRepository, never()).save(any());
+    }
+
+    @Test
+    void unknownCatalogSpeciesIsRejected() {
+        Plant plant = new Plant("Fesleğen", null, 2, false, TODAY);
+        plant.setSpeciesId(999L);
+        when(catalogService.exists(999L)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.create(OWNER_ID, plant))
+                .isInstanceOf(InvalidFieldException.class)
+                .hasMessageContaining("Katalogda");
+        verify(repository, never()).save(any());
     }
 
     @Test

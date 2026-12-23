@@ -19,8 +19,23 @@ Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulam
 - Kayıt ve giriş; her kullanıcı yalnızca kendi bitkilerini görür (Spring Security, JWT, BCrypt)
 - Modern, mobil uyumlu React arayüzü (telefonda alt menü)
 - **"Bugün" paneli:** günün havası, bugün yapılacak bakım işleri (gecikenler önce) ve önümüzdeki 3 günde yaklaşanlar
+- **Hava uyarıları:** don, kavurucu sıcak, fırtına ve sağanak için dış mekân bitkilerine özel uyarı ve öneri
+- **Anlık hava:** şu anki ve hissedilen sıcaklık, günün en yüksek/en düşük değerleri, rüzgâr
+- **Mevsime göre sulama:** kışın sulama aralıkları uzar, yazın kısalır
+- **Bitki kataloğu:** 32 tür; seçince sulama/gübreleme aralığı otomatik dolar, ışık ihtiyacı, bakım zorluğu,
+  evcil hayvanlar için zehirlilik uyarısı ve bakım ipucu gösterilir
+- Her bitki türü için çizim, açık / karanlık tema
+- **Bahçıvana sor:** bitkinin fotoğrafıyla soru sorulur, bahçıvan teşhis ve sulama önerisi yazar, öneri tek tuşla plana uygulanır
+- **Roller:** Kullanıcı, Bahçıvan (soruları yanıtlar, bitki kataloğunu düzenler), Yönetici (kullanıcıları ve rolleri yönetir,
+  genel özeti görür); bahçıvan ve yöneticinin ayrı panelleri vardır
+- **Haftalık plan:** önümüzdeki 7 günün havası ve bakım işleri yan yana
+- **Kolay başlangıç:** üç adımlı kayıt (hesap, şehir, ilk bitki)
+- **Bakım takvimi:** ay görünümünde yapılan, planlanan ve geciken sulama/gübrelemeler
+- **İstatistikler:** dönem seçimiyle bakım sayıları, zamanında sulama oranı, 12 haftalık grafik, sağlık dağılımı
+- **Bakım günlüğü:** notlar, sağlık durumu (sağlıklı / ilgi istiyor / hasta), bitki fotoğrafı; ilgi bekleyen bitkiler Bugün panelinde
 - Bitki ekleme, düzenleme, silme; "Suladım" / "Gübreledim" ile tek tıkla kayıt
 - **Bakım geçmişi:** her bitkinin sulama ve gübreleme tarihçesi
+- **Konum:** "Konumumu bul" ile en yakın il (81 il); şehir seçilmediyse Bugün sayfası hangi şehrin havasının gösterildiğini söyler
 - Kullanıcının seçtiği şehre göre 5 günlük hava tahmini; ana servis [OpenWeatherMap](https://openweathermap.org),
   çökerse otomatik olarak yedek servis [Open-Meteo](https://open-meteo.com) kullanılır
 - Hava durumuna göre akıllı sulama takvimi:
@@ -67,6 +82,7 @@ Arayüz üzerinde çalışırken: backend `mvn spring-boot:run` ile açıkken `c
 | `PORT` | `8080` | Uygulama portu |
 | `OPENWEATHERMAP_API_KEY` | _(boş)_ | OpenWeatherMap anahtarı. Boşsa doğrudan yedek servis (Open-Meteo) kullanılır |
 | `JWT_SECRET` | _(boş)_ | Token imzalama anahtarı, en az 32 karakter. Boşsa yerelde geçici anahtar üretilir; canlı ortamda zorunlu |
+| `YESILIM_ADMIN_EMAILS` | _(boş)_ | İlk yöneticilerin e-postaları (virgülle ayrılmış). Bu adreslerle kayıt olan hesap yönetici olur; diğer rolleri yönetici verir |
 
 Docker Compose değerleri `.env` dosyasından da okunabilir (örnek: [.env.example](.env.example)).
 
@@ -86,7 +102,7 @@ Ayrıntılar: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md)
 
 ## Mevcut durum
 
-- **Testler:** 132 otomatik test (63 backend unit, 44 entegrasyon, 25 arayüz), hepsi geçiyor.
+- **Testler:** 284 otomatik test (129 backend unit, 92 entegrasyon, 63 arayüz), hepsi geçiyor.
 - **Arayüz:** React; Bugün paneli, bitki kartları, bakım geçmişi, şehir seçimi.
 - **Hava durumu:** OpenWeatherMap + Open-Meteo yedeği, önbellek, şehir seçimi.
 - **Veritabanı:** PostgreSQL 17, şema Flyway migration'larıyla sürümleniyor.

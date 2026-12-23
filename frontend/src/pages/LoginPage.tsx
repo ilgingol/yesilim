@@ -1,14 +1,31 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { BookOpen, ShieldCheck, UserRound } from 'lucide-react';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
+import { useToast } from '../components/Toast';
+import { roleLabel } from '../format';
+import { areaOf, landingFor } from '../questions';
+import type { Role } from '../types';
 import { AuthLayout } from './AuthLayout';
 
+const entries: { role: Role; icon: typeof UserRound; className: string; subtitle: string }[] = [
+  { role: 'USER', icon: UserRound, className: '', subtitle: 'Bitkilerinizin bugünkü bakımını görmek için giriş yapın.' },
+  { role: 'GARDENER', icon: BookOpen, className: 'panel-gardener', subtitle: 'Gelen soruları yanıtlamak ve kataloğu düzenlemek için giriş yapın.' },
+  { role: 'ADMIN', icon: ShieldCheck, className: 'panel-admin', subtitle: 'Kullanıcıları ve rolleri yönetmek için giriş yapın.' },
+];
+
+/**
+ * Giriş. Üstteki rol seçimi yalnızca hangi sayfanın açılacağını belirler; yetki her zaman hesabın sunucudaki
+ * rolünden gelir. Hesapta olmayan bir rol seçilirse kullanıcı kendi sayfasına alınır ve bilgilendirilir.
+ */
 export function LoginPage() {
   const { login } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
   const state = location.state as { from?: string; registered?: boolean } | null;
+  const [role, setRole] = useState<Role>(() => areaOf(state?.from));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -19,21 +36,37 @@ export function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      await login(email, password);
-      navigate(state?.from ?? '/', { replace: true });
+      const user = await login(email, password, role);
+      if (role !== 'USER' && user.role !== role) {
+        toast.error(`Bu hesap ${roleLabel[role].toLocaleLowerCase('tr-TR')} hesabı değil; ${roleLabel[user.role].toLocaleLowerCase('tr-TR')} sayfanız açıldı`);
+      }
+      navigate(landingFor(user.role, state?.from, role), { replace: true });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Giriş yapılamadı');
       setBusy(false);
     }
   }
 
+  const entry = entries.find((e) => e.role === role)!;
+
   return (
-    <AuthLayout title="Giriş yap" subtitle="Bitkilerinizin bugünkü bakımını görmek için giriş yapın.">
+    <AuthLayout title="Giriş yap" subtitle={entry.subtitle} activeRole={role}>
       {state?.registered && (
         <div className="alert alert-success" data-testid="registered-message">Kaydınız oluşturuldu, şimdi giriş yapabilirsiniz.</div>
       )}
       {error && <div className="alert alert-error" role="alert" data-testid="login-error">{error}</div>}
-      <form onSubmit={handleSubmit} className="form" data-testid="login-form">
+      <form onSubmit={handleSubmit} className={`form ${entry.className}`} data-testid="login-form">
+        <fieldset className="role-tabs">
+          <legend className="visually-hidden">Hangi rolle giriyorsunuz?</legend>
+          {entries.map(({ role: value, icon: Icon }) => (
+            <label key={value} className={value === role ? 'active' : ''}>
+              <input type="radio" name="role" className="visually-hidden" checked={value === role} onChange={() => setRole(value)}
+                data-testid={`login-role-${value.toLowerCase()}`} />
+              <Icon size={20} aria-hidden="true" />
+              {roleLabel[value]}
+            </label>
+          ))}
+        </fieldset>
         <label className="field">
           <span>E-posta</span>
           <input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -44,7 +77,7 @@ export function LoginPage() {
                  onChange={(e) => setPassword(e.target.value)} />
         </label>
         <button type="submit" className="button button-primary button-block" disabled={busy} data-testid="login-submit">
-          {busy ? 'Giriş yapılıyor…' : 'Giriş yap'}
+          {busy ? 'Giriş yapılıyor…' : `${roleLabel[role]} olarak giriş yap`}
         </button>
       </form>
       <p className="auth-switch">Hesabınız yok mu? <Link to="/kayit">Kayıt olun</Link></p>

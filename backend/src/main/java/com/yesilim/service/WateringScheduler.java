@@ -2,6 +2,7 @@ package com.yesilim.service;
 
 import com.yesilim.model.DailyWeather;
 import com.yesilim.model.Plant;
+import com.yesilim.model.Season;
 import com.yesilim.model.WateringPlan;
 import org.springframework.stereotype.Component;
 
@@ -15,6 +16,7 @@ import java.util.Optional;
  *
  * Kurallar:
  *  1. Temel tarih = son sulama + sulama aralığı. Geçmişte kaldıysa bugün.
+ *     Mevsim verilirse aralık mevsime göre düzeltilir (kışın uzar, yazın kısalır).
  *  2. Dış mekân bitkisiyse ve o gün yeterli yağmur bekleniyorsa sulama 1 gün ertelenir
  *     (yağmurlu günler art arda gelirse her biri için ertelenir).
  *  3. Temel tarihten önceki gün sıcaklık eşiği aşılıyorsa sulama 1 gün öne çekilir.
@@ -25,10 +27,20 @@ public class WateringScheduler {
     static final double RAIN_THRESHOLD_MM = 5.0;
     static final double HEAT_THRESHOLD_C = 30.0;
 
+    /** Mevsim düzeltmesi olmadan plan. */
     public WateringPlan plan(Plant plant, List<DailyWeather> forecast, LocalDate today) {
-        LocalDate base = plant.getLastWatered().plusDays(plant.getWateringIntervalDays());
+        return plan(plant, forecast, today, null);
+    }
+
+    /**
+     * @param season içinde bulunulan mevsim; {@code null} ise sulama aralığı olduğu gibi kullanılır
+     */
+    public WateringPlan plan(Plant plant, List<DailyWeather> forecast, LocalDate today, Season season) {
+        int interval = plant.getWateringIntervalDays();
+        int adjusted = season == null ? interval : season.adjust(interval);
+        LocalDate base = plant.getLastWatered().plusDays(adjusted);
         if (base.isBefore(today)) {
-            return new WateringPlan(today, "Sulama gecikti, bugün sulayın");
+            return new WateringPlan(today, "Sulama gecikti, bugün sulayın", true);
         }
 
         // Sıcak hava: bir gün öne çek (bugünden önceye değil)
@@ -54,6 +66,10 @@ public class WateringScheduler {
             }
         }
 
+        if (adjusted != interval) {
+            return new WateringPlan(base, String.format("%s dönemi: sulama aralığı %d yerine %d gün",
+                    season.getLabel(), interval, adjusted));
+        }
         return new WateringPlan(base, "Normal sulama takvimi");
     }
 

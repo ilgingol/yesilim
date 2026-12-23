@@ -1,5 +1,8 @@
 package com.yesilim.web;
 
+import com.yesilim.advice.QuestionStateException;
+import com.yesilim.catalog.InvalidFieldException;
+import com.yesilim.catalog.SpeciesInUseException;
 import com.yesilim.user.EmailAlreadyUsedException;
 import com.yesilim.weather.ExternalServiceException;
 import org.springframework.http.HttpStatus;
@@ -8,6 +11,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -17,7 +22,7 @@ import java.util.NoSuchElementException;
 
 /**
  * API hatalarını RFC 7807 "Problem Details" biçiminde döndürür (application/problem+json).
- * Yalnızca REST controller'lara uygulanır; web sayfalarının hata akışı etkilenmez.
+ * Yalnızca REST controller'lara uygulanır.
  */
 @RestControllerAdvice(annotations = RestController.class)
 public class ApiExceptionHandler {
@@ -30,6 +35,16 @@ public class ApiExceptionHandler {
     @ExceptionHandler(EmailAlreadyUsedException.class)
     public ProblemDetail emailAlreadyUsed(EmailAlreadyUsedException e) {
         return problem(HttpStatus.CONFLICT, "E-posta zaten kayıtlı", e.getMessage());
+    }
+
+    @ExceptionHandler(SpeciesInUseException.class)
+    public ProblemDetail speciesInUse(SpeciesInUseException e) {
+        return problem(HttpStatus.CONFLICT, "Tür kullanımda", e.getMessage());
+    }
+
+    @ExceptionHandler(QuestionStateException.class)
+    public ProblemDetail questionState(QuestionStateException e) {
+        return problem(HttpStatus.CONFLICT, "İşlem yapılamadı", e.getMessage());
     }
 
     @ExceptionHandler(BadCredentialsException.class)
@@ -52,6 +67,26 @@ public class ApiExceptionHandler {
         }
         ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Geçersiz istek", "Bazı alanlar hatalı");
         problem.setProperty("errors", errors);
+        return problem;
+    }
+
+    @ExceptionHandler(InvalidFieldException.class)
+    public ProblemDetail invalidField(InvalidFieldException e) {
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Geçersiz istek", "Bazı alanlar hatalı");
+        problem.setProperty("errors", Map.of(e.getField(), e.getMessage()));
+        return problem;
+    }
+
+    /** Sunucunun çok parçalı istek sınırı (application.properties) aşıldığında. */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ProblemDetail uploadTooLarge(MaxUploadSizeExceededException e) {
+        return problem(HttpStatus.PAYLOAD_TOO_LARGE, "Dosya çok büyük", "Fotoğraf en fazla 2 MB olabilir");
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ProblemDetail missingPart(MissingServletRequestPartException e) {
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Geçersiz istek", "Bazı alanlar hatalı");
+        problem.setProperty("errors", Map.of(e.getRequestPartName(), "Dosya seçilmedi"));
         return problem;
     }
 

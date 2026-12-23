@@ -1,11 +1,14 @@
 package com.yesilim.service;
 
+import com.yesilim.catalog.CatalogService;
+import com.yesilim.catalog.InvalidFieldException;
 import com.yesilim.model.CareEvent;
 import com.yesilim.model.CareType;
 import com.yesilim.model.DailyWeather;
 import com.yesilim.model.FertilizingPlan;
 import com.yesilim.model.Location;
 import com.yesilim.model.Plant;
+import com.yesilim.model.Season;
 import com.yesilim.model.WateringPlan;
 import com.yesilim.repository.CareEventRepository;
 import com.yesilim.repository.PlantRepository;
@@ -35,17 +38,19 @@ public class PlantService {
     private final WeatherService weatherService;
     private final WateringScheduler wateringScheduler;
     private final FertilizingScheduler fertilizingScheduler;
+    private final CatalogService catalogService;
     private final Clock clock;
 
     public PlantService(PlantRepository repository, CareEventRepository careEventRepository, UserRepository userRepository,
                         WeatherService weatherService, WateringScheduler wateringScheduler,
-                        FertilizingScheduler fertilizingScheduler, Clock clock) {
+                        FertilizingScheduler fertilizingScheduler, CatalogService catalogService, Clock clock) {
         this.repository = repository;
         this.careEventRepository = careEventRepository;
         this.userRepository = userRepository;
         this.weatherService = weatherService;
         this.wateringScheduler = wateringScheduler;
         this.fertilizingScheduler = fertilizingScheduler;
+        this.catalogService = catalogService;
         this.clock = clock;
     }
 
@@ -57,8 +62,8 @@ public class PlantService {
     public record PlantWithPlan(Plant plant, WateringPlan plan, FertilizingPlan fertilizing) {
     }
 
-    /** Kullanıcının konumu, hava tahmini ve bitkilerinin bakım planları; tek hava sorgusuyla hesaplanır. */
-    public record Overview(Location location, List<DailyWeather> forecast, List<PlantWithPlan> plants) {
+    /** Kullanıcının konumu, mevsim, hava tahmini ve bitkilerinin bakım planları; tek hava sorgusuyla hesaplanır. */
+    public record Overview(Location location, Season season, List<DailyWeather> forecast, List<PlantWithPlan> plants) {
     }
 
     @Transactional(readOnly = true)
@@ -67,12 +72,13 @@ public class PlantService {
         List<Plant> plants = repository.findAllByOwnerIdOrderByNameAsc(ownerId);
         List<DailyWeather> forecast = weatherService.getForecast(location);
         LocalDate today = LocalDate.now(clock);
+        Season season = Season.of(today, location.latitude());
         List<PlantWithPlan> plans = plants.stream()
                 .map(p -> new PlantWithPlan(p,
-                        wateringScheduler.plan(p, forecast, today),
+                        wateringScheduler.plan(p, forecast, today, season),
                         fertilizingScheduler.plan(p, forecast, today).orElse(null)))
                 .toList();
-        return new Overview(location, forecast, plans);
+        return new Overview(location, season, forecast, plans);
     }
 
     @Transactional(readOnly = true)
@@ -108,6 +114,7 @@ public class PlantService {
 
     /** Yeni bitki oluşturur; istemcinin gönderdiği kimlik dikkate alınmaz. */
     public Plant create(long ownerId, Plant plant) {
+        requireKnownSpecies(plant);
         plant.setId(null);
         plant.setOwner(userRepository.getReferenceById(ownerId));
         return repository.save(plant);
@@ -115,9 +122,16 @@ public class PlantService {
 
     /** Kullanıcının kendi bitkisini günceller. */
     public Plant update(long ownerId, Long id, Plant changes) {
+        requireKnownSpecies(changes);
         Plant existing = get(ownerId, id);
         existing.updateFrom(changes);
         return existing;
+    }
+
+    private void requireKnownSpecies(Plant plant) {
+        if (plant.getSpeciesId() != null && !catalogService.exists(plant.getSpeciesId())) {
+            throw new InvalidFieldException("speciesId", "Katalogda böyle bir bitki türü yok");
+        }
     }
 
     public void delete(long ownerId, Long id) {

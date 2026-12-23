@@ -1,5 +1,6 @@
 package com.yesilim.weather;
 
+import com.yesilim.model.CurrentWeather;
 import com.yesilim.model.DailyWeather;
 import com.yesilim.model.Location;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -27,6 +28,13 @@ public interface WeatherProvider {
      * @throws ExternalServiceException servise ulaşılamazsa, hata dönerse veya yanıt kullanılamazsa
      */
     List<DailyWeather> fetchForecast(Location location);
+
+    /**
+     * Anlık havayı döner.
+     *
+     * @throws ExternalServiceException servise ulaşılamazsa, hata dönerse veya yanıt kullanılamazsa
+     */
+    CurrentWeather fetchCurrent(Location location);
 
     /**
      * Dış servis yavaşladığında isteklerin uzun süre beklememesi için zaman aşımları.

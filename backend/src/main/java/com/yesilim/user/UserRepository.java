@@ -9,4 +9,10 @@ public interface UserRepository extends JpaRepository<AppUser, Long> {
     Optional<AppUser> findByEmail(String email);
 
     boolean existsByEmail(String email);
+
+    long countByRole(Role role);
+
+    long countByCreatedAtGreaterThanEqual(java.time.Instant since);
+
+    java.util.List<AppUser> findAllByOrderByCreatedAtDesc();
 }

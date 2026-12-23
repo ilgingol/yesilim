@@ -171,3 +171,178 @@ Branch: `feature/react-ui`
 - Arayüz test kapsamı Gün 6'da JaCoCo ile birlikte raporlanacak (Vitest coverage).
 - Selenium testleri (Gün 8–9) arayüzdeki `data-testid`'leri kullanacak.
 
+## 21 Aralık 2026 – Gün 5b (1/4): Bitki kataloğu ve görsel tasarım
+
+Gün 5 incelemesinde uygulamanın kullanıcı tarafı yetersiz bulundu. Plan önündeki zaman kullanılarak dört ek parça kararlaştırıldı:
+(1) bitki kataloğu + canlı tasarım, (2) hava uyarıları + mevsime göre sulama, (3) notlar, sağlık durumu, fotoğraf,
+(4) takvim + istatistik. Her parça sonunda gözden geçirilir.
+
+### Yapılanlar
+- `V6__bitki_katalogu.sql`: 32 türlük katalog (sulama/gübreleme aralığı, ışık, zorluk, evcil hayvan zehirliliği, iç/dış mekân, ipucu); `GET /api/species`.
+- `V7__bitki_tur_baglantisi.sql`: bitki isteğe bağlı olarak katalogdaki türe bağlanır; olmayan tür alan hatasıyla `400` alır.
+- Formda katalogdan arama ve seçme; seçilen türün önerilen değerleri doldurulur, kullanıcının yazdığı ad korunur.
+- Kategori başına el çizimi SVG illüstrasyonlar ve renkler; bitki kartlarında ışık ve zehirlilik rozetleri; ayrıntı sayfasında "Bakım bilgisi" kartı.
+- Karanlık tema (tercih saklanır), giriş animasyonları.
+- Testler 143'e çıktı (64 backend unit, 48 entegrasyon, 31 arayüz). Gerçek PostgreSQL'de V6–V7 uygulandı; tarayıcıda katalogdan seçme, kartlar ve karanlık tema denendi.
+
+### Kararlar
+| Karar | Neden |
+|---|---|
+| Katalog veritabanında, migration ile yüklenen salt okunur tablo | Tek doğruluk kaynağı; bitkiler yabancı anahtarla bağlanır, veritabanı tutarlılığı korur. Kod değişmeden yeni tür eklenebilir (yeni migration). |
+| Katalog bağlantısı isteğe bağlı; serbest tür adı korunuyor | Katalogda olmayan bitkiler de eklenebilmeli; eski kayıtlar bozulmaz. |
+| Önerilen değerler forma doldurulur ama değiştirilebilir | Katalog bir başlangıç noktasıdır; her evin ışığı ve iklimi farklıdır. |
+| Evcil hayvan zehirliliği ASPCA listesine dayanıyor | Güvenlikle ilgili bir bilgi kaynaksız verilmemeli. |
+| İllüstrasyonlar kodda SVG; fotoğraf/dış görsel yok | Telif sorunu yok, CSP ile uyumlu (`img-src 'self'`), hafif ve temaya göre uyumlu. |
+| Türkçe sıralama Java `Collator` ile | Veritabanının sıralama ayarına bağlı kalmadan "Ç, Ş, Ü" doğru yerde olur (testle doğrulandı). |
+| Karanlık tema CSS değişkenleriyle; marka renkleri sabit | Bileşen stilleri tek bir yerden iki temaya uyar; yeşil zemin + beyaz yazı her iki temada okunur. |
+
+## 21 Aralık 2026 – Gün 5b (2/4): Hava uyarıları ve mevsime göre sulama
+
+### Yapılanlar
+- Hava verisine en düşük sıcaklık ve en yüksek rüzgâr eklendi (OpenWeatherMap'te m/sn → km/s çevrimi; Open-Meteo'da yeni alanlar).
+- `WeatherAlertService`: önümüzdeki 4 gün için don, kavurucu sıcak, fırtına ve sağanak uyarıları; etkilenen dış mekân bitkileriyle birlikte.
+- `Season`: mevsime göre sulama aralığı (kış ×1,5, yaz ×0,8); sulama nedeni "Kış dönemi: sulama aralığı 2 yerine 3 gün" gibi açıklanır.
+- `/api/today` yanıtına `season` ve `alerts` eklendi. Arayüzde renkli uyarı kartları, mevsim rozeti, tahminde en düşük sıcaklık ve rüzgâr.
+- Entegrasyon testlerinde saat sabitlendi; JWT süre doğrulaması da uygulamanın `Clock`'unu kullanır hâle getirildi.
+- Testler 176'ya çıktı (94 backend unit, 49 entegrasyon, 33 arayüz). Tarayıcıda gerçek Ankara tahminiyle (gece -2 °C) don uyarısı görüldü.
+
+### Kararlar
+| Karar | Neden |
+|---|---|
+| Uyarılar yalnızca dış mekânda bitkisi olan kullanıcıya | İç mekân bitkileri dondan, fırtınadan etkilenmez; gereksiz uyarı kullanıcıyı uyarılara duyarsızlaştırır. |
+| Her uyarı türü için yalnızca en erken gün | Kullanıcının ilk hazırlanması gereken an önemli; aynı uyarıyı 4 kez göstermek kalabalık yaratır. |
+| Eşikler sabit, iki seviyeli (uyarı/tehlike) | Basit, açıklanabilir ve testle sınırları doğrulanabilir. Eşikler `MIMARI.md`'de tabloyla belgelendi. |
+| Mevsim katsayısı enlemle birlikte hesaplanıyor | Güney yarım kürede mevsimler terstir; uygulama şehir seçimine izin verdiği için gerekli. |
+| Eksik hava alanları `null`, sıfır değil | Rüzgârı bilinmeyen gün "0 km/s" sayılırsa yanlış güven verir; `0 °C` sayılırsa yanlış don uyarısı üretir. |
+| Entegrasyon testlerinde sabit saat | Mevsim kuralı sonuçları tarihe bağladı; testler aralıkta geçip yazın kırılmamalı (CLAUDE.md kural 4). |
+| Token süresi uygulamanın saatiyle doğrulanıyor | Üretim ve doğrulama aynı saati kullanmalı; ayrıca testte saat sabitlenince token'lar geçerli kalır. |
+| Sıradaki ek: Yönetici rolü (Gün 5c) | Projeyi zenginleştirmek ve yetkilendirmeyi (rol tabanlı erişim) test edebilmek için kararlaştırıldı. |
+
+### Ek: Anlık hava (aynı gün)
+Telefonla karşılaştırmada Ankara için farklı değer görüldü. İnceleme: uygulamanın verisi Open-Meteo ile birebir aynı,
+bağımsız MET Norway tahminiyle 1–2 °C içinde. Farkın asıl nedeni gösterilen değerdi: telefon **şu anki** sıcaklığı
+(-0,4 °C), uygulama günün **en yüksek** sıcaklığını (8 °C) büyük yazıyordu.
+
+| Karar | Neden |
+|---|---|
+| Büyük rakam anlık sıcaklık; altında hissedilen ve günlük en yüksek/en düşük | Kullanıcının alışık olduğu gösterim; telefonla karşılaştırınca kafa karışıklığı olmaz. |
+| Bakım kuralları günlük değerlerle çalışmaya devam ediyor | Sulama ve don kararları anlık değil, günün tamamına göre verilmeli. |
+| Anlık hava 10 dk, tahmin 30 dk önbellekte | Anlık değer daha hızlı değişir; ücretsiz kullanım sınırları yine korunur. |
+| Anlık hava alınamazsa günlük en yüksek gösterilir | Hava servisi kısmen çalışmasa da panel boş kalmaz. |
+| Don uyarısında "gece" yerine "en düşük ... (genellikle sabaha karşı)" | Günün en düşük sıcaklığı çoğunlukla sabaha karşıdır; öğleden sonra "bu gece" yanıltıcıydı. |
+
+## 21 Aralık 2026 – Gün 5b (3/4): Notlar, sağlık durumu ve fotoğraf
+
+### Yapılanlar
+- `V8__notlar_saglik_fotograf.sql`: bitkiye sağlık durumu ve fotoğraf sürümü; `plant_note` ve `plant_photo` tabloları.
+- `PlantJournalService` ve `/api/plants/{id}/notes|health|photo` uçları; tümü sahiplik denetimli.
+- Arayüz: ayrıntı sayfasında fotoğraf ekleme/değiştirme/kaldırma, sağlık seçici, not defteri (isteğe bağlı durum bildirimiyle);
+  kartlarda fotoğraf ve sağlık rozeti; Bugün panelinde "İlgi bekleyen bitkiler".
+- Testler 210'a çıktı (105 backend unit, 63 entegrasyon, 42 arayüz). Gerçek PostgreSQL'de V8 uygulandı; tarayıcıda fotoğraf
+  yükleme, not + durum ve Bugün paneli denendi. Denemede fotoğrafın kart alanından taşması fark edilip düzeltildi.
+
+### Kararlar
+| Karar | Neden |
+|---|---|
+| Fotoğraf veritabanında | Render gibi platformlarda dosya sistemi her dağıtımda sıfırlanır; ayrı depolama servisi (S3 vb.) bu proje için gereksiz karmaşıklık. Bitki başına tek ve en fazla 2 MB olduğundan boyut sorun değil. |
+| Biçim içerikten (sihirli sayı) belirleniyor | İstemcinin bildirdiği `Content-Type` güvenilmez; SVG/HTML yüklenip aynı kökenden sunulursa betik çalıştırabilir. |
+| Büyük fotoğraflar tarayıcıda küçültülüyor | Telefon fotoğrafları genelde 3–6 MB; kullanıcıdan küçültmesini istemek yerine 1600 piksele indirilip yükleniyor. |
+| Fotoğraf `blob:` adresiyle gösteriliyor | `<img src>` yetki başlığı gönderemez; token'ı adrese koymak (sorgu parametresi) loglara sızar. |
+| Sağlık durumu bitki formundan değiştirilemez (salt okunur alan) | Durum değişikliği bilinçli bir işlem olmalı ve günlükte izlenebilmeli; form kaydedilirken yanlışlıkla sıfırlanmamalı. |
+| Not ile birlikte durum bildirilebiliyor | "Neden hasta?" sorusunun cevabı durumla aynı yerde kalır; zamanla bitkinin sağlık geçmişi oluşur. |
+
+## 21 Aralık 2026 – Gün 5b (4/4): Takvim ve istatistik
+
+### Yapılanlar
+- `CalendarService` + `GET /api/calendar`: ayın yapılmış, planlanmış ve geciken bakımları.
+- `StatisticsService` + `GET /api/stats`: dönem özeti, zamanında sulama oranı, 12 haftalık etkinlik, sağlık dağılımı, bitki bazında tablo.
+- Arayüz: menüye Takvim ve İstatistik eklendi. Takvim sayfasında ay ızgarası, aylar arası gezinme ve gün ayrıntısı;
+  İstatistik sayfasında dönem seçici (1 hafta – 1 yıl), özet kutuları, haftalık grafik (ipucu ve tablo görünümüyle), sağlık
+  dağılımı ve bitki tablosu.
+- Testler 240'a çıktı (115 backend unit, 73 entegrasyon, 52 arayüz). Tarayıcıda koyu temada denendi; ayrıntı listesindeki
+  simge boyutu ve "yapıldı" etiketinin kontrastı düzeltildi.
+- Böylece Gün 5b'nin dört parçası tamamlandı.
+
+### Kararlar
+| Karar | Neden |
+|---|---|
+| Gelecek tarihler planın aralıkla tekrarı, her adımda o tarihin mevsimiyle | Hava tahmini en fazla birkaç gün; daha ötesi için bilinen tek bilgi aralık ve mevsim. Arayüz bunun tahmin olduğunu yazar. |
+| Geciken bakım geçmiş tarihine değil bugüne yazılır | Kullanıcının yapması gereken iş bugün; geçmiş güne yazılırsa gözden kaçar. |
+| Takvim ±12 ayla sınırlı | Sınırsız ileri tarih istemek gereksiz hesap yükü ve anlamsız tahmin üretir. |
+| "Zamanında" için 1 gün tolerans | Yağmur nedeniyle bilerek ertelenen sulama gecikme sayılmamalı. |
+| Değerlendirilecek kayıt yoksa oran boş (0 değil) | %0 "hep geç kaldın" demektir; yeni kullanıcı için yanıltıcı olur. |
+| Grafik kütüphanesi yerine HTML/CSS sütunlar | Tek grafik için bağımlılık eklemeye değmez; CSP'ye takılmaz, temayla birlikte değişir, test edilmesi kolay. |
+| Grafik renkleri doğrulama betiğiyle denetlendi | Renk körlüğünde ayırt edilebilirlik ve kontrast göz kararı değil hesapla kontrol edildi; koyu tema için ayrı tonlar seçildi. |
+
+## 21 Aralık 2026 – Gün 5c: Roller, üç sütunlu giriş ve üç adımlı kayıt
+
+### Yapılanlar
+- `V9`: `app_user.role` ve katalog için numara dizisi. `V10`: Bahçıvan rolü. (V9 uygulanmış olduğu için değiştirilmedi;
+  rol kısıtı yeni migration'la genişletildi.)
+- `RoleAccess`: `/api/admin/**` yalnızca yönetici, `/api/catalog/**` yalnızca bahçıvan. `AdminAccounts`: ilk yönetici
+  `YESILIM_ADMIN_EMAILS` ortam değişkeninden.
+- Yönetici: genel özet, kullanıcı listesi, rol atama (`AdminService`). Bahçıvan: katalog ekleme/düzenleme/silme
+  (`CatalogService`); katalog yanıtı artık ETag'li.
+- Arayüz: Yönetim sayfası (Genel bakış, Kullanıcılar), bahçıvan için Bitki kataloğu sayfası, üst barda role göre simge;
+  üç sütunlu giriş/kayıt düzeni (tanıtım, form, roller); kayıt üç adımlı (hesap → şehir → ilk bitki, son ikisi atlanabilir).
+  Şehir arama Ayarlar ile kayıt arasında ortak bileşene (`CitySearch`) çıkarıldı.
+- Testler 284'e çıktı (129 backend unit, 92 entegrasyon, 63 arayüz). Gerçek PostgreSQL'de V9 ve V10 uygulandı.
+  Tarayıcıda yönetim sayfası, rol atama, bahçıvanın katalog sayfası ve üç adımlı kayıt denendi. Denemede yönetim
+  sekmelerinin alt sayfadayken yanlış adrese gittiği fark edildi ve testle birlikte düzeltildi.
+
+### Kararlar
+| Karar | Neden |
+|---|---|
+| Üç rol: Kullanıcı, Bahçıvan, Yönetici | Kullanıcının önerisi: yönetici bitkiden anlamayabilir. Katalog bitki bilgisi gerektirir; yönetimin işi hesaplar ve rollerdir. Görev ayrılığı, birinin hatası veya ele geçirilmesi durumunda etkiyi de sınırlar. |
+| Rol token'da değil, istek anında veritabanında | Yetkisi alınan kişinin 8 saat boyunca yetkili kalması kabul edilemez. Ek sorgu yalnızca yönetici/bahçıvan uçlarında. |
+| İlk yönetici ortam değişkeninden | Migration'a e-posta yazmak kişisel veriyi repoya koyar; kayıt ekranında "yönetici ol" seçeneği güvenlik açığı olur. |
+| Yönetici kendi rolünü değiştiremez | Sistemin yöneticisiz kalmasını tek kuralla önler; "son yönetici" sayımına gerek kalmaz. |
+| Bitkisi olan tür silinemez (409) | Kullanıcı bitkilerinin bağlantısı kopmasın; tür düzenlenebilir. |
+| Tek giriş formu (rol seçimi yok) | Yetkiyi hesabın rolü belirler; girişte rol seçtirmek güvenlik sağlamaz, yalnızca adım ekler. Rollerin ne yaptığı giriş sayfasının üçüncü sütununda anlatılır. |
+| Kayıtta hesap 1. adımda açılır, oturum son adımda | Şehir arama ve katalog token ister. Oturum son adımda açılır ki "yalnızca misafir" yönlendirmesi sihirbazı yarıda kesmesin. |
+
+## 21 Aralık 2026 – Gün 5d: Görünüm yenileme, "Bahçıvana sor", ayrı paneller ve girişte rol seçimi
+
+### Yapılanlar
+- **Görünüm:** krem zemin ve kiremit vurgu; Bugün sayfasında birbiriyle çelişen mesajların kaldırılması, bitki kartları ve su
+  çubuğu, 7 günlük haftalık plan, "Hepsini yaptım"; Bitkilerim'de filtre, sıralama ve liste görünümü.
+- **Bahçıvana sor:** `V11` (`plant_question`), `com.yesilim.advice` paketi, kullanıcı ve bahçıvan uçları. Kullanıcı sorar,
+  bahçıvan teşhis ve isteğe bağlı sulama aralığı yazar, kullanıcı öneriyi uygular; yanıt gelince bildirim çıkar.
+- **Ayrı paneller:** `/bahcivan` (gelen sorular, resimli katalog) ve `/yonetim` (genel bakış, kullanıcılar), role özel renkler.
+  `/katalog` adresi `/bahcivan/katalog` oldu. Yönetici özetine soru sayıları ve ortalama yanıt süresi eklendi.
+- **Girişte rol seçimi:** Kullanıcı / Bahçıvan / Yönetici.
+- Testler 340'a çıktı (134 backend unit, 101 entegrasyon, 105 arayüz). V11 gerçek PostgreSQL'de uygulandı; soru → yanıt →
+  bildirim → uygulama akışı tarayıcıda baştan sona denendi.
+- Tarayıcı denemesinde bulunup düzeltilenler: girişten sonra istenen sayfanın kaybolması, çıkıştan sonra giren kişinin
+  öncekinin sayfasına düşmesi, fotoğrafın soru formunu kaplaması, katalogda çakışan stil adı.
+
+### Kararlar
+| Karar | Neden |
+|---|---|
+| Ayrı paneller, ortak hesap | Her rolün işi farklı; aynı menüde karışıyordu. Hesap ortak kaldı, çünkü bahçıvanın ve yöneticinin de kendi bitkileri olabilir. |
+| Öneri kendiliğinden uygulanmaz | Bitkinin sahibi kullanıcıdır; planı başkasının değiştirmesi beklenmedik olur. |
+| Bitki başına tek açık soru | Aynı sorunun tekrar gönderilip bahçıvanın listesini doldurmasını önler. |
+| Bahçıvan fotoğrafa bitki değil soru adresinden erişir | Yetki "soru sorulmuş bitki" ile sınırlı kalır; bahçıvan diğer bitkileri göremez. |
+| Girişte rol seçimi eklendi (5c'deki "rol seçimi yok" kararı değişti) | Kullanıcının isteği: kimin nereden gireceği baştan görünsün. Güvenlik gerekçesi korunuyor: seçim yetki vermez, yalnızca açılacak sayfayı belirler ve bu testle denetlenir. |
+| Arayüz testlerinde süre sınırı 15 sn | Form testleri tek başına 2 sn sürüyor, bütün dosyalar aynı anda çalışınca yavaş makinede 5 sn'yi aşabiliyor. |
+| Yeni özellik eklenmeyecek | Kalan süre projenin asıl konusuna ayrıldı: test otomasyonu, AI ajan ve deploy (Gün 6–14). |
+
+### Ek: Konum seçimi (aynı gün)
+Kullanıcının fark ettiği sorun: şehir seçmeyen herkes sessizce İstanbul sayılıyordu; başka şehirdeki kullanıcı yanlış havaya
+göre öneri alıyor ve bunu fark etmiyordu.
+
+- `V12`: `app_user.location_chosen`. `GET /api/cities/nearest` ve `NearestProvince` (81 il merkezi).
+- Arayüz: Bugün sayfasında şehir seçilmediyse uyarı ("Konumumu bul", "Şehir ara", "İstanbul doğru"); kayıt ve Ayarlar'da
+  "Konumumu bul"; kayıtta şehir seçilmezse düğme "Şimdilik atla" oldu. Yönetici kullanıcılar tablosunda açıklama yazısının
+  son satıra binmesi düzeltildi.
+- Testler 358'e çıktı (143 backend unit, 104 entegrasyon, 111 arayüz). V12 gerçek PostgreSQL'de uygulandı; tarayıcıda uyarı
+  (masaüstü ve telefon), konumdan il bulma ve Ayarlar denendi. Tarayıcı panelinde gerçek konum olmadığından konum test için
+  taklit edildi.
+
+| Karar | Neden |
+|---|---|
+| Varsayılan şehir korunuyor ama söyleniyor | Şehir zorunlu olursa kayıt uzar; sessiz varsayılan ise yanlış öneriye yol açar. Uyarı ikisinin ortası. |
+| İl adı uygulamanın içinden | Open-Meteo koordinattan ad vermiyor; dış servis kullanıcının konumunu üçüncü tarafa gönderir. 81 il sabit listedir, sonuç deterministik ve test edilebilir. |
+| Koordinat ~1 km'ye yuvarlanıyor | Hava tahmini için yeterli; kullanıcının tam yeri sunucuya gitmez. |
+| Konum yalnızca düğmeyle isteniyor | Sayfa açılır açılmaz izin istemek kullanıcıyı rahatsız eder ve çoğu zaman reddedilir. |
+| Mevcut kullanıcılarda şehri İstanbul olmayanlar "seçmiş" sayıldı | Onlar zaten şehir seçmiş; uyarıyı yalnızca gerçekten varsayılanda kalanlar görür. |

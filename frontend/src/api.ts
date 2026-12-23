@@ -1,5 +1,27 @@
 import type {
-  CareEvent, City, Location, Plant, PlantInput, PlantWithPlan, Problem, TodaySummary, TokenResponse, User,
+  AdminOverview,
+  AdminUser,
+  AnswerInput,
+  CalendarMonth,
+  CareEvent,
+  City,
+  GardenerQuestion,
+  GardenerQuestionDetail,
+  HealthStatus,
+  Location,
+  Plant,
+  PlantInput,
+  PlantNote,
+  PlantWithPlan,
+  Problem,
+  Question,
+  Role,
+  Species,
+  SpeciesInput,
+  Statistics,
+  TodaySummary,
+  TokenResponse,
+  User,
 } from './types';
 
 const TOKEN_KEY = 'yesilim.token';
@@ -55,15 +77,31 @@ export function setUnauthorizedHandler(handler: () => void) {
   onUnauthorized = handler;
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+let speciesCache: Promise<Species[]> | null = null;
+
+/** Testlerde her senaryonun temiz başlaması için önbellekleri sıfırlar. */
+export function clearCaches() {
+  speciesCache = null;
+}
+
+/**
+ * Tüm API çağrılarının ortak yolu: token ekler, 401'de oturumu kapatır, hataları {@link ApiError}'a çevirir.
+ * Gövde FormData ise (dosya yükleme) içerik türünü tarayıcı belirler.
+ */
+async function send(method: string, path: string, body?: unknown, accept = 'application/json'): Promise<Response> {
+  const headers: Record<string, string> = { Accept: accept };
   const token = tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
 
   let response: Response;
   try {
-    response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    response = await fetch(path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+    });
   } catch {
     throw new ApiError({ status: 0, detail: 'Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edin.' });
   }
@@ -81,6 +119,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     }
     throw new ApiError(problem);
   }
+  return response;
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await send(method, path, body);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
@@ -102,6 +145,53 @@ export const api = {
   water: (id: number) => request<Plant>('POST', `/api/plants/${id}/water`),
   fertilize: (id: number) => request<Plant>('POST', `/api/plants/${id}/fertilize`),
 
+  notes: (id: number) => request<PlantNote[]>('GET', `/api/plants/${id}/notes`),
+  addNote: (id: number, body: string, health: HealthStatus | null) =>
+    request<PlantNote>('POST', `/api/plants/${id}/notes`, { body, health }),
+  deleteNote: (id: number, noteId: number) => request<void>('DELETE', `/api/plants/${id}/notes/${noteId}`),
+  setHealth: (id: number, health: HealthStatus) => request<Plant>('PUT', `/api/plants/${id}/health`, { health }),
+
+  uploadPhoto: (id: number, photo: Blob, filename: string) => {
+    const form = new FormData();
+    form.append('file', photo, filename);
+    return request<Plant>('PUT', `/api/plants/${id}/photo`, form);
+  },
+  deletePhoto: (id: number) => request<void>('DELETE', `/api/plants/${id}/photo`),
+  /** Fotoğraf token gerektirdiği için <img src> ile değil, fetch ile indirilip blob olarak gösterilir. */
+  photo: async (id: number) => (await send('GET', `/api/plants/${id}/photo`, undefined, 'image/*')).blob(),
+
+  /** Katalog oturum boyunca değişmez; tek kez yüklenir ve paylaşılır. */
+  species: () => (speciesCache ??= request<Species[]>('GET', '/api/species').catch((e) => {
+    speciesCache = null;
+    throw e;
+  })),
+
+  calendar: (month?: string) => request<CalendarMonth>('GET', month ? `/api/calendar?month=${month}` : '/api/calendar'),
+  statistics: (days: number) => request<Statistics>('GET', `/api/stats?days=${days}`),
+
+  questions: () => request<Question[]>('GET', '/api/questions'),
+  askQuestion: (plantId: number, body: string) => request<Question>('POST', `/api/plants/${plantId}/questions`, { body }),
+  markQuestionsSeen: () => request<void>('POST', '/api/questions/seen'),
+  applySuggestion: (id: number) => request<Question>('POST', `/api/questions/${id}/apply`),
+  withdrawQuestion: (id: number) => request<void>('DELETE', `/api/questions/${id}`),
+
+  gardenerQuestions: (answered: boolean) => request<GardenerQuestion[]>('GET', `/api/gardener/questions?answered=${answered}`),
+  gardenerQuestion: (id: number) => request<GardenerQuestionDetail>('GET', `/api/gardener/questions/${id}`),
+  questionPhoto: async (id: number) => (await send('GET', `/api/gardener/questions/${id}/photo`, undefined, 'image/*')).blob(),
+  answerQuestion: (id: number, input: AnswerInput) => request<Question>('PUT', `/api/gardener/questions/${id}/answer`, input),
+
+  adminOverview: () => request<AdminOverview>('GET', '/api/admin/overview'),
+  adminUsers: () => request<AdminUser[]>('GET', '/api/admin/users'),
+  changeRole: (userId: number, role: Role) => request<User>('PUT', `/api/admin/users/${userId}/role`, { role }),
+  /** Katalog değişince oturumdaki katalog önbelleği temizlenir; bitki formu güncel listeyi görür. */
+  createSpecies: (input: SpeciesInput) =>
+    request<Species>('POST', '/api/catalog/species', input).finally(clearCaches),
+  updateSpecies: (id: number, input: SpeciesInput) =>
+    request<Species>('PUT', `/api/catalog/species/${id}`, input).finally(clearCaches),
+  deleteSpecies: (id: number) => request<void>('DELETE', `/api/catalog/species/${id}`).finally(clearCaches),
+
   searchCities: (query: string) => request<City[]>('GET', `/api/cities?query=${encodeURIComponent(query)}`),
+  nearestCity: (latitude: number, longitude: number) =>
+    request<City>('GET', `/api/cities/nearest?latitude=${latitude}&longitude=${longitude}`),
   changeLocation: (location: Location) => request<User>('PUT', '/api/me/location', location),
 };

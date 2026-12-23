@@ -1,6 +1,7 @@
 package com.yesilim.weather;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yesilim.model.CurrentWeather;
 import com.yesilim.model.DailyWeather;
 import com.yesilim.model.Location;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,16 +27,16 @@ class OpenWeatherMapProviderTest {
 
     /**
      * İstanbul (UTC+3) için 3 saatlik tahminler. 1781125200 = 2026-06-10 21:00 UTC = 2026-06-11 00:00 yerel saat;
-     * bu nedenle ilk iki kayıt 10 Haziran'a, sonraki ikisi 11 Haziran'a düşer.
+     * bu nedenle ilk iki kayıt 10 Haziran'a, sonraki ikisi 11 Haziran'a düşer. Rüzgâr m/sn gelir, km/s'e çevrilir.
      */
     private static final String FORECAST_JSON = """
             {"cod": "200",
              "city": {"name": "Istanbul", "timezone": 10800},
              "list": [
-               {"dt": 1781114400, "main": {"temp_max": 24.1}},
-               {"dt": 1781125199, "main": {"temp_max": 21.0}, "rain": {"3h": 1.2}},
-               {"dt": 1781125200, "main": {"temp_max": 19.5}, "rain": {"3h": 3.0}},
-               {"dt": 1781136000, "main": {"temp_max": 27.8}, "rain": {"3h": 2.25}, "snow": {"3h": 0.5}}
+               {"dt": 1781114400, "main": {"temp_max": 24.1, "temp_min": 18.2}, "wind": {"speed": 3.0}},
+               {"dt": 1781125199, "main": {"temp_max": 21.0, "temp_min": 16.4}, "wind": {"speed": 5.5}, "rain": {"3h": 1.2}},
+               {"dt": 1781125200, "main": {"temp_max": 19.5, "temp_min": 12.9}, "wind": {"speed": 2.0}, "rain": {"3h": 3.0}},
+               {"dt": 1781136000, "main": {"temp_max": 27.8, "temp_min": 20.0}, "wind": {"speed": 4.25}, "rain": {"3h": 2.25}, "snow": {"3h": 0.5}}
              ]}
             """;
 
@@ -56,8 +57,8 @@ class OpenWeatherMapProviderTest {
         List<DailyWeather> days = OpenWeatherMapProvider.parse(new ObjectMapper().readTree(FORECAST_JSON));
 
         assertThat(days).containsExactly(
-                new DailyWeather(LocalDate.of(2026, 6, 10), 24.1, 1.2),
-                new DailyWeather(LocalDate.of(2026, 6, 11), 27.8, 5.8));
+                new DailyWeather(LocalDate.of(2026, 6, 10), 24.1, 16.4, 1.2, 19.8),
+                new DailyWeather(LocalDate.of(2026, 6, 11), 27.8, 12.9, 5.8, 15.3));
     }
 
     @Test
@@ -108,5 +109,32 @@ class OpenWeatherMapProviderTest {
         assertThat(new OpenWeatherMapProvider(restClient, "   ").isEnabled()).isFalse();
         assertThat(new OpenWeatherMapProvider(restClient, null).isEnabled()).isFalse();
         assertThat(new OpenWeatherMapProvider(restClient, "anahtar").isEnabled()).isTrue();
+    }
+
+    @Test
+    void parsesCurrentWeatherAndConvertsWindToKmh() throws Exception {
+        String json = """
+                {"main": {"temp": -0.8, "feels_like": -4.1}, "wind": {"speed": 2.5}, "name": "Ankara"}
+                """;
+
+        assertThat(OpenWeatherMapProvider.parseCurrent(new ObjectMapper().readTree(json)))
+                .isEqualTo(new CurrentWeather(-0.8, -4.1, 9.0, "OpenWeatherMap"));
+        assertThat(OpenWeatherMapProvider.parseCurrent(new ObjectMapper().readTree("{\"cod\": 200}"))).isNull();
+    }
+
+    @Test
+    void currentWeatherRequestUsesWeatherEndpoint() {
+        server.expect(requestTo(startsWith("https://owm.test/data/2.5/weather")))
+                .andExpect(queryParam("lat", "41.01"))
+                .andExpect(queryParam("units", "metric"))
+                .andRespond(withSuccess("""
+                        {"main": {"temp": 12.3}}
+                        """, MediaType.APPLICATION_JSON));
+
+        CurrentWeather current = new OpenWeatherMapProvider(restClient, "test-anahtari").fetchCurrent(ISTANBUL);
+
+        assertThat(current.temperature()).isEqualTo(12.3);
+        assertThat(current.feelsLike()).isNull();
+        server.verify();
     }
 }
