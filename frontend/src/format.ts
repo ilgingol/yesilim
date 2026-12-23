@@ -1,6 +1,18 @@
 import type { CareType, CurrentWeather, DailyWeather, HealthStatus, Role, Season } from './types';
 
 /** "2026-12-21" biçimindeki tarihi saat diliminden etkilenmeden yerel tarihe çevirir. */
+/**
+ * "Evet, İstanbul'dayım" gibi cümleler için bulunma eki: son ünlüye göre -da/-de, sert ünsüzden sonra -ta/-te.
+ * Örnekler: İstanbul'dayım, İzmir'deyim, Muş'tayım, Rize'deyim.
+ */
+export function iAmIn(place: string): string {
+  const lower = place.toLocaleLowerCase('tr-TR');
+  const vowels = [...lower].filter((c) => 'aıoueiöü'.includes(c));
+  const front = 'eiöü'.includes(vowels[vowels.length - 1] ?? 'a');
+  const hard = 'çfhkpsşt'.includes(lower[lower.length - 1] ?? '');
+  return `${place}'${hard ? 't' : 'd'}${front ? 'eyim' : 'ayım'}`;
+}
+
 export function parseDate(iso: string): Date {
   const [year, month, day] = iso.split('-').map(Number);
   return new Date(year, month - 1, day);

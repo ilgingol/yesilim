@@ -32,6 +32,7 @@ class WateringSchedulerTest {
 
         assertThat(plan.nextWatering()).isEqualTo(TODAY.plusDays(3));
         assertThat(plan.reason()).isEqualTo("Normal sulama takvimi");
+        assertThat(plan.cause()).isEqualTo(WateringPlan.Cause.NORMAL);
     }
 
     @Test
@@ -41,6 +42,7 @@ class WateringSchedulerTest {
 
         assertThat(plan.nextWatering()).isEqualTo(TODAY);
         assertThat(plan.reason()).contains("gecikti");
+        assertThat(plan.cause()).isEqualTo(WateringPlan.Cause.OVERDUE);
         assertThat(plan.overdue()).isTrue();
     }
 
@@ -54,6 +56,7 @@ class WateringSchedulerTest {
 
         assertThat(plan.nextWatering()).isEqualTo(base.plusDays(1));
         assertThat(plan.reason()).contains("Yağmur").contains("1 gün");
+        assertThat(plan.cause()).isEqualTo(WateringPlan.Cause.RAIN);
     }
 
     @Test
@@ -103,6 +106,7 @@ class WateringSchedulerTest {
 
         assertThat(plan.nextWatering()).isEqualTo(base.minusDays(1));
         assertThat(plan.reason()).contains("Sıcak");
+        assertThat(plan.cause()).isEqualTo(WateringPlan.Cause.HEAT);
     }
 
     @Test
@@ -123,6 +127,7 @@ class WateringSchedulerTest {
 
         assertThat(plan.nextWatering()).isEqualTo(TODAY.plusDays(6));
         assertThat(plan.reason()).isEqualTo("Kış dönemi: sulama aralığı 4 yerine 6 gün");
+        assertThat(plan.cause()).isEqualTo(WateringPlan.Cause.SEASON);
         assertThat(plan.overdue()).isFalse();
     }
 

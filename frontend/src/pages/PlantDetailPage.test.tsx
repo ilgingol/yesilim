@@ -11,7 +11,7 @@ const plant = (speciesId: number | null, extra: { health?: HealthStatus; photoUp
     lastWatered: '2026-12-18', fertilizingIntervalDays: null, lastFertilized: null, speciesId,
     health: extra.health ?? 'HEALTHY', photoUpdatedAt: extra.photoUpdatedAt ?? null,
   },
-  plan: { nextWatering: '2026-12-25', reason: 'Normal sulama takvimi' },
+  plan: { nextWatering: '2026-12-25', reason: 'Normal sulama takvimi', cause: 'NORMAL' },
   fertilizing: null,
 });
 

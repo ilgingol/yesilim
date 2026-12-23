@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Search } from 'lucide-react';
+import { iAmIn } from '../format';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { LocateButton } from './LocateButton';
@@ -9,6 +10,7 @@ import type { City } from '../types';
 
 /**
  * Şehrini hiç seçmemiş kullanıcıya (varsayılan İstanbul) hava durumunun hangi şehre göre olduğunu söyler.
+ * "Hava ve bitkileriniz" bölümünün içinde küçük bir satırdır; sayfanın üstünü kaplamaz.
  * Kullanıcı konumunu bulunca, şehrini arayınca veya varsayılanı onaylayınca bir daha görünmez.
  */
 export function LocationBanner({ onChanged }: { onChanged: () => void }) {
@@ -35,11 +37,10 @@ export function LocationBanner({ onChanged }: { onChanged: () => void }) {
 
   return (
     <section className="location-banner" data-testid="location-banner" aria-labelledby="location-banner-title">
-      <span className="location-banner-icon"><MapPin size={22} aria-hidden="true" /></span>
-      <div className="location-banner-text">
-        <strong id="location-banner-title">Hava durumu şu an {location.cityName} için gösteriliyor</strong>
-        <p>Sulama önerilerinin doğru olması için bulunduğunuz şehri seçin.</p>
-      </div>
+      <MapPin size={18} aria-hidden="true" className="location-banner-icon" />
+      <p className="location-banner-text" id="location-banner-title">
+        Şehrinizi henüz seçmediniz; hava <b>{location.cityName}</b> için hesaplanıyor.
+      </p>
       <div className="location-banner-actions">
         <LocateButton onFound={save} className="button button-primary button-small" />
         <Link to="/ayarlar" className="button button-ghost button-small" data-testid="location-search">
@@ -48,7 +49,7 @@ export function LocationBanner({ onChanged }: { onChanged: () => void }) {
         <button type="button" className="button button-ghost button-small" disabled={busy}
           onClick={() => save({ name: location.cityName, latitude: location.latitude, longitude: location.longitude })}
           data-testid="location-confirm">
-          {location.cityName} doğru
+          Evet, {iAmIn(location.cityName)}
         </button>
       </div>
     </section>

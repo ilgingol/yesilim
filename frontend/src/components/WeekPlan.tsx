@@ -55,6 +55,12 @@ export function WeekPlan({ today, city, forecast, plants, speciesOf, refreshKey 
           Hava tahmini şu anda alınamıyor; bakım planı yalnızca takvime göre hesaplandı.
         </p>
       )}
+      <p className="week-legend" data-testid="week-legend">
+        <span><i className="legend-selected" aria-hidden="true" /> Seçili gün (ayrıntısı aşağıda)</span>
+        <span><i className="legend-ring legend-water" aria-hidden="true" /> Sulanacak bitki</span>
+        <span><i className="legend-ring legend-fertilize" aria-hidden="true" /> Gübrelenecek bitki</span>
+        <span><i className="legend-ring legend-done" aria-hidden="true" /> Soluk: yapıldı</span>
+      </p>
       <div className="week-days" role="group" aria-label="Haftanın günleri">
         {days.map((date) => {
           const weather = weatherByDay.get(date);

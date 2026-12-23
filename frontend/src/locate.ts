@@ -4,8 +4,12 @@ import type { City } from './types';
 /** Tarayıcı konum bulabiliyor mu? (Eski tarayıcılarda ve güvenli olmayan bağlantılarda `geolocation` yoktur.) */
 export const canLocate = () => typeof navigator !== 'undefined' && 'geolocation' in navigator;
 
+/**
+ * Hata kodları GeolocationPositionError'dan gelir. İzin bir kez reddedilince tarayıcı bir daha sormaz ve her denemede
+ * hemen 1 döner; bu yüzden mesaj iznin nereden geri açılacağını da söyler, yoksa düğme bozuk sanılır.
+ */
 const messages: Record<number, string> = {
-  1: 'Konum izni verilmedi. Şehrinizi arayarak seçebilirsiniz.',
+  1: 'Tarayıcınız konum iznini engelledi. Adres çubuğundaki site ayarlarından konuma izin verebilir veya şehrinizi arayarak seçebilirsiniz.',
   2: 'Konumunuz bulunamadı. Şehrinizi arayarak seçebilirsiniz.',
   3: 'Konum bulma çok uzun sürdü. Tekrar deneyin veya şehrinizi arayın.',
 };

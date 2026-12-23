@@ -185,9 +185,12 @@ export interface PlantAttention {
 /** Bitki formunun gönderdiği alanlar; sağlık durumu ve fotoğraf ayrı uçlarla yönetilir. */
 export type PlantInput = Omit<Plant, 'id' | 'health' | 'photoUpdatedAt'>;
 
+/** Sulama tarihini belirleyen kural; bitki kartında "Yağmur: ertelendi" gibi kısa etiket olarak gösterilir. */
+export type WateringCause = 'NORMAL' | 'OVERDUE' | 'HEAT' | 'RAIN' | 'SEASON';
+
 export interface PlantWithPlan {
   plant: Plant;
-  plan: { nextWatering: string; reason: string };
+  plan: { nextWatering: string; reason: string; cause: WateringCause };
   fertilizing: { nextFertilizing: string; reason: string } | null;
 }
 

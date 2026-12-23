@@ -11,7 +11,7 @@ const planted = (overrides: Partial<Plant>, inDays: number): PlantWithPlan => ({
     id: 1, name: 'Aloe', species: null, wateringIntervalDays: 7, outdoor: false, lastWatered: addDays(todayIso(), -2),
     fertilizingIntervalDays: null, lastFertilized: null, speciesId: null, health: 'HEALTHY', photoUpdatedAt: null, ...overrides,
   },
-  plan: { nextWatering: addDays(todayIso(), inDays), reason: 'Normal sulama takvimi' },
+  plan: { nextWatering: addDays(todayIso(), inDays), reason: 'Normal sulama takvimi', cause: 'NORMAL' },
   fertilizing: null,
 });
 

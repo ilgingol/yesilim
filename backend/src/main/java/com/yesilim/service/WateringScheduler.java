@@ -40,7 +40,7 @@ public class WateringScheduler {
         int adjusted = season == null ? interval : season.adjust(interval);
         LocalDate base = plant.getLastWatered().plusDays(adjusted);
         if (base.isBefore(today)) {
-            return new WateringPlan(today, "Sulama gecikti, bugün sulayın", true);
+            return new WateringPlan(today, "Sulama gecikti, bugün sulayın", true, WateringPlan.Cause.OVERDUE);
         }
 
         // Sıcak hava: bir gün öne çek (bugünden önceye değil)
@@ -49,7 +49,8 @@ public class WateringScheduler {
             Optional<DailyWeather> w = find(forecast, dayBefore);
             if (w.isPresent() && w.get().maxTemperature() >= HEAT_THRESHOLD_C) {
                 return new WateringPlan(dayBefore,
-                        String.format("Sıcak hava bekleniyor (%.0f°C), bir gün erken sulayın", w.get().maxTemperature()));
+                        String.format("Sıcak hava bekleniyor (%.0f°C), bir gün erken sulayın", w.get().maxTemperature()),
+                        false, WateringPlan.Cause.HEAT);
             }
         }
 
@@ -62,13 +63,14 @@ public class WateringScheduler {
                 postponed++;
             }
             if (postponed > 0) {
-                return new WateringPlan(date, "Yağmur bekleniyor, sulama " + postponed + " gün ertelendi");
+                return new WateringPlan(date, "Yağmur bekleniyor, sulama " + postponed + " gün ertelendi",
+                        false, WateringPlan.Cause.RAIN);
             }
         }
 
         if (adjusted != interval) {
             return new WateringPlan(base, String.format("%s dönemi: sulama aralığı %d yerine %d gün",
-                    season.getLabel(), interval, adjusted));
+                    season.getLabel(), interval, adjusted), false, WateringPlan.Cause.SEASON);
         }
         return new WateringPlan(base, "Normal sulama takvimi");
     }
