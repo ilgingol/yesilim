@@ -470,6 +470,8 @@ p { margin: 0; }
 
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
 .plan-card { display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-start; }
+/* Ayrıntı sayfasındaki kart simgesi. Bugün sayfasındaki köşe rozeti (.task-icon) ile karışmasın diye ayrı sınıf. */
+.plan-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; }
 .plan-card .card-title { margin: 0.4rem 0 0; }
 .plan-card .button { margin-top: 0.6rem; }
 .plan-big { font-size: 1.6rem; font-weight: 700; color: var(--green-900); }
@@ -554,6 +556,7 @@ p { margin: 0; }
 .segmented label {
   flex: 1;
   text-align: center;
+  white-space: nowrap;
   padding: 0.6rem;
   border: 1px solid var(--border);
   cursor: pointer;
@@ -1214,9 +1217,9 @@ button.tab { border-width: 0 0 2px; background: none; font: inherit; font-weight
 
   .nav-link { flex-direction: column; gap: 0.1rem; font-size: 0.7rem; border-radius: 12px; }
   .shelf { display: none; }
-  /* Mobilde ayarlara şehir düğmesinden gidilir; üst barda yer kalması için dişli gizlenir. */
-  .topbar-user { gap: 0.35rem; }
-  .topbar-user [data-testid='nav-ayarlar'] { display: none; }
+  /* Mobilde ayarlar dişlisi görünür kalır; yer açmak için şehir düğmesi daralır ve uzun şehir adı kısaltılır. */
+  .topbar-user { gap: 0.3rem; }
+  .city-chip { max-width: 7.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nav { gap: 0; }
   .nav-link { flex: 1; padding: 0.35rem 0.1rem; white-space: nowrap; }
   .nav-count { position: absolute; top: 0; left: calc(50% + 6px); }
@@ -1260,17 +1263,7 @@ button.tab { border-width: 0 0 2px; background: none; font: inherit; font-weight
   .toast-region { left: 1rem; right: 1rem; bottom: 5rem; }
 }
 
-/* Mevsim rozeti ve hava uyarıları */
-.season-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.75rem;
-  padding: 0.3rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  background: rgba(255, 255, 255, 0.16);
-}
+/* Hava uyarıları (Hava ve bitkileriniz bölümünün içinde) */
 .alerts { display: grid; gap: 0.75rem; }
 .alert {
   display: flex;

@@ -87,7 +87,7 @@ export function PlantDetailPage() {
 
       <div className="detail-grid">
         <section className="card plan-card">
-          <span className="task-icon task-water"><Droplet size={20} /></span>
+          <span className="plan-icon task-water" aria-hidden="true"><Droplet size={20} /></span>
           <h2 className="card-title">Sulama</h2>
           <p className="plan-big">{relativeDay(today, plan.nextWatering)}</p>
           <p className="muted">{formatLongDate(plan.nextWatering)}</p>
@@ -97,7 +97,7 @@ export function PlantDetailPage() {
         </section>
 
         <section className="card plan-card">
-          <span className="task-icon task-fertilize"><Sprout size={20} /></span>
+          <span className="plan-icon task-fertilize" aria-hidden="true"><Sprout size={20} /></span>
           <h2 className="card-title">Gübreleme</h2>
           {fertilizing ? (
             <>
