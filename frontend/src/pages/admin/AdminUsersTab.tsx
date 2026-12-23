@@ -24,6 +24,12 @@ export function AdminUsersTab() {
   const visible = q ? data.filter((u) => `${u.displayName} ${u.email}`.toLocaleLowerCase('tr-TR').includes(q)) : data;
 
   const changeRole = async (target: AdminUser, role: Role) => {
+    // Roller ayrıdır: bahçıvan ve yönetici bitki tutmaz. Bitkileri silinmez, ama hesap tekrar Kullanıcı olana kadar görünmez.
+    if (role !== 'USER' && target.plantCount > 0 && !window.confirm(
+      `${target.displayName} adlı kullanıcının ${target.plantCount} bitkisi var. ${roleLabel[role]} olunca bitkilerini göremez `
+      + '(silinmez; tekrar Kullanıcı yapılırsa geri gelir). Devam edilsin mi?')) {
+      return;
+    }
     setBusy(target.id);
     try {
       await api.changeRole(target.id, role);
@@ -74,7 +80,8 @@ export function AdminUsersTab() {
                     <span className="user-cell">{u.displayName}{self && <span className="muted small"> (siz)</span>}</span>
                     <span className="muted small">{u.email}</span>
                   </th>
-                  <td>{u.cityName}</td>
+                  {/* Konum yalnızca bitki bakımında kullanılır; bahçıvan ve yöneticinin şehri anlamsızdır. */}
+                  <td>{u.role === 'USER' ? u.cityName : <span className="muted" title="Konum yalnızca Kullanıcı rolünde kullanılır">—</span>}</td>
                   <td className="num">{u.plantCount}</td>
                   <td>{u.lastCareOn ? formatShortDate(u.lastCareOn) : <span className="muted">—</span>}</td>
                   <td>{formatShortDate(u.createdAt.slice(0, 10))}</td>
@@ -100,8 +107,8 @@ export function AdminUsersTab() {
       </div>
       {visible.length === 0 && <p className="muted">"{query}" ile eşleşen kullanıcı yok.</p>}
       <p className="hint">
-        Bahçıvan soruları yanıtlar ve bitki kataloğunu düzenler; yönetici kullanıcıları ve rolleri yönetir. Yönetici kendi rolünü değiştiremez,
-        böylece sistem yöneticisiz kalmaz. Kullanıcıların bitki ayrıntıları burada gösterilmez.
+        Bahçıvan soruları yanıtlar ve bitki kataloğunu düzenler; yönetici kullanıcıları ve rolleri yönetir. Roller birbirinden ayrıdır: bitki yalnızca
+        Kullanıcı hesaplarında tutulur. Yönetici kendi rolünü değiştiremez, böylece sistem yöneticisiz kalmaz. Kullanıcıların bitki ayrıntıları burada gösterilmez.
       </p>
     </section>
     </div>

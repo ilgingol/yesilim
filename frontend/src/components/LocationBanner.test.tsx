@@ -54,7 +54,8 @@ describe('LocationBanner', () => {
     const fetchMock = apiWith();
     renderPage(<LocationBanner onChanged={onChanged} />);
 
-    expect(await screen.findByText('Hava durumu şu an İstanbul için gösteriliyor')).toBeInTheDocument();
+    expect(await screen.findByTestId('location-banner')).toHaveTextContent('Şehrinizi henüz seçmediniz; hava İstanbul için hesaplanıyor.');
+    expect(screen.getByTestId('location-confirm')).toHaveTextContent("Evet, İstanbul'dayım");
     expect(screen.getByTestId('location-search')).toHaveAttribute('href', '/ayarlar');
     await userEvent.click(screen.getByTestId('location-confirm'));
 
@@ -100,7 +101,7 @@ describe('LocationBanner', () => {
 
     await userEvent.click(await screen.findByTestId('locate-button'));
 
-    expect(await screen.findByTestId('locate-error')).toHaveTextContent('Konum izni verilmedi');
+    expect(await screen.findByTestId('locate-error')).toHaveTextContent('Tarayıcınız konum iznini engelledi. Adres çubuğundaki site ayarlarından');
     expect(screen.getByTestId('location-banner')).toBeInTheDocument();
     expect(putBodies(fetchMock)).toEqual([]);
   });

@@ -193,5 +193,8 @@ export const api = {
   searchCities: (query: string) => request<City[]>('GET', `/api/cities?query=${encodeURIComponent(query)}`),
   nearestCity: (latitude: number, longitude: number) =>
     request<City>('GET', `/api/cities/nearest?latitude=${latitude}&longitude=${longitude}`),
+  changeName: (displayName: string) => request<User>('PUT', '/api/me/name', { displayName }),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<void>('PUT', '/api/me/password', { currentPassword, newPassword }),
   changeLocation: (location: Location) => request<User>('PUT', '/api/me/location', location),
 };

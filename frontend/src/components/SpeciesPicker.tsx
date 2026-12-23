@@ -16,7 +16,7 @@ export function SpeciesPicker({ species, selected, onSelect }: Props) {
   if (selected) {
     return (
       <div className={`species-selected ${categoryClass(selected.category)}`} data-testid="species-selected">
-        <PlantArt category={selected.category} size={56} />
+        <PlantArt category={selected.category} slug={selected.slug} size={56} />
         <div>
           <strong>{selected.commonName}</strong>
           <span className="muted small"><em>{selected.scientificName}</em></span>
@@ -46,7 +46,7 @@ export function SpeciesPicker({ species, selected, onSelect }: Props) {
           <li key={s.id}>
             <button type="button" className={`species-tile ${categoryClass(s.category)}`} onClick={() => onSelect(s)}
                     data-testid={`species-${s.slug}`}>
-              <PlantArt category={s.category} size={52} />
+              <PlantArt category={s.category} slug={s.slug} size={52} />
               <span>{s.commonName}</span>
               {s.toxicToPets && <PawPrint size={13} className="tile-warning" aria-label="Evcil hayvanlar için zehirli" />}
             </button>

@@ -107,11 +107,14 @@ class InsightsApiIT extends ApiIntegrationTest {
                 .andExpect(jsonPath("$.overdueNow").value(0))
                 .andExpect(jsonPath("$.health.HEALTHY").value(1))
                 .andExpect(jsonPath("$.health.SICK").value(0))
-                .andExpect(jsonPath("$.weekly", hasSize(12)))
-                .andExpect(jsonPath("$.weekly[11].weekStart").value("2026-04-13"))
-                .andExpect(jsonPath("$.weekly[11].watered").value(1))
-                .andExpect(jsonPath("$.weekly[10].watered").value(1))
-                .andExpect(jsonPath("$.weekly[10].fertilized").value(0))
+                // 30 gün: her güne bir sütun
+                .andExpect(jsonPath("$.activityUnit").value("DAY"))
+                .andExpect(jsonPath("$.activity", hasSize(30)))
+                .andExpect(jsonPath("$.activity[0].start").value("2026-03-17"))
+                .andExpect(jsonPath("$.activity[29].end").value("2026-04-15"))
+                .andExpect(jsonPath("$.activity[27].start").value("2026-04-13"))
+                .andExpect(jsonPath("$.activity[27].watered").value(1))
+                .andExpect(jsonPath("$.activity[19].fertilized").value(1))
                 .andExpect(jsonPath("$.plants[0].plantName").value("Fesleğen"))
                 .andExpect(jsonPath("$.plants[0].watered").value(6))
                 .andExpect(jsonPath("$.plants[0].onTimePercent").value(80));
@@ -125,6 +128,24 @@ class InsightsApiIT extends ApiIntegrationTest {
                 .andExpect(jsonPath("$.wateredCount").value(2))
                 .andExpect(jsonPath("$.fertilizedCount").value(0))
                 .andExpect(jsonPath("$.onTimePercent").value(100));
+    }
+
+    @Test
+    void longerPeriodsGroupTheChartByWeekOrMonth() throws Exception {
+        mvc.perform(withToken(get("/api/stats").param("days", "90"), token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.activityUnit").value("WEEK"))
+                .andExpect(jsonPath("$.activity", hasSize(14)))
+                .andExpect(jsonPath("$.activity[13].start").value("2026-04-13"))
+                .andExpect(jsonPath("$.activity[13].watered").value(1));
+        mvc.perform(withToken(get("/api/stats").param("days", "365"), token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.activityUnit").value("MONTH"))
+                .andExpect(jsonPath("$.activity", hasSize(13)))
+                .andExpect(jsonPath("$.activity[11].start").value("2026-03-01"))
+                .andExpect(jsonPath("$.activity[11].watered").value(2))
+                .andExpect(jsonPath("$.activity[12].watered").value(4))
+                .andExpect(jsonPath("$.activity[12].fertilized").value(1));
     }
 
     @Test

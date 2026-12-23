@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CatalogEditApiIT extends ApiIntegrationTest {
 
     private static final String SPECIES = """
-            {"commonName": "%s", "scientificName": "Hibiscus rosa-sinensis", "category": "FLOWERING",
+            {"commonName": "%s", "scientificName": "Camellia japonica", "category": "FLOWERING",
              "wateringIntervalDays": 4, "fertilizingIntervalDays": 21, "light": "BRIGHT", "difficulty": "MEDIUM",
              "toxicToPets": false, "outdoorFriendly": true, "careTip": "Tomurcukken yerini değiştirmeyin."}
             """;
@@ -76,26 +76,26 @@ class CatalogEditApiIT extends ApiIntegrationTest {
     @Test
     void gardenerAddsEditsAndDeletesSpecies() throws Exception {
         String body = mvc.perform(withToken(post("/api/catalog/species"), gardener)
-                        .contentType(MediaType.APPLICATION_JSON).content(json(SPECIES, "Çin gülü")))
+                        .contentType(MediaType.APPLICATION_JSON).content(json(SPECIES, "Kamelya")))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.slug").value("cin-gulu"))
+                .andExpect(jsonPath("$.slug").value("kamelya"))
                 .andReturn().getResponse().getContentAsString();
         long id = JsonPath.parse(body).read("$.id", Long.class);
         assertThat(id).isGreaterThanOrEqualTo(1000);
 
         // Yeni tür herkesin kataloğunda görünür
         mvc.perform(withToken(get("/api/species"), user))
-                .andExpect(jsonPath("$", hasSize(33)))
-                .andExpect(jsonPath("$[?(@.id == %d)].commonName".formatted(id)).value(contains("Çin gülü")));
+                .andExpect(jsonPath("$", hasSize(120)))
+                .andExpect(jsonPath("$[?(@.id == %d)].commonName".formatted(id)).value(contains("Kamelya")));
 
         mvc.perform(withToken(put("/api/catalog/species/{id}", id), gardener)
-                        .contentType(MediaType.APPLICATION_JSON).content(json(SPECIES, "Çin gülü (Hibiskus)")))
+                        .contentType(MediaType.APPLICATION_JSON).content(json(SPECIES, "Kamelya (Japon gülü)")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.commonName").value("Çin gülü (Hibiskus)"))
-                .andExpect(jsonPath("$.slug").value("cin-gulu"));
+                .andExpect(jsonPath("$.commonName").value("Kamelya (Japon gülü)"))
+                .andExpect(jsonPath("$.slug").value("kamelya"));
 
         mvc.perform(withToken(delete("/api/catalog/species/{id}", id), gardener)).andExpect(status().isNoContent());
-        mvc.perform(withToken(get("/api/species"), user)).andExpect(jsonPath("$", hasSize(32)));
+        mvc.perform(withToken(get("/api/species"), user)).andExpect(jsonPath("$", hasSize(119)));
     }
 
     @Test

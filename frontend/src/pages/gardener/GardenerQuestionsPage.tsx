@@ -57,7 +57,7 @@ export function GardenerQuestionsPage() {
         <ul className="inbox" data-testid="inbox">
           {list.map((item) => {
             const species = item.plant.speciesId === null ? undefined : catalog.byId.get(item.plant.speciesId);
-            return <InboxRow key={item.question.id} item={item} now={now} speciesName={species?.commonName} category={species?.category ?? null} />;
+            return <InboxRow key={item.question.id} item={item} now={now} speciesName={species?.commonName} category={species?.category ?? null} slug={species?.slug} />;
           })}
         </ul>
       )}
@@ -65,15 +65,15 @@ export function GardenerQuestionsPage() {
   );
 }
 
-function InboxRow({ item, now, speciesName, category }: {
-  item: GardenerQuestion; now: Date; speciesName?: string; category: Parameters<typeof categoryClass>[0];
+function InboxRow({ item, now, speciesName, category, slug }: {
+  item: GardenerQuestion; now: Date; speciesName?: string; category: Parameters<typeof categoryClass>[0]; slug?: string;
 }) {
   const { question: q, plant } = item;
   return (
     <li>
       <Link to={`/bahcivan/soru/${q.id}`} className="inbox-row" data-testid="inbox-row">
         <span className={`question-art ${categoryClass(category)}`}>
-          <QuestionPlantVisual questionId={q.id} plantName={q.plantName} photoVersion={plant.photoUpdatedAt} category={category} size={64} />
+          <QuestionPlantVisual questionId={q.id} plantName={q.plantName} photoVersion={plant.photoUpdatedAt} category={category} slug={slug} size={64} />
         </span>
         <span className="inbox-main">
           <span className="question-head">

@@ -185,9 +185,12 @@ export interface PlantAttention {
 /** Bitki formunun gönderdiği alanlar; sağlık durumu ve fotoğraf ayrı uçlarla yönetilir. */
 export type PlantInput = Omit<Plant, 'id' | 'health' | 'photoUpdatedAt'>;
 
+/** Sulama tarihini belirleyen kural; bitki kartında "Yağmur: ertelendi" gibi kısa etiket olarak gösterilir. */
+export type WateringCause = 'NORMAL' | 'OVERDUE' | 'HEAT' | 'RAIN' | 'SEASON';
+
 export interface PlantWithPlan {
   plant: Plant;
-  plan: { nextWatering: string; reason: string };
+  plan: { nextWatering: string; reason: string; cause: WateringCause };
   fertilizing: { nextFertilizing: string; reason: string } | null;
 }
 
@@ -232,8 +235,13 @@ export interface CalendarMonth {
   entries: CalendarEntry[];
 }
 
-export interface WeeklyActivity {
-  weekStart: string;
+/** İstatistik grafiğinde bir sütunun süresi: 1 hafta/1 ay günlük, 3 ay haftalık, 1 yıl aylık. */
+export type ActivityUnit = 'DAY' | 'WEEK' | 'MONTH';
+
+/** Grafikte bir sütun: `start`–`end` (ikisi de dahil) arasındaki bakım sayıları. */
+export interface ActivityBucket {
+  start: string;
+  end: string;
   watered: number;
   fertilized: number;
 }
@@ -259,7 +267,8 @@ export interface Statistics {
   onTimePercent: number | null;
   overdueNow: number;
   health: Record<HealthStatus, number>;
-  weekly: WeeklyActivity[];
+  activityUnit: ActivityUnit;
+  activity: ActivityBucket[];
   plants: PlantStats[];
 }
 

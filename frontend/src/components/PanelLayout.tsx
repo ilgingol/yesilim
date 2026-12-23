@@ -1,9 +1,10 @@
 import { NavLink, Link, Outlet } from 'react-router-dom';
-import { BookOpen, Inbox, LayoutDashboard, LogOut, ShieldCheck, Sprout, Users, type LucideIcon } from 'lucide-react';
+import { BookOpen, Inbox, LayoutDashboard, LogOut, ShieldCheck, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { useAuth } from '../auth';
 import { roleLabel } from '../format';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
+import { homeFor } from '../questions';
 
 interface PanelInfo {
   role: 'GARDENER' | 'ADMIN';
@@ -21,6 +22,7 @@ export const gardenerPanel: PanelInfo = {
   items: [
     { to: '/bahcivan', label: 'Sorular', icon: Inbox, testId: 'questions', end: true },
     { to: '/bahcivan/katalog', label: 'Bitki kataloğu', icon: BookOpen, testId: 'catalog' },
+    { to: '/bahcivan/hesap', label: 'Hesabım', icon: UserRound, testId: 'account' },
   ],
 };
 
@@ -32,12 +34,13 @@ export const adminPanel: PanelInfo = {
   items: [
     { to: '/yonetim', label: 'Genel bakış', icon: LayoutDashboard, testId: 'overview', end: true },
     { to: '/yonetim/kullanicilar', label: 'Kullanıcılar', icon: Users, testId: 'users' },
+    { to: '/yonetim/hesap', label: 'Hesabım', icon: UserRound, testId: 'account' },
   ],
 };
 
 /**
- * Bahçıvan ve yönetici panellerinin iskeleti: yan menü ve role özel renkler. Hesap ortaktır; "Bitkilerime geç"
- * ile kullanıcı sayfalarına dönülür. Asıl yetki denetimi sunucudadır (başka rol 403 alır); burada yetkisiz
+ * Bahçıvan ve yönetici panellerinin iskeleti: yan menü ve role özel renkler. Roller ayrıdır; panelden kullanıcı
+ * sayfalarına geçiş yoktur. Asıl yetki denetimi sunucudadır (başka rol 403 alır); burada yetkisiz
  * kullanıcıya anlaşılır bir mesaj gösterilir ve panel sayfası hiç yüklenmez.
  */
 export function PanelLayout({ panel }: { panel: PanelInfo }) {
@@ -50,7 +53,7 @@ export function PanelLayout({ panel }: { panel: PanelInfo }) {
           <ShieldCheck size={40} />
           <h1>{panel.forbidden}</h1>
           <p className="muted">Hesabınızın bu sayfayı görme yetkisi yok. Rolleri yönetici verir.</p>
-          <Link to="/" className="button button-primary">Ana sayfaya dön</Link>
+          {user && <Link to={homeFor(user.role)} className="button button-primary">Kendi sayfama dön</Link>}
         </section>
       </main>
     );
@@ -69,7 +72,6 @@ export function PanelLayout({ panel }: { panel: PanelInfo }) {
               <Icon size={18} /> <span>{label}</span>
             </NavLink>
           ))}
-          <Link to="/" className="panel-link panel-exit" data-testid="to-my-plants"><Sprout size={18} /> <span>Bitkilerime geç</span></Link>
         </nav>
         <div className="panel-user">
           <span className="panel-user-name"><b data-testid="current-user">{user.displayName}</b><small>{roleLabel[user.role]}</small></span>

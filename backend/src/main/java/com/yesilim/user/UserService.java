@@ -64,9 +64,26 @@ public class UserService {
     /** Kullanıcının hava durumu konumunu değiştirir. */
     @Transactional
     public AppUser changeLocation(long userId, Location location) {
-        AppUser user = repository.findById(userId)
-                .orElseThrow(() -> new NoSuchElementException("Kullanıcı bulunamadı"));
+        AppUser user = require(userId);
         user.changeLocation(location);
         return user;
+    }
+
+    /** Görünen adı değiştirir; baştaki ve sondaki boşluklar atılır. */
+    @Transactional
+    public AppUser changeDisplayName(long userId, String displayName) {
+        AppUser user = require(userId);
+        user.changeDisplayName(displayName.trim());
+        return user;
+    }
+
+    /** Şifre özetini değiştirir. Mevcut şifrenin doğruluğu ve deneme sınırı AuthService'te denetlenir. */
+    @Transactional
+    public void changePasswordHash(long userId, String passwordHash) {
+        require(userId).changePasswordHash(passwordHash);
+    }
+
+    private AppUser require(long userId) {
+        return repository.findById(userId).orElseThrow(() -> new NoSuchElementException("Kullanıcı bulunamadı"));
     }
 }

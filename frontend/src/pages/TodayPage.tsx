@@ -1,25 +1,23 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarRange, CheckCheck, CircleCheck, Droplet, MapPin, Plus, Sprout } from 'lucide-react';
+import { CheckCheck, CircleCheck, CloudRain, Droplet, House, Plus, Sprout, Sun, Trees } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { CareButton } from '../components/CareButton';
 import { ErrorState } from '../components/ErrorState';
-import { LocationBanner } from '../components/LocationBanner';
 import { Spinner } from '../components/Spinner';
 import { categoryClass } from '../components/PlantArt';
 import { PlantShelf } from '../components/PlantShelf';
 import { PlantVisual } from '../components/PlantVisual';
 import { WaterBar } from '../components/WaterBar';
-import { CurrentWeatherIcon, WeatherIcon } from '../components/Weather';
-import { WeatherAlerts } from '../components/WeatherAlerts';
+import { WeatherPanel } from '../components/WeatherPanel';
 import { HealthBadge } from '../components/HealthBadge';
 import { useToast } from '../components/Toast';
 import { WeekPlan } from '../components/WeekPlan';
-import { careLabel, currentWeatherKind, formatLongDate, relativeDay, seasonInfo, weatherKind, weatherText } from '../format';
+import { careLabel, formatLongDate, relativeDay } from '../format';
 import { sortPlants } from '../plantFilters';
 import { todayHeadline } from '../today';
-import type { CareTask, CurrentWeather, DailyWeather, Plant, PlantCategory, PlantWithPlan } from '../types';
+import type { CareTask, Plant, PlantWithPlan, Species } from '../types';
 import { useAsync } from '../useAsync';
 import { useCatalog } from '../useCatalog';
 
@@ -30,7 +28,10 @@ function greeting(hour: number): string {
   return 'İyi akşamlar';
 }
 
-/** "Bugün" paneli: günün havası, bugün yapılacak bakım işleri, bitkilerin durumu ve haftalık plan. */
+/**
+ * "Bugün" paneli. Sıra, kullanıcının en çok ihtiyaç duyduğuna göre: kısa karşılama, bugün yapılacaklar (telefonda da
+ * ilk ekranda), havanın bitkileri nasıl etkilediği, bitkilerin durumu ve haftalık plan.
+ */
 export function TodayPage() {
   const { user } = useAuth();
   const { data, error, loading, reload } = useAsync(api.today);
@@ -44,7 +45,7 @@ export function TodayPage() {
 
   const plantList = plants.data ?? [];
   const byId = new Map(plantList.map(({ plant }) => [plant.id, plant]));
-  const categoryOf = (plant: Plant | undefined) => catalog.byId.get(plant?.speciesId ?? -1)?.category ?? null;
+  const speciesOf = (plant: Plant | undefined) => catalog.byId.get(plant?.speciesId ?? -1);
   const reloadAll = () => {
     reload();
     plants.reload();
@@ -61,7 +62,7 @@ export function TodayPage() {
       ) : (
         <ul className="plant-tiles">
           {sortPlants(plantList, 'need', data.date).map((item) => (
-            <PlantTile key={item.plant.id} item={item} today={data.date} category={categoryOf(item.plant)} />
+            <PlantTile key={item.plant.id} item={item} today={data.date} species={speciesOf(item.plant)} />
           ))}
         </ul>
       )}
@@ -83,7 +84,7 @@ export function TodayPage() {
         <ul className="task-list" data-testid="today-tasks">
           {data.tasks.map((task) => (
             <TaskItem key={`${task.plantId}-${task.type}`} task={task} onDone={reloadAll}
-              plant={byId.get(task.plantId)} category={categoryOf(byId.get(task.plantId))} />
+              plant={byId.get(task.plantId)} species={speciesOf(byId.get(task.plantId))} />
           ))}
         </ul>
       )}
@@ -92,21 +93,19 @@ export function TodayPage() {
 
   return (
     <div className="page">
-      <LocationBanner onChanged={reloadAll} />
-      <section className="hero" data-testid="today-hero">
+      <section className="hero hero-compact" data-testid="today-hero">
         <div>
           <p className="hero-date">{formatLongDate(data.date)}</p>
           <h1>{greeting(new Date().getHours())}, {firstName}</h1>
           <p className="hero-summary" data-testid="today-summary">{todayHeadline(data)}</p>
-          <p className="season-badge" data-testid="season-badge">
-            <CalendarRange size={15} /> {seasonInfo[data.season].label} · {seasonInfo[data.season].note}
-          </p>
         </div>
-        <PlantShelf categories={plantList.slice(0, 4).map(({ plant }) => categoryOf(plant))} size={92} />
-        <TodayWeather current={data.current} weather={data.weather} city={data.location.cityName} />
+        <PlantShelf plants={plantList.slice(0, 4).map(({ plant }) => ({ category: speciesOf(plant)?.category ?? null, slug: speciesOf(plant)?.slug }))} size={64} />
       </section>
 
-      <WeatherAlerts alerts={data.alerts} />
+      {data.plantCount > 0 && taskSection}
+
+      <WeatherPanel city={data.location.cityName} current={data.current} weather={data.weather} season={data.season}
+        alerts={data.alerts} plants={plantList} onLocationChanged={reloadAll} />
 
       {data.plantCount === 0 ? (
         <section className="empty-state" data-testid="no-plants">
@@ -116,26 +115,24 @@ export function TodayPage() {
           <Link to="/bitkiler/yeni" className="button button-primary"><Plus size={18} /> İlk bitkini ekle</Link>
         </section>
       ) : (
-        <>
-          {/* Yapılacak iş varsa önce o görünür; yoksa bitkiler öne geçer. */}
-          {data.tasks.length > 0 ? <>{taskSection}{plantSection}</> : <>{plantSection}{taskSection}</>}
-        </>
+        plantSection
       )}
 
       <WeekPlan today={data.date} city={data.location.cityName} forecast={data.forecast} plants={plantList}
-        categoryOf={(id) => categoryOf(byId.get(id))} refreshKey={refreshKey} />
+        speciesOf={(id) => speciesOf(byId.get(id))} refreshKey={refreshKey} />
     </div>
   );
 }
 
 /** Bitkinin resmi, sağlığı ve sulamaya kalan süre; ayrıntı sayfasına götürür. Sulama düğmesi yalnızca zamanı gelen işlerde vardır. */
-function PlantTile({ item: { plant, plan }, today, category }: { item: PlantWithPlan; today: string; category: PlantCategory | null }) {
+function PlantTile({ item: { plant, plan }, today, species }: { item: PlantWithPlan; today: string; species?: Species }) {
+  const category = species?.category ?? null;
   const due = plan.nextWatering <= today;
   return (
     <li>
       <Link to={`/bitkiler/${plant.id}`} className="plant-tile" data-testid="plant-tile">
         <span className={`plant-tile-art ${categoryClass(category)}`}>
-          <PlantVisual plantId={plant.id} plantName={plant.name} photoVersion={plant.photoUpdatedAt} category={category} size={96} />
+          <PlantVisual plantId={plant.id} plantName={plant.name} photoVersion={plant.photoUpdatedAt} category={category} slug={species?.slug} size={96} />
           {plant.health !== 'HEALTHY' && <HealthBadge health={plant.health} />}
         </span>
         <span className="plant-tile-body">
@@ -144,63 +141,10 @@ function PlantTile({ item: { plant, plan }, today, category }: { item: PlantWith
           <span className={due ? 'plant-tile-due' : 'muted small'}>
             {due ? 'Bugün sulanacak' : `Sulama ${relativeDay(today, plan.nextWatering).toLocaleLowerCase('tr-TR')}`}
           </span>
+          <PlantWeatherChip plan={plan} outdoor={plant.outdoor} />
         </span>
       </Link>
     </li>
-  );
-}
-
-/** Yuvarlanmış sıcaklık; "-0" yerine "0" yazar. */
-function degrees(value: number): string {
-  const rounded = Math.round(value);
-  return `${rounded === 0 ? 0 : rounded}°`;
-}
-
-/**
- * Hero'daki hava kutusu: büyük rakam telefonlardaki gibi şu anki sıcaklık; altında hissedilen sıcaklık ve
- * bakım kurallarının kullandığı günlük en yüksek/en düşük. Anlık veri yoksa günlük en yüksek gösterilir.
- */
-function TodayWeather({ current, weather, city }: { current: CurrentWeather | null; weather: DailyWeather | null; city: string }) {
-  if (!current && !weather) {
-    return (
-      <div className="hero-weather" data-testid="today-weather">
-        <span className="hero-city"><MapPin size={15} /> {city}</span>
-        <span className="hero-weather-missing">Bugünün tahmini yok</span>
-      </div>
-    );
-  }
-  const nowKind = current && currentWeatherKind(current);
-  const range = weather && (
-    <span data-testid="today-range">
-      En yüksek {degrees(weather.maxTemperature)}
-      {weather.minTemperature != null && <> · en düşük {degrees(weather.minTemperature)}</>}
-    </span>
-  );
-  return (
-    <div className="hero-weather" data-testid="today-weather">
-      <span className="hero-city"><MapPin size={15} /> {city}{current && <span className="hero-now-label">· şu an</span>}</span>
-      <div className="hero-weather-main">
-        {current ? <CurrentWeatherIcon current={current} /> : weather && <WeatherIcon day={weather} size={40} />}
-        <div>
-          <strong data-testid="today-temperature">{degrees(current ? current.temperature : weather!.maxTemperature)}</strong>
-          {current ? (
-            <span>
-              {current.feelsLike != null && <>Hissedilen {degrees(current.feelsLike)}</>}
-              {current.feelsLike != null && nowKind && ' · '}
-              {nowKind && weatherText[nowKind]}
-            </span>
-          ) : (
-            weather && <span>{weatherText[weatherKind(weather)]} · {weather.precipitationMm.toLocaleString('tr-TR')} mm</span>
-          )}
-        </div>
-      </div>
-      <div className="hero-weather-details">
-        {weather && current && <span data-testid="today-outlook">Gün içinde: {weatherText[weatherKind(weather)].toLocaleLowerCase('tr-TR')}</span>}
-        {range}
-        {weather && current && <span>Yağış {weather.precipitationMm.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} mm</span>}
-        {current?.windKmh != null && <span>Rüzgâr {Math.round(current.windKmh)} km/s</span>}
-      </div>
-    </div>
   );
 }
 
@@ -232,19 +176,19 @@ function CompleteAllButton({ tasks, onDone }: { tasks: CareTask[]; onDone: () =>
   );
 }
 
-function TaskItem({ task, onDone, plant, category }: {
+function TaskItem({ task, onDone, plant, species }: {
   task: CareTask;
   onDone: () => void;
   plant: Plant | undefined;
-  category: PlantCategory | null;
+  species?: Species;
 }) {
   const watering = task.type === 'WATERED';
   const Icon = watering ? Droplet : Sprout;
   return (
     <li className="task" data-testid="task">
-      <span className={`task-visual ${categoryClass(category)}`}>
+      <span className={`task-visual ${categoryClass(species?.category ?? null)}`}>
         <span className="task-photo">
-          <PlantVisual plantId={task.plantId} plantName={task.plantName} photoVersion={plant?.photoUpdatedAt ?? null} category={category} size={44} />
+          <PlantVisual plantId={task.plantId} plantName={task.plantName} photoVersion={plant?.photoUpdatedAt ?? null} category={species?.category ?? null} slug={species?.slug} size={44} />
         </span>
         <span className={`task-icon ${watering ? 'task-water' : 'task-fertilize'}`}><Icon size={13} /></span>
       </span>
@@ -258,5 +202,23 @@ function TaskItem({ task, onDone, plant, category }: {
       </div>
       <CareButton plantId={task.plantId} plantName={task.plantName} type={task.type} onDone={onDone} compact />
     </li>
+  );
+}
+
+/**
+ * Havanın bu bitkiye etkisi: yağmur ertelediyse veya sıcak öne aldıysa bunu söyler; yoksa bitkinin yerini
+ * (iç / dış mekân) gösterir, böylece kullanıcı hangi bitkinin havadan etkilendiğini kartın üstünde görür.
+ */
+function PlantWeatherChip({ plan, outdoor }: { plan: PlantWithPlan['plan']; outdoor: boolean }) {
+  if (plan.cause === 'RAIN') {
+    return <span className="effect-chip effect-rain" data-testid="tile-weather"><CloudRain size={13} aria-hidden="true" /> Yağmur: ertelendi</span>;
+  }
+  if (plan.cause === 'HEAT') {
+    return <span className="effect-chip effect-heat" data-testid="tile-weather"><Sun size={13} aria-hidden="true" /> Sıcak: erken sulama</span>;
+  }
+  return (
+    <span className="effect-chip effect-place" data-testid="tile-weather">
+      {outdoor ? <Trees size={13} aria-hidden="true" /> : <House size={13} aria-hidden="true" />} {outdoor ? 'Dış mekân' : 'İç mekân'}
+    </span>
   );
 }

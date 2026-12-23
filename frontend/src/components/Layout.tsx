@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
-import { BarChart3, BookOpen, CalendarDays, House, LogOut, MapPin, MessageCircleQuestion, Settings, ShieldCheck, Sprout } from 'lucide-react';
+import { BarChart3, CalendarDays, House, LogOut, MapPin, MessageCircleQuestion, Settings, Sprout } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { unreadAnswers } from '../questions';
@@ -34,9 +34,9 @@ export function Layout() {
 
           <nav className="nav" aria-label="Ana menü">
             {navItems.map(({ to, label, icon: Icon, end }) => (
-              <NavLink key={to} to={to} end={end} className="nav-link" data-testid={`nav-${to.replace('/', '') || 'today'}`}>
-                <Icon size={18} />
-                <span>{label}</span>
+              <NavLink key={to} to={to} end={end} className="nav-link" title={label} data-testid={`nav-${to.replace('/', '') || 'today'}`}>
+                <Icon size={18} aria-hidden="true" />
+                <span className="nav-label">{label}</span>
                 {to === '/sorular' && unread.length > 0 && (
                   <span className="nav-count" data-testid="unread-count">{unread.length}<span className="visually-hidden"> yeni yanıt</span></span>
                 )}
@@ -50,16 +50,6 @@ export function Layout() {
               {user?.location.cityName}
             </Link>
             <span className="user-name" data-testid="current-user">{user?.displayName}</span>
-            {user?.role === 'GARDENER' && (
-              <Link to="/bahcivan" className="icon-button" aria-label="Bahçıvan paneli" title="Bahçıvan paneli" data-testid="nav-gardener">
-                <BookOpen size={18} />
-              </Link>
-            )}
-            {user?.role === 'ADMIN' && (
-              <Link to="/yonetim" className="icon-button" aria-label="Yönetim paneli" title="Yönetim paneli" data-testid="nav-admin">
-                <ShieldCheck size={18} />
-              </Link>
-            )}
             <NavLink to="/ayarlar" className="icon-button admin-link" aria-label="Ayarlar" title="Ayarlar" data-testid="nav-ayarlar">
               <Settings size={18} />
             </NavLink>

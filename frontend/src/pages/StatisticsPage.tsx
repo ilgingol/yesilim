@@ -5,8 +5,8 @@ import { api } from '../api';
 import { ErrorState } from '../components/ErrorState';
 import { HealthBadge } from '../components/HealthBadge';
 import { Spinner } from '../components/Spinner';
-import { formatShortDate, healthInfo } from '../format';
-import type { HealthStatus, Statistics, WeeklyActivity } from '../types';
+import { addDays, formatShortDate, formatShortMonth, healthInfo, monthTitle } from '../format';
+import type { ActivityBucket, ActivityUnit, HealthStatus, Statistics } from '../types';
 import { useAsync } from '../useAsync';
 
 const PERIODS = [
@@ -18,7 +18,7 @@ const PERIODS = [
 
 const HEALTH_ORDER: HealthStatus[] = ['HEALTHY', 'NEEDS_ATTENTION', 'SICK'];
 
-/** Bakım istatistikleri: seçilen dönemin özeti, son 12 haftanın etkinliği, sağlık dağılımı ve bitki bazında tablo. */
+/** Bakım istatistikleri: seçilen dönemin özeti ve grafiği, sağlık dağılımı ve bitki bazında tablo. */
 export function StatisticsPage() {
   const [days, setDays] = useState(30);
   const { data, error, loading, reload } = useAsync(() => api.statistics(days), [days]);
@@ -64,7 +64,7 @@ export function StatisticsPage() {
         <StatTile icon={<NotebookPen size={18} />} label="Not" value={String(data.noteCount)} testId="stat-notes" />
       </ul>
 
-      <WeeklyChart weeks={data.weekly} />
+      <ActivityChart key={data.periodDays} unit={data.activityUnit} buckets={data.activity} />
 
       <div className="stats-grid">
         <HealthCard health={data.health} total={data.plantCount} />
@@ -86,24 +86,58 @@ function StatTile({ icon, label, value, hint, testId }: {
   );
 }
 
-/** Grafiğin üst sınırı: en büyük haftalık toplamın üstündeki çift sayı (en az 2), ızgara çizgileri yarıda. */
-export function chartMax(weeks: WeeklyActivity[]): number {
-  const max = Math.max(0, ...weeks.map((w) => w.watered + w.fertilized));
+/** Grafiğin üst sınırı: en büyük sütun toplamının üstündeki çift sayı (en az 2), ızgara çizgileri yarıda. */
+export function chartMax(buckets: ActivityBucket[]): number {
+  const max = Math.max(0, ...buckets.map((b) => b.watered + b.fertilized));
   return Math.max(2, Math.ceil(max / 2) * 2);
 }
 
-/** Son 12 haftanın yığılmış sütun grafiği (sulama + gübreleme); tablo görünümüne geçilebilir. */
-function WeeklyChart({ weeks }: { weeks: WeeklyActivity[] }) {
+const UNIT_TEXT: Record<ActivityUnit, { title: string; column: string }> = {
+  DAY: { title: 'Günlük bakım', column: 'Gün' },
+  WEEK: { title: 'Haftalık bakım', column: 'Hafta' },
+  MONTH: { title: 'Aylık bakım', column: 'Ay' },
+};
+
+/** Sütunun tam adı (araç ipucu, tablo, ekran okuyucu): "14 Ara", "7 Ara – 13 Ara", "Aralık 2026". */
+export function bucketLabel(unit: ActivityUnit, b: ActivityBucket): string {
+  if (unit === 'DAY') return formatShortDate(b.start);
+  // Dönemin başında/sonunda kırpılmış ay, tarih aralığıyla yazılır.
+  const wholeMonth = unit === 'MONTH' && b.start.endsWith('-01') && addDays(b.end, 1).endsWith('-01');
+  if (wholeMonth) return monthTitle(b.start.slice(0, 7));
+  return b.start === b.end ? formatShortDate(b.start) : `${formatShortDate(b.start)} – ${formatShortDate(b.end)}`;
+}
+
+/**
+ * Eksendeki kısa ad; sütun çoksa yalnızca bazıları yazılır (bkz. labelStep). Aylık grafikte geçen yılın ayı yılıyla
+ * yazılır; yoksa 1 yıllık dönemin ilk ve son sütunu ("Ara" ve "Ara") ayırt edilemez.
+ */
+export function axisLabel(unit: ActivityUnit, b: ActivityBucket, to: string): string {
+  if (unit !== 'MONTH') return formatShortDate(b.start);
+  const year = b.start.slice(0, 4);
+  return year === to.slice(0, 4) ? formatShortMonth(b.start) : `${formatShortMonth(b.start)} ${year}`;
+}
+
+/** Eksen yazıları üst üste binmesin diye en fazla 6 etiket; son sütun (bugün) her zaman etiketlidir. */
+const labelStep = (count: number) => Math.max(1, Math.ceil(count / 6));
+
+/**
+ * Seçilen dönemin yığılmış sütun grafiği (sulama + gübreleme). Sütun birimi sunucudan gelir ve döneme göre değişir;
+ * tablo görünümüne geçilebilir.
+ */
+function ActivityChart({ unit, buckets }: { unit: ActivityUnit; buckets: ActivityBucket[] }) {
   const [asTable, setAsTable] = useState(false);
   const [active, setActive] = useState<number | null>(null);
-  const max = chartMax(weeks);
-  const empty = weeks.every((w) => w.watered + w.fertilized === 0);
-  const weekLabel = (w: WeeklyActivity) => `${formatShortDate(w.weekStart)} haftası`;
+  const max = chartMax(buckets);
+  const empty = buckets.every((b) => b.watered + b.fertilized === 0);
+  const step = labelStep(buckets.length);
+  const last = buckets.length - 1;
+  // Kenardaki sütunların ipucu kartın dışına taşmasın diye içeri doğru açılır.
+  const tipSide = (i: number) => (i < buckets.length / 4 ? ' tip-start' : i > (buckets.length * 3) / 4 ? ' tip-end' : '');
 
   return (
-    <section className="card" data-testid="weekly-chart">
+    <section className="card" data-testid="activity-chart">
       <div className="chart-head">
-        <h2 className="card-title"><BarChart3 size={18} /> Son 12 hafta</h2>
+        <h2 className="card-title"><BarChart3 size={18} /> {UNIT_TEXT[unit].title}</h2>
         <button type="button" className="button button-small" onClick={() => setAsTable(!asTable)}
           aria-pressed={asTable} data-testid="chart-table-toggle">
           {asTable ? <><BarChart3 size={15} /> Grafik</> : <><Table2 size={15} /> Tablo</>}
@@ -115,11 +149,11 @@ function WeeklyChart({ weeks }: { weeks: WeeklyActivity[] }) {
       </ul>
 
       {asTable ? (
-        <table className="data-table" data-testid="weekly-table">
-          <thead><tr><th scope="col">Hafta</th><th scope="col">Sulama</th><th scope="col">Gübreleme</th></tr></thead>
+        <table className="data-table" data-testid="activity-table">
+          <thead><tr><th scope="col">{UNIT_TEXT[unit].column}</th><th scope="col">Sulama</th><th scope="col">Gübreleme</th></tr></thead>
           <tbody>
-            {weeks.map((w) => (
-              <tr key={w.weekStart}><th scope="row">{weekLabel(w)}</th><td>{w.watered}</td><td>{w.fertilized}</td></tr>
+            {buckets.map((b) => (
+              <tr key={b.start}><th scope="row">{bucketLabel(unit, b)}</th><td>{b.watered}</td><td>{b.fertilized}</td></tr>
             ))}
           </tbody>
         </table>
@@ -130,30 +164,30 @@ function WeeklyChart({ weeks }: { weeks: WeeklyActivity[] }) {
             <span style={{ bottom: '50%' }}><em>{max / 2}</em></span>
             <span style={{ bottom: 0 }}><em>0</em></span>
           </div>
-          <ol className="bars">
-            {weeks.map((w, i) => {
-              const total = w.watered + w.fertilized;
+          <ol className={`bars${buckets.length > 20 ? ' bars-dense' : ''}`} style={{ gridTemplateColumns: `repeat(${buckets.length}, minmax(0, 1fr))` }}>
+            {buckets.map((b, i) => {
+              const total = b.watered + b.fertilized;
               return (
-                <li key={w.weekStart} className={`bar-column${active === i ? ' is-active' : ''}`}
+                <li key={b.start} className={`bar-column${active === i ? ' is-active' : ''}${tipSide(i)}`}
                   tabIndex={0} onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)} onBlur={() => setActive(null)}
-                  aria-label={`${weekLabel(w)}: ${w.watered} sulama, ${w.fertilized} gübreleme`} data-testid="week-bar">
+                  aria-label={`${bucketLabel(unit, b)}: ${b.watered} sulama, ${b.fertilized} gübreleme`} data-testid="activity-bar">
                   <span className="bar-stack" style={{ height: `${(total / max) * 100}%` }}>
-                    {w.fertilized > 0 && <span className="bar-segment series-fertilize" style={{ flexGrow: w.fertilized }} />}
-                    {w.watered > 0 && <span className="bar-segment series-water" style={{ flexGrow: w.watered }} />}
+                    {b.fertilized > 0 && <span className="bar-segment series-fertilize" style={{ flexGrow: b.fertilized }} />}
+                    {b.watered > 0 && <span className="bar-segment series-water" style={{ flexGrow: b.watered }} />}
                   </span>
-                  <span className="bar-label" aria-hidden="true">{i % 2 === (weeks.length - 1) % 2 ? formatShortDate(w.weekStart) : ''}</span>
+                  <span className="bar-label" aria-hidden="true">{(last - i) % step === 0 ? axisLabel(unit, b, buckets[last].end) : ''}</span>
                   {active === i && (
                     <span className="chart-tooltip" role="tooltip">
-                      <strong>{weekLabel(w)}</strong>
-                      <span><i className="legend-swatch series-water" /> Sulama <b>{w.watered}</b></span>
-                      <span><i className="legend-swatch series-fertilize" /> Gübreleme <b>{w.fertilized}</b></span>
+                      <strong>{bucketLabel(unit, b)}</strong>
+                      <span><i className="legend-swatch series-water" /> Sulama <b>{b.watered}</b></span>
+                      <span><i className="legend-swatch series-fertilize" /> Gübreleme <b>{b.fertilized}</b></span>
                     </span>
                   )}
                 </li>
               );
             })}
           </ol>
-          {empty && <p className="chart-empty muted">Son 12 haftada bakım kaydı yok.</p>}
+          {empty && <p className="chart-empty muted">Bu dönemde bakım kaydı yok.</p>}
         </div>
       )}
     </section>

@@ -2,26 +2,34 @@ package com.yesilim.web;
 
 import com.yesilim.catalog.InvalidFieldException;
 import com.yesilim.model.DailyWeather;
+import com.yesilim.security.AuthService;
 import com.yesilim.security.CurrentUser;
 import com.yesilim.service.PlantService;
 import com.yesilim.user.LocationRequest;
+import com.yesilim.user.NameChangeRequest;
+import com.yesilim.user.PasswordChangeRequest;
 import com.yesilim.user.UserService;
 import com.yesilim.weather.CitySearchService;
 import com.yesilim.weather.CitySearchService.City;
 import com.yesilim.weather.NearestProvince;
 import com.yesilim.web.dto.AuthDtos.UserResponse;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.NoSuchElementException;
 
-/** Kullanıcının konumu, şehir arama ve kullanıcının konumuna göre hava tahmini. */
+/**
+ * Hesap: ad ve şifre değiştirme (her rol), konum, şehir arama ve konuma göre hava tahmini (yalnızca Kullanıcı rolü).
+ * Hangi ucun hangi role açık olduğu SecurityConfig'te tanımlıdır.
+ */
 @RestController
 public class AccountApiController {
 
@@ -32,10 +40,12 @@ public class AccountApiController {
     private final CitySearchService citySearchService;
     private final PlantService plantService;
     private final NearestProvince nearestProvince;
+    private final AuthService authService;
 
     public AccountApiController(UserService userService, CitySearchService citySearchService, PlantService plantService,
-                                NearestProvince nearestProvince) {
+                                NearestProvince nearestProvince, AuthService authService) {
         this.nearestProvince = nearestProvince;
+        this.authService = authService;
         this.userService = userService;
         this.citySearchService = citySearchService;
         this.plantService = plantService;
@@ -62,6 +72,18 @@ public class AccountApiController {
         }
         return nearestProvince.find(latitude, longitude)
                 .orElseThrow(() -> new NoSuchElementException("Bu konumun yakınında bilinen bir il yok; şehrinizi arayarak seçin"));
+    }
+
+    @PutMapping("/api/me/name")
+    public UserResponse changeName(Authentication auth, @Valid @RequestBody NameChangeRequest request) {
+        return UserResponse.of(userService.changeDisplayName(CurrentUser.id(auth), request.displayName()));
+    }
+
+    /** Başarılıysa gövdesiz 204 döner. Açık oturumlar (token) süreleri dolana kadar geçerli kalır. */
+    @PutMapping("/api/me/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(Authentication auth, @Valid @RequestBody PasswordChangeRequest request) {
+        authService.changePassword(CurrentUser.id(auth), request.currentPassword(), request.newPassword());
     }
 
     @PutMapping("/api/me/location")

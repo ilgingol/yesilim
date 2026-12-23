@@ -11,14 +11,14 @@ const MAX_NOTE = 500;
 const statuses: HealthStatus[] = ['HEALTHY', 'NEEDS_ATTENTION', 'SICK'];
 
 /**
- * Bitkinin sağlık durumu ve bakım günlüğü. Durum tek tıkla değiştirilebilir veya bir notla birlikte bildirilebilir
- * (ör. "Yapraklarda sararma var" + "İlgi istiyor"); not bırakılmadan durum değişmez.
+ * Bitkinin sağlık durumu ve bakım günlüğü. Durum yalnızca tek bir yerden, üstteki seçiciden değiştirilir ve hemen
+ * kaydedilir. Yeni not, yazıldığı andaki durumla etiketlenir (sağlıklıysa etiket konmaz); böylece günlükte
+ * "ne zaman, hangi durumdayken" yazıldığı görünür, ama durumu değiştirmenin ikinci bir yolu olmaz.
  */
 export function PlantJournal({ plant, onPlantChange }: { plant: Plant; onPlantChange: () => void }) {
   const toast = useToast();
   const notes = useAsync(() => api.notes(plant.id), [plant.id]);
   const [body, setBody] = useState('');
-  const [noteHealth, setNoteHealth] = useState<HealthStatus | null>(null);
   const [saving, setSaving] = useState(false);
   const [fieldError, setFieldError] = useState<string | null>(null);
 
@@ -42,12 +42,10 @@ export function PlantJournal({ plant, onPlantChange }: { plant: Plant; onPlantCh
     setSaving(true);
     setFieldError(null);
     try {
-      await api.addNote(plant.id, body, noteHealth);
+      await api.addNote(plant.id, body, plant.health === 'HEALTHY' ? null : plant.health);
       setBody('');
-      setNoteHealth(null);
       toast.success('Not kaydedildi');
       notes.reload();
-      if (noteHealth && noteHealth !== plant.health) onPlantChange();
     } catch (e) {
       if (e instanceof ApiError && e.fieldErrors.body) setFieldError(e.fieldErrors.body);
       else toast.error(e instanceof ApiError ? e.message : 'Not kaydedilemedi');
@@ -69,7 +67,8 @@ export function PlantJournal({ plant, onPlantChange }: { plant: Plant; onPlantCh
     <section className="card journal" data-testid="journal">
       <h2 className="card-title"><NotebookPen size={18} /> Sağlık ve notlar</h2>
 
-      <div className="health-picker" role="radiogroup" aria-label="Sağlık durumu" data-testid="health-picker">
+      <p className="health-picker-label" id="health-picker-label">Şu anki durumu</p>
+      <div className="health-picker" role="radiogroup" aria-labelledby="health-picker-label" data-testid="health-picker">
         {statuses.map((status) => (
           <button
             key={status}
@@ -103,19 +102,9 @@ export function PlantJournal({ plant, onPlantChange }: { plant: Plant; onPlantCh
           </span>
         </label>
         <div className="note-actions">
-          <span className="muted small">Durum bildir (isteğe bağlı):</span>
-          {statuses.map((status) => (
-            <button
-              key={status}
-              type="button"
-              className={`chip ${noteHealth === status ? 'chip-selected' : ''}`}
-              aria-pressed={noteHealth === status}
-              onClick={() => setNoteHealth(noteHealth === status ? null : status)}
-              data-testid={`note-health-${status.toLowerCase()}`}
-            >
-              {healthInfo[status].label}
-            </button>
-          ))}
+          {plant.health !== 'HEALTHY' && (
+            <span className="muted small" data-testid="note-health-hint">Not "{healthInfo[plant.health].label}" olarak etiketlenir</span>
+          )}
           <button type="submit" className="button button-primary button-small" disabled={saving} data-testid="add-note">
             {saving ? 'Kaydediliyor…' : 'Notu kaydet'}
           </button>

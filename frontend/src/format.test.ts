@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { currentWeatherKind, daysFrom, monthGrid, monthTitle, monthsBetween, relativeDay, shiftMonth, speciesSubtitle, waterLevel, weatherKind } from './format';
+import { currentWeatherKind, daysFrom, iAmIn, monthGrid, monthTitle, monthsBetween, relativeDay, shiftMonth, speciesSubtitle, waterLevel, weatherKind } from './format';
+
+describe('iAmIn', () => {
+  it.each([
+    ['İstanbul', "İstanbul'dayım"],
+    ['İzmir', "İzmir'deyim"],
+    ['Muş', "Muş'tayım"],
+    ['Rize', "Rize'deyim"],
+    ['Ankara', "Ankara'dayım"],
+    ['Kars', "Kars'tayım"],
+  ])('%s → %s', (place, expected) => expect(iAmIn(place)).toBe(expected));
+});
 
 describe('relativeDay', () => {
   it.each([

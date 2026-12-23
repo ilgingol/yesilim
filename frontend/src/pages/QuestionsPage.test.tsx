@@ -9,7 +9,7 @@ const plant = (id: number, name: string): PlantWithPlan => ({
     id, name, species: null, wateringIntervalDays: 2, outdoor: false, lastWatered: '2026-12-20',
     fertilizingIntervalDays: null, lastFertilized: null, speciesId: 1, health: 'HEALTHY', photoUpdatedAt: null,
   },
-  plan: { nextWatering: '2026-12-22', reason: 'Normal sulama takvimi' },
+  plan: { nextWatering: '2026-12-22', reason: 'Normal sulama takvimi', cause: 'NORMAL' },
   fertilizing: null,
 });
 

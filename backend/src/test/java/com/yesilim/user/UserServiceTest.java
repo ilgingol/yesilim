@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Locale;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -76,6 +77,31 @@ class UserServiceTest {
 
         assertThat(changed.getLocation()).isEqualTo(izmir);
         assertThat(changed.isLocationChosen()).isTrue();
+    }
+
+    @Test
+    void changeDisplayNameTrimsTheName() {
+        AppUser user = new AppUser("ayse@ornek.com", "hash", "Ayşe", NOW);
+        when(repository.findById(7L)).thenReturn(Optional.of(user));
+
+        assertThat(service.changeDisplayName(7L, "  Ayşe Yılmaz ").getDisplayName()).isEqualTo("Ayşe Yılmaz");
+    }
+
+    @Test
+    void changePasswordHashStoresTheNewHash() {
+        AppUser user = new AppUser("ayse@ornek.com", "eski-ozet", "Ayşe", NOW);
+        when(repository.findById(7L)).thenReturn(Optional.of(user));
+
+        service.changePasswordHash(7L, "yeni-ozet");
+
+        assertThat(user.getPasswordHash()).isEqualTo("yeni-ozet");
+    }
+
+    @Test
+    void changingAnUnknownUserFails() {
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.changeDisplayName(99L, "Biri")).isInstanceOf(NoSuchElementException.class);
     }
 
     @Test

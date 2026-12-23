@@ -25,7 +25,7 @@ const planted = (overrides: Partial<Plant>, nextWatering: string): PlantWithPlan
     id: 1, name: 'Fesleğen', species: null, wateringIntervalDays: 10, outdoor: false, lastWatered: '2026-12-16',
     fertilizingIntervalDays: null, lastFertilized: null, speciesId: null, health: 'HEALTHY', photoUpdatedAt: null, ...overrides,
   },
-  plan: { nextWatering, reason: 'Normal sulama takvimi' },
+  plan: { nextWatering, reason: 'Normal sulama takvimi', cause: 'NORMAL' },
   fertilizing: null,
 });
 
@@ -156,9 +156,45 @@ describe('TodayPage', () => {
     expect(frost).toHaveTextContent('Don uyarısı');
     expect(within(frost).getByText('Domates')).toBeInTheDocument();
     expect(screen.getByTestId('alert-storm')).toHaveAttribute('role', 'status');
-    expect(screen.getByTestId('season-badge')).toHaveTextContent('Kış · Sulama aralıkları %50 uzatıldı');
+    expect(screen.getByTestId('season-badge')).toHaveTextContent('KışTüm bitkiler · Sulama aralıkları %50 uzatıldı');
+    expect(screen.getByTestId('weather-rules')).toHaveTextContent('Günde 5 mm ve üstü yağmur beklenirse yalnızca dış mekân bitkilerinin sulaması ertelenir; daha hafif yağmur planı değiştirmez');
     await userEvent.click(screen.getByTestId('week-day-2026-12-22'));
     expect(screen.getByTestId('week-detail')).toHaveTextContent('64 km/s');
+  });
+
+  it('havanın hangi bitkiyi nasıl etkilediğini hem hava bölümünde hem bitki kartında gösterir', async () => {
+    signIn();
+    const tomato = planted({ id: 2, name: 'Domates', outdoor: true }, '2026-12-23');
+    mockApi({
+      'GET /api/auth/me': { body: demoUser },
+      'GET /api/species': { body: [] },
+      'GET /api/calendar?month=2026-12': { body: { month: '2026-12', today: '2026-12-21', entries: [] } },
+      'GET /api/plants': { body: [
+        { ...tomato, plan: { nextWatering: '2026-12-23', reason: 'Yağmur bekleniyor, sulama 1 gün ertelendi', cause: 'RAIN' } },
+        planted({ id: 1, name: 'Fesleğen' }, '2026-12-24'),
+      ] },
+      'GET /api/today': { body: summary() },
+    });
+    renderPage(<TodayPage />);
+
+    const effect = await screen.findByTestId('weather-effect');
+    expect(effect).toHaveTextContent('Domates · Yağmur bekleniyor, sulama 1 gün ertelendi');
+    const tiles = screen.getAllByTestId('plant-tile');
+    const chips = tiles.map((t) => within(t).getByTestId('tile-weather').textContent?.trim());
+    expect(chips).toEqual(expect.arrayContaining(['Yağmur: ertelendi', 'İç mekân']));
+  });
+
+  it('ilkbaharda ve havanın planı değiştirmediği haftada bunu açıkça söyler', async () => {
+    signIn();
+    mockApi({ 'GET /api/auth/me': { body: demoUser },
+      'GET /api/plants': { body: [planted({}, '2026-12-24')] },
+      'GET /api/species': { body: [] },
+      'GET /api/calendar?month=2026-12': { body: { month: '2026-12', today: '2026-12-21', entries: [] } },
+      'GET /api/today': { body: summary({ season: 'SPRING' }) } });
+    renderPage(<TodayPage />);
+
+    expect(await screen.findByTestId('weather-no-change')).toHaveTextContent('Bu hafta hava, bitkilerinizin planını değiştirmiyor.');
+    expect(screen.queryByTestId('weather-effect')).not.toBeInTheDocument();
   });
 
   it('uyarı yoksa uyarı alanı hiç görünmez', async () => {
@@ -283,7 +319,7 @@ describe('TodayPage', () => {
     mockApi({
       'GET /api/auth/me': { body: demoUser },
       'GET /api/species': { body: [] },
-      'GET /api/plants': { body: [{ ...planted({}, '2026-12-30'), plan: { nextWatering: '2026-12-30', reason: 'Yağmur nedeniyle ertelendi' } }] },
+      'GET /api/plants': { body: [{ ...planted({}, '2026-12-30'), plan: { nextWatering: '2026-12-30', reason: 'Yağmur nedeniyle ertelendi', cause: 'RAIN' } }] },
       'GET /api/calendar?month=2026-12': { body: { month: '2026-12', today: '2026-12-29', entries: [entry('2026-12-02', 'Eski'), entry('2026-12-30', 'Fesleğen')] } },
       'GET /api/calendar?month=2027-01': { body: { month: '2027-01', today: '2026-12-29', entries: [entry('2027-01-02', 'Fesleğen'), entry('2027-01-20', 'Uzak')] } },
       'GET /api/today': { body: summary({ date: '2026-12-29', forecast: [] }) },

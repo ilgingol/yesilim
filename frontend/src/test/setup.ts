@@ -12,4 +12,5 @@ afterEach(() => {
   localStorage.clear();
   clearCaches();
   delete document.documentElement.dataset.theme;
+  vi.restoreAllMocks();
 });

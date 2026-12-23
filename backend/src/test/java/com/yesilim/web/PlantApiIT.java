@@ -84,7 +84,8 @@ class PlantApiIT extends ApiIntegrationTest {
 
         mvc.perform(withToken(get("/api/plants"), token))
                 .andExpect(jsonPath("$[0].plan.nextWatering").value(today.plusDays(2).toString()))
-                .andExpect(jsonPath("$[0].plan.reason", containsString("Yağmur")));
+                .andExpect(jsonPath("$[0].plan.reason", containsString("Yağmur")))
+                .andExpect(jsonPath("$[0].plan.cause").value("RAIN"));
     }
 
     @Test

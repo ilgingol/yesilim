@@ -30,12 +30,9 @@ describe('landingFor', () => {
     expect(landingFor('USER', '/bahcivan/soru/3')).toBe('/');
   });
 
-  it('formda seçilen rol önceliklidir ama hesapta olmayan yetkiyi vermez', () => {
-    expect(landingFor('GARDENER', '/ayarlar', 'GARDENER')).toBe('/bahcivan');
-    expect(landingFor('GARDENER', '/bahcivan/katalog', 'GARDENER')).toBe('/bahcivan/katalog');
-    expect(landingFor('GARDENER', '/bahcivan/katalog', 'USER')).toBe('/');
-    expect(landingFor('ADMIN', '/takvim', 'USER')).toBe('/takvim');
-    expect(landingFor('USER', '/yonetim', 'ADMIN')).toBe('/');
-    expect(landingFor('GARDENER', undefined, 'ADMIN')).toBe('/bahcivan');
+  it('roller ayrıdır: yönetici ve bahçıvan kullanıcı sayfalarına dönmez', () => {
+    expect(landingFor('ADMIN', '/takvim')).toBe('/yonetim');
+    expect(landingFor('GARDENER', '/bitkiler/5')).toBe('/bahcivan');
+    expect(landingFor('GARDENER', '/bahcivan/katalog')).toBe('/bahcivan/katalog');
   });
 });

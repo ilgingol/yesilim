@@ -85,7 +85,7 @@ export function CatalogEditorPage() {
         <ul className="catalog-grid">
           {visible.map((s) => (
             <li key={s.id} className="catalog-card" data-testid="species-row">
-              <span className={`catalog-art ${categoryClass(s.category)}`}><PlantArt category={s.category} size={92} /></span>
+              <span className={`catalog-art ${categoryClass(s.category)}`}><PlantArt category={s.category} slug={s.slug} size={92} /></span>
               <div className="catalog-info">
                 <h3>
                   {s.commonName}

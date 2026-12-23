@@ -2,6 +2,7 @@ package com.yesilim.web;
 
 import com.jayway.jsonpath.JsonPath;
 import com.yesilim.repository.PlantRepository;
+import com.yesilim.security.LoginAttemptGuard;
 import com.yesilim.weather.CitySearchService;
 import com.yesilim.weather.WeatherService;
 import com.yesilim.user.UserRepository;
@@ -61,6 +62,8 @@ abstract class ApiIntegrationTest {
     protected PlantRepository plantRepository;
     @Autowired
     protected UserRepository userRepository;
+    @Autowired
+    private LoginAttemptGuard loginAttemptGuard;
 
     @MockitoBean
     protected WeatherService weatherService;
@@ -71,6 +74,8 @@ abstract class ApiIntegrationTest {
     void resetState() {
         plantRepository.deleteAll();
         userRepository.deleteAll();
+        // Saat sabit olduğundan kilit kendiliğinden açılmaz; bağlam testler arasında paylaşıldığı için sayaçlar sıfırlanır.
+        loginAttemptGuard.reset();
         when(weatherService.getForecast(any())).thenReturn(List.of());
     }
 

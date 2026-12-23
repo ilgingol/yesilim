@@ -66,7 +66,7 @@ function PlantFileCard({ detail, species }: { detail: GardenerQuestionDetail; sp
   return (
     <aside className="card plant-file" data-testid="plant-file">
       <span className={`plant-file-art ${categoryClass(species?.category ?? null)}`}>
-        <QuestionPlantVisual questionId={q.id} plantName={q.plantName} photoVersion={plant.photoUpdatedAt} category={species?.category ?? null} size={150} />
+        <QuestionPlantVisual questionId={q.id} plantName={q.plantName} photoVersion={plant.photoUpdatedAt} category={species?.category ?? null} slug={species?.slug} size={150} />
       </span>
       {!plant.photoUpdatedAt && <p className="small muted">Kullanıcı fotoğraf eklememiş; görsel temsilîdir.</p>}
       <div>

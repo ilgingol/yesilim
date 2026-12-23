@@ -44,17 +44,12 @@ export const areaOf = (path?: string): Role =>
   (Object.keys(panels) as Role[]).find((role) => path?.startsWith(panels[role]!)) ?? 'USER';
 
 /**
- * Girişten sonra gidilecek adres. Kullanıcı bir sayfaya gitmek isterken girişe düştüyse (`from`) oraya döner.
- * Giriş formunda seçilen rol (`chosen`) önceliklidir: istenen sayfa o rolün alanında değilse rolün ilk sayfası açılır;
- * bahçıvan veya yönetici "Kullanıcı"yı seçerse kendi bitkilerinden başlar. Hesapta olmayan bir rolü seçmek yetki
- * vermez, hesabın kendi alanı açılır.
+ * Girişten sonra gidilecek adres. Roller birbirinden ayrıdır: her hesap yalnızca kendi rolünün alanını kullanır.
+ * Kullanıcı bir sayfaya gitmek isterken girişe düştüyse (`from`) ve o sayfa kendi alanındaysa oraya döner;
+ * değilse rolünün ilk sayfası açılır. Giriş formunda seçilen rol yetki vermez ve gidilecek yeri değiştirmez.
  */
-export function landingFor(role: Role, from?: string, chosen?: Role | null): string {
+export function landingFor(role: Role, from?: string): string {
   const home = homeFor(role);
-  if (chosen) {
-    const area = chosen === 'USER' ? 'USER' : role;
-    return from && areaOf(from) === area ? from : homeFor(area);
-  }
   if (!from || from === '/') return home;
-  return ['USER', role].includes(areaOf(from)) ? from : home;
+  return areaOf(from) === role ? from : home;
 }

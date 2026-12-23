@@ -73,6 +73,15 @@ public class AppUser {
         this.role = role;
     }
 
+    public void changeDisplayName(String displayName) {
+        this.displayName = displayName;
+    }
+
+    /** Yeni şifrenin BCrypt özetini kaydeder; özet AuthService'te üretilir. */
+    public void changePasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
     public void changeLocation(Location location) {
         this.location = location;
         this.locationChosen = true;

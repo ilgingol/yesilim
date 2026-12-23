@@ -10,7 +10,7 @@ import { Spinner } from '../components/Spinner';
 import { useToast } from '../components/Toast';
 import { formatDateTime } from '../format';
 import { questionStatus, questionStatusLabel } from '../questions';
-import type { Plant, PlantCategory, Question } from '../types';
+import type { Plant, Question, Species } from '../types';
 import { useAsync } from '../useAsync';
 import { useCatalog } from '../useCatalog';
 
@@ -34,8 +34,8 @@ export function QuestionsPage() {
   if (error && !data) return <ErrorState message={error} onRetry={reload} />;
   if (!data) return null;
 
-  const categoryOf = (plant?: Plant): PlantCategory | null =>
-    plant?.speciesId == null ? null : catalog.byId.get(plant.speciesId)?.category ?? null;
+  const speciesOf = (plant?: Plant): Species | undefined =>
+    plant?.speciesId == null ? undefined : catalog.byId.get(plant.speciesId);
 
   return (
     <div className="page">
@@ -54,7 +54,7 @@ export function QuestionsPage() {
           <Link to="/bitkiler/yeni" className="button button-primary">Bitki ekle</Link>
         </section>
       ) : (
-        <AskForm plants={data.plants} questions={data.questions} categoryOf={categoryOf} onChange={reload} />
+        <AskForm plants={data.plants} questions={data.questions} speciesOf={speciesOf} onChange={reload} />
       )}
 
       {data.questions.length > 0 && (
@@ -62,7 +62,7 @@ export function QuestionsPage() {
           <h2 id="my-questions" className="card-title section-title">Sorularım</h2>
           {data.questions.map((q) => {
             const plant = data.plants.find((p) => p.id === q.plantId);
-            return <QuestionCard key={q.id} question={q} plant={plant} category={categoryOf(plant)} onChange={reload} />;
+            return <QuestionCard key={q.id} question={q} plant={plant} species={speciesOf(plant)} onChange={reload} />;
           })}
         </section>
       )}
@@ -70,8 +70,8 @@ export function QuestionsPage() {
   );
 }
 
-function AskForm({ plants, questions, categoryOf, onChange }: {
-  plants: Plant[]; questions: Question[]; categoryOf: (plant?: Plant) => PlantCategory | null; onChange: () => void;
+function AskForm({ plants, questions, speciesOf, onChange }: {
+  plants: Plant[]; questions: Question[]; speciesOf: (plant?: Plant) => Species | undefined; onChange: () => void;
 }) {
   const toast = useToast();
   const [params] = useSearchParams();
@@ -116,8 +116,8 @@ function AskForm({ plants, questions, categoryOf, onChange }: {
             <label key={plant.id} className={`ask-plant${selected?.id === plant.id ? ' selected' : ''}`}>
               <input type="radio" name="plant" className="visually-hidden" checked={selected?.id === plant.id} disabled={waiting.has(plant.id)}
                 onChange={() => setPlantId(plant.id)} data-testid={`ask-plant-${plant.id}`} />
-              <span className={`ask-plant-art ${categoryClass(categoryOf(plant))}`}>
-                <PlantVisual plantId={plant.id} plantName={plant.name} photoVersion={plant.photoUpdatedAt} category={categoryOf(plant)} size={64} />
+              <span className={`ask-plant-art ${categoryClass(speciesOf(plant)?.category ?? null)}`}>
+                <PlantVisual plantId={plant.id} plantName={plant.name} photoVersion={plant.photoUpdatedAt} category={speciesOf(plant)?.category ?? null} slug={speciesOf(plant)?.slug} size={64} />
               </span>
               <span className="ask-plant-name">{plant.name}</span>
               {waiting.has(plant.id) && <small className="muted">Yanıt bekliyor</small>}
@@ -158,8 +158,8 @@ function AskForm({ plants, questions, categoryOf, onChange }: {
   );
 }
 
-function QuestionCard({ question: q, plant, category, onChange }: {
-  question: Question; plant?: Plant; category: PlantCategory | null; onChange: () => void;
+function QuestionCard({ question: q, plant, species, onChange }: {
+  question: Question; plant?: Plant; species?: Species; onChange: () => void;
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -180,8 +180,9 @@ function QuestionCard({ question: q, plant, category, onChange }: {
 
   return (
     <article className="card question-card" data-testid="question">
-      <span className={`question-art ${categoryClass(category)}`}>
-        <PlantVisual plantId={q.plantId} plantName={q.plantName} photoVersion={plant?.photoUpdatedAt ?? null} category={category} size={64} />
+      <span className={`question-art ${categoryClass(species?.category ?? null)}`}>
+        <PlantVisual plantId={q.plantId} plantName={q.plantName} photoVersion={plant?.photoUpdatedAt ?? null}
+          category={species?.category ?? null} slug={species?.slug} size={64} />
       </span>
       <div className="question-main">
         <div className="question-head">

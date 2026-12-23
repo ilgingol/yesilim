@@ -36,11 +36,11 @@ export function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      const user = await login(email, password, role);
-      if (role !== 'USER' && user.role !== role) {
+      const user = await login(email, password);
+      if (user.role !== role) {
         toast.error(`Bu hesap ${roleLabel[role].toLocaleLowerCase('tr-TR')} hesabı değil; ${roleLabel[user.role].toLocaleLowerCase('tr-TR')} sayfanız açıldı`);
       }
-      navigate(landingFor(user.role, state?.from, role), { replace: true });
+      navigate(landingFor(user.role, state?.from), { replace: true });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Giriş yapılamadı');
       setBusy(false);

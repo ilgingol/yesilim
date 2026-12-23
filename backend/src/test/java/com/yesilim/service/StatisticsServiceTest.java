@@ -3,7 +3,8 @@ package com.yesilim.service;
 import com.yesilim.model.CareEvent;
 import com.yesilim.model.CareType;
 import com.yesilim.model.Plant;
-import com.yesilim.service.StatisticsService.WeeklyActivity;
+import com.yesilim.service.StatisticsService.ActivityBucket;
+import com.yesilim.service.StatisticsService.ActivityUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -54,21 +55,67 @@ class StatisticsServiceTest {
     }
 
     @Test
-    @DisplayName("Haftalık etkinlik pazartesiden başlayan 12 hafta döner; boş haftalar sıfırdır")
-    void weeklyActivityCoversTwelveWeeks() {
-        LocalDate firstMonday = LocalDate.of(2026, 1, 26);
+    @DisplayName("Grafik birimi döneme göre seçilir: 1 hafta ve 1 ay günlük, 3 ay haftalık, 1 yıl aylık")
+    void chartUnitFollowsThePeriod() {
+        assertThat(StatisticsService.unitFor(7)).isEqualTo(ActivityUnit.DAY);
+        assertThat(StatisticsService.unitFor(31)).isEqualTo(ActivityUnit.DAY);
+        assertThat(StatisticsService.unitFor(90)).isEqualTo(ActivityUnit.WEEK);
+        assertThat(StatisticsService.unitFor(120)).isEqualTo(ActivityUnit.WEEK);
+        assertThat(StatisticsService.unitFor(365)).isEqualTo(ActivityUnit.MONTH);
+    }
+
+    @Test
+    @DisplayName("Günlük grafik dönemin her gününe bir sütun verir; boş günler sıfırdır")
+    void dailyActivityHasOneBucketPerDay() {
         List<CareEvent> events = List.of(
-                event(CareType.WATERED, "2026-01-26"),
-                event(CareType.WATERED, "2026-02-01"),   // aynı haftanın pazarı
-                event(CareType.FERTILIZED, "2026-02-02"),
-                event(CareType.WATERED, "2026-04-19"));  // 12. hafta
+                event(CareType.WATERED, "2026-04-08"),   // dönemden önce: sayılmaz
+                event(CareType.WATERED, "2026-04-09"),
+                event(CareType.FERTILIZED, "2026-04-09"),
+                event(CareType.WATERED, "2026-04-15"));
 
-        List<WeeklyActivity> weeks = StatisticsService.weekly(events, firstMonday);
+        List<ActivityBucket> days = StatisticsService.activity(events,
+                LocalDate.of(2026, 4, 9), LocalDate.of(2026, 4, 15), ActivityUnit.DAY);
 
-        assertThat(weeks).hasSize(12);
-        assertThat(weeks.get(0)).isEqualTo(new WeeklyActivity(firstMonday, 2, 0));
-        assertThat(weeks.get(1)).isEqualTo(new WeeklyActivity(LocalDate.of(2026, 2, 2), 0, 1));
-        assertThat(weeks.get(5).watered() + weeks.get(5).fertilized()).isZero();
-        assertThat(weeks.get(11)).isEqualTo(new WeeklyActivity(LocalDate.of(2026, 4, 13), 1, 0));
+        assertThat(days).hasSize(7);
+        assertThat(days.get(0)).isEqualTo(new ActivityBucket(LocalDate.of(2026, 4, 9), LocalDate.of(2026, 4, 9), 1, 1));
+        assertThat(days.get(3).watered() + days.get(3).fertilized()).isZero();
+        assertThat(days.get(6)).isEqualTo(new ActivityBucket(LocalDate.of(2026, 4, 15), LocalDate.of(2026, 4, 15), 1, 0));
+    }
+
+    @Test
+    @DisplayName("Haftalık sütunlar pazartesi–pazardır; dönemin başındaki ve sonundaki yarım hafta kırpılır")
+    void weeklyBucketsAreClippedToThePeriod() {
+        List<CareEvent> events = List.of(
+                event(CareType.WATERED, "2026-01-16"),   // ilk (kırpılmış) hafta: Cuma
+                event(CareType.WATERED, "2026-01-19"),   // ikinci haftanın pazartesisi
+                event(CareType.WATERED, "2026-01-25"),   // aynı haftanın pazarı
+                event(CareType.FERTILIZED, "2026-04-15"));
+
+        // 16 Ocak 2026 Cuma, 15 Nisan 2026 Çarşamba: 90 gün
+        List<ActivityBucket> weeks = StatisticsService.activity(events,
+                LocalDate.of(2026, 1, 16), LocalDate.of(2026, 4, 15), ActivityUnit.WEEK);
+
+        assertThat(weeks).hasSize(14);
+        assertThat(weeks.get(0)).isEqualTo(new ActivityBucket(LocalDate.of(2026, 1, 16), LocalDate.of(2026, 1, 18), 1, 0));
+        assertThat(weeks.get(1)).isEqualTo(new ActivityBucket(LocalDate.of(2026, 1, 19), LocalDate.of(2026, 1, 25), 2, 0));
+        assertThat(weeks.get(13)).isEqualTo(new ActivityBucket(LocalDate.of(2026, 4, 13), LocalDate.of(2026, 4, 15), 0, 1));
+        assertThat(weeks.stream().mapToInt(ActivityBucket::watered).sum()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Aylık sütunlar takvim aylarıdır; bir yıllık dönem kırpılmış ilk ve son ayla 13 sütun verir")
+    void monthlyBucketsFollowCalendarMonths() {
+        List<CareEvent> events = List.of(
+                event(CareType.WATERED, "2025-04-15"),
+                event(CareType.WATERED, "2026-02-28"),
+                event(CareType.WATERED, "2026-04-15"));
+
+        List<ActivityBucket> months = StatisticsService.activity(events,
+                LocalDate.of(2025, 4, 16), LocalDate.of(2026, 4, 15), ActivityUnit.MONTH);
+
+        assertThat(months).hasSize(13);
+        assertThat(months.get(0)).isEqualTo(new ActivityBucket(LocalDate.of(2025, 4, 16), LocalDate.of(2025, 4, 30), 0, 0));
+        assertThat(months.get(10)).isEqualTo(new ActivityBucket(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 2, 28), 1, 0));
+        assertThat(months.get(12)).isEqualTo(new ActivityBucket(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 15), 1, 0));
     }
 }

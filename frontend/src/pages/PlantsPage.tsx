@@ -113,7 +113,7 @@ function PlantCard({ item, species, onChange }: { item: PlantWithPlan; species: 
     <li className="plant-card" data-testid="plant-card">
       <Link to={`/bitkiler/${plant.id}`} className={`plant-card-art ${categoryClass(species?.category ?? null)}`} tabIndex={-1} aria-hidden="true">
         <PlantVisual plantId={plant.id} plantName={plant.name} photoVersion={plant.photoUpdatedAt}
-          category={species?.category ?? null} size={92} />
+          category={species?.category ?? null} slug={species?.slug} size={92} />
         {plant.health !== 'HEALTHY' && <HealthBadge health={plant.health} />}
         <span className="art-badges">
           {species && <LightBadge species={species} />}
@@ -172,7 +172,7 @@ function PlantRow({ item: { plant, plan }, species, onChange }: { item: PlantWit
     <li className="plant-row" data-testid="plant-card">
       <span className={`task-visual ${categoryClass(category)}`}>
         <span className="task-photo">
-          <PlantVisual plantId={plant.id} plantName={plant.name} photoVersion={plant.photoUpdatedAt} category={category} size={44} />
+          <PlantVisual plantId={plant.id} plantName={plant.name} photoVersion={plant.photoUpdatedAt} category={category} slug={species?.slug} size={44} />
         </span>
       </span>
       <div className="plant-row-name">

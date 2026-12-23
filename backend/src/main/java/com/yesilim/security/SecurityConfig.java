@@ -24,9 +24,12 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
  *       yalnızca API üzerinden ve token ile olur. Sıkı bir Content-Security-Policy, sayfaya yalnızca
  *       uygulamanın kendi betiklerinin yüklenmesine izin verir.</li>
  * </ol>
- * <p>Role bağlı uçlar ayrıca {@link RoleAccess} ile denetlenir: {@code /api/admin/**} yalnızca yönetici,
- * {@code /api/gardener/**} (sorular) ve {@code /api/catalog/**} (katalog düzenleme) yalnızca bahçıvan içindir. Token'sız istek 401, yetkisi olmayan
- * kullanıcı 403 alır. Kataloğu okumak ({@code GET /api/species}) tüm kullanıcılara açıktır.</p>
+ * <p>Roller birbirinden tamamen ayrıdır ve {@link RoleAccess} ile denetlenir: {@code /api/admin/**} yalnızca yönetici,
+ * {@code /api/gardener/**} (sorular) ve {@code /api/catalog/**} (katalog düzenleme) yalnızca bahçıvan içindir.
+ * Bitkiler, Bugün paneli, takvim, istatistik, konum ve "Bahçıvana sor" ise yalnızca Kullanıcı rolüne açıktır;
+ * yönetici ve bahçıvan hesapları bitki tutmaz. Tüm rollere açık olanlar: oturumdaki kullanıcı bilgisi
+ * ({@code /api/auth/me}) ve kataloğu okumak ({@code GET /api/species}). Token'sız istek 401, yetkisi olmayan
+ * kullanıcı 403 alır.</p>
  */
 @Configuration
 @EnableWebSecurity
@@ -54,7 +57,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").access(new RoleAccess(userRepository, Role.ADMIN))
                         .requestMatchers("/api/gardener/**").access(new RoleAccess(userRepository, Role.GARDENER))
                         .requestMatchers("/api/catalog/**").access(new RoleAccess(userRepository, Role.GARDENER))
-                        .anyRequest().authenticated())
+                        .requestMatchers(HttpMethod.GET, "/api/auth/me", "/api/species").authenticated()
+                        // Ad ve şifre her rolün kendi hesabıdır; konum ve hava tahmini ise bitki bakımına ait olduğundan Kullanıcı'ya özeldir.
+                        .requestMatchers(HttpMethod.PUT, "/api/me/name", "/api/me/password").authenticated()
+                        // Geri kalan her şey (bitkiler, bugün, takvim, istatistik, konum, sorular) yalnızca Kullanıcı rolü içindir.
+                        .anyRequest().access(new RoleAccess(userRepository, Role.USER)))
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()));
         return http.build();
     }

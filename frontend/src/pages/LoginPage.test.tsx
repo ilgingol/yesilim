@@ -3,6 +3,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LoginPage } from './LoginPage';
 import { demoUser, gardenerUser, mockApi, renderApp, renderPage } from '../test/utils';
+import { tokenStore } from '../api';
 
 const token = { body: { accessToken: 'yeni-token', tokenType: 'Bearer', expiresAt: '2099-01-01T00:00:00Z' } };
 
@@ -38,17 +39,25 @@ describe('LoginPage', () => {
     expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/api/admin'))).toBe(false);
   });
 
-  it('bahçıvan "Kullanıcı"yı seçerse kendi bitkilerinden başlar', async () => {
+  it('roller ayrıdır: bahçıvan "Kullanıcı"yı seçse de kendi panelinde başlar ve uyarılır', async () => {
     mockApi({
-      'POST /api/auth/login': token, 'GET /api/auth/me': { body: gardenerUser }, 'GET /api/questions': { body: [] },
-      'GET /api/today': { status: 503, body: { status: 503, detail: 'Hava yok' } }, 'GET /api/species': { body: [] },
-      'GET /api/plants': { body: [] },
+      'POST /api/auth/login': token, 'GET /api/auth/me': { body: gardenerUser },
+      'GET /api/gardener/questions': { body: [] },
     });
     renderApp('/giris');
     await signInAs('user');
 
-    expect(await screen.findByTestId('nav-gardener')).toBeInTheDocument();
-    expect(screen.queryByTestId('panel-gardener')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('panel-gardener')).toBeInTheDocument();
+    expect(screen.queryByTestId('to-my-plants')).not.toBeInTheDocument();
+    expect(await screen.findByText(/kullanıcı hesabı değil/)).toBeInTheDocument();
+  });
+
+  it('bahçıvan kullanıcı sayfasına giderse kendi paneline yönlendirilir', async () => {
+    tokenStore.set({ accessToken: 'eski', tokenType: 'Bearer', expiresAt: '2099-01-01T00:00:00Z' });
+    mockApi({ 'GET /api/auth/me': { body: gardenerUser }, 'GET /api/gardener/questions': { body: [] } });
+    renderApp('/bitkiler');
+
+    expect(await screen.findByTestId('panel-gardener')).toBeInTheDocument();
   });
 
   it('başarılı girişte token saklanır ve ana sayfaya gidilir', async () => {
