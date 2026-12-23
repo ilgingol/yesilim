@@ -196,8 +196,9 @@ eski biçimde gelmezse boş kalır ve yanlış uyarı üretilmez).
 `/api/auth/register` ve `/api/auth/login` dışındaki tüm uçlar JWT ister (yoksa `401`). İşaretsiz uçlar yalnızca
 Kullanıcı rolüne açıktır; **Bahçıvan**, **Yönetici** ve **Her rol** işaretlileri dışında başka rol `403` alır (bkz. Roller).
 Hatalar RFC 7807 (`application/problem+json`) biçiminde, Türkçe döner. Alan hatalarında `errors` nesnesi alan adı → mesaj
-eşlemesi taşır. Bozuk JSON, yanlış alan tipi ve eksik parametre `400`, desteklenmeyen metot `405`, JSON olmayan gövde
-`415` alır; ayrıştırıcının iç ayrıntıları yanıta yazılmaz.
+eşlemesi taşır. Bozuk JSON, yanlış alan tipi ve eksik parametre `400`, olmayan adres `404`, desteklenmeyen metot `405`
+(`Allow` başlığıyla), JSON olmayan gövde `415` alır; ayrıştırıcının iç ayrıntıları yanıta yazılmaz. Controller'a hiç
+ulaşmayan istekler (`404`, `405`) `RoutingExceptionHandler` ile aynı biçime çevrilir.
 
 | Metot | Uç | Açıklama |
 |---|---|---|

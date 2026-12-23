@@ -105,7 +105,7 @@ Ayrıntılar: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md)
 
 ## Mevcut durum
 
-- **Testler:** 431 otomatik test (166 backend unit, 133 entegrasyon, 132 arayüz), hepsi geçiyor.
+- **Testler:** 434 otomatik test (166 backend unit, 134 entegrasyon, 134 arayüz), hepsi geçiyor.
 - **Arayüz:** React; Bugün paneli, takvim, istatistik, bahçıvan ve yönetici panelleri, 119 türlük resimli katalog.
 - **Hava durumu:** OpenWeatherMap + Open-Meteo yedeği, önbellek, şehir seçimi.
 - **Veritabanı:** PostgreSQL 17, şema Flyway migration'larıyla sürümleniyor.

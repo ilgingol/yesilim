@@ -434,3 +434,30 @@ kuruldu, yeni dış bağımlılık getirmedi.
 - `V13` henüz gerçek PostgreSQL'de uygulanmadı (Docker Desktop açılmıyor; yalnızca H2'de doğrulandı). Docker
   düzeltilince Gün 7'den önce denenecek.
 
+## 24 Aralık 2026 – Gün 5 son kontrol
+
+Gün 5 commit'lendikten sonra uygulama üç rolle, masaüstü, tablet ve telefon genişliğinde baştan sona gezildi.
+
+### Bulunan ve düzeltilenler
+
+- **Üst bar tablet genişliğinde taşıyordu (hata).** 761–1000 piksel arasında ayarlar, tema ve çıkış düğmeleri ekranın
+  dışına kayıyor, 1000–1100 arasında ad "A…" diye kısalıyordu. Artık 1100 pikselin altında ad gizleniyor (Ayarlar'da
+  görünür), 761–1000 arasında menü yalnızca simgelerden oluşuyor; etiket ekran okuyucu ve fare ipucu için kalıyor.
+- **Telefonda İstatistik sayfası 12 piksel yana kayıyordu (hata).** Tek sütunlu ızgara `1fr` ile tanımlıydı; bu, içerik
+  (bitki tablosu) kadar genişlemesine izin verir. `minmax(0, 1fr)` yapıldı; tablo kendi içinde kayıyor. Aynı tuzak
+  bitki ayrıntısı, Ayarlar ve bahçıvan yanıt sayfasının ızgaralarında da kapatıldı.
+- **Ayarlar:** Şehir hiç seçilmemişse gösterilen şehrin varsayılan olduğu yazıyor.
+- **Yönetici → Kullanıcılar:** Bahçıvan ve yöneticinin şehri yerine "—" görünüyor; konum yalnızca Kullanıcı rolündedir.
+- **Olmayan API adresi ve desteklenmeyen metot:** Spring'in İngilizce varsayılan gövdesi yerine diğer hatalar gibi
+  Türkçe RFC 7807 yanıtı dönüyor (`RoutingExceptionHandler`); `405`'te izin verilen metotlar `Allow` başlığında.
+- **Hava açıklaması:** Yağmurun sulamayı ancak günde 5 mm ve üstünde ertelediği yazıyor. Önceden yağmur simgesi olan
+  günde dış mekân bitkisinin sulandığını gören kullanıcı bunu hata sanabilirdi.
+- Testler 434'e çıktı (166 backend unit, 134 entegrasyon, 134 arayüz).
+
+### Kararlar
+
+| Karar | Neden |
+|---|---|
+| Tablette menü simgeye iner, alt menüye geçilmez | Alt menü telefon içindir; tablet ve küçük dizüstünde üst barın yerinde kalması alışılmış düzeni korur. Simgelerin adı fare ipucunda ve ekran okuyucuda kalır |
+| 404/405 için ayrı, en düşük öncelikli bir advice | Bu hatalar controller seçilmeden oluşur; `ApiExceptionHandler` yalnızca REST controller'lara bağlı olduğu için onları göremez. Genel advice'ı ayrı tutmak, controller hatalarının davranışını değiştirmez |
+

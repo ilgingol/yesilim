@@ -21,9 +21,9 @@ Altta çok sayıda hızlı test, yukarı çıktıkça daha az ama daha gerçekç
 | E2E | Tarayıcıdan kullanıcı akışları | Yalnızca dış hava servisi | Selenium | `e2e-tests/` | _Gün 8_ |
 | AI Agent | LLM'in ürettiği senaryolar | – | Ücretsiz LLM API / Ollama | `ai-agent/` | _Gün 10_ |
 
-## Mevcut testler (431)
+## Mevcut testler (434)
 
-Backend 166 unit + 133 entegrasyon, arayüz 132 test.
+Backend 166 unit + 134 entegrasyon, arayüz 134 test.
 
 Entegrasyon testlerinde şema, üretimle aynı Flyway migration'larıyla oluşturulur (H2, PostgreSQL kipi).
 Entegrasyon testleri gerçek güvenlik yapılandırmasıyla çalışır: kullanıcı API üzerinden kayıt olur,
@@ -60,7 +60,7 @@ test edilir; gerçek ağa çıkılmaz.
 | `AuthApiIT` | Integration | 8 | Kayıt (şifre özeti dönmez), tekrar kayıt (409), geçersiz kayıt (400), giriş + `/me`, hatalı girişte aynı yanıt, değiştirilmiş token, süresi dolmuş token, 5 hatalı denemeden sonra `429` + `Retry-After` |
 | `RoleSeparationIT` | Integration | 14 | Yönetici ve bahçıvanın kullanıcı uçlarını kullanamaması (parametreli: bitkiler, bugün, takvim, istatistik, konum, sorular…), kullanıcının kendi uçları, her rolün kendi hesabını ve kataloğu okuması, her rolün adını ve şifresini değiştirmesi, rollerin birbirinin paneline girememesi, rol değişiminin yeniden giriş gerektirmemesi |
 | `ProfileApiIT` | Integration | 7 | Adın kırpılarak değişmesi, boş/uzun adın alan hatası, şifre değişince yalnızca yeni şifrenin çalışması, yanlış mevcut şifrede şifrenin değişmemesi, kısa ve aynı yeni şifrenin reddi, tahmin denemesinde `429`, token zorunluluğu |
-| `ApiErrorsIT` | Integration | 6 | Bozuk JSON, yanlış alan tipi (ayrıştırıcı ayrıntısı sızmaz), sayısal olmayan yol ve sorgu parametresi için Türkçe RFC 7807 yanıtı; desteklenmeyen metotta `405`, JSON olmayan gövdede `415` |
+| `ApiErrorsIT` | Integration | 7 | Bozuk JSON, yanlış alan tipi (ayrıştırıcı ayrıntısı sızmaz), sayısal olmayan yol ve sorgu parametresi için Türkçe RFC 7807 yanıtı; olmayan adreste Türkçe `404`, desteklenmeyen metotta Türkçe `405` ve `Allow` başlığı, JSON olmayan gövdede `415` |
 | `AdminApiIT` | Integration | 9 | Yönetici uçlarında Kullanıcıya 403, token'sıza 401; rolün `/me`'de görünmesi; kullanıcı listesinde bitki sayısı ama bitkilerin olmaması; yetki verilip alınınca aynı token'la hemen geçerli olması; bahçıvan atanması ve yöneticinin kataloğu düzenleyememesi; kendi rolünü değiştirememe; genel özet |
 | `CatalogEditApiIT` | Integration | 6 | Katalog düzenlemede Kullanıcı ve Yöneticiye 403, token'sıza 401; bahçıvanın tür ekleyip düzenleyip silmesi ve herkesin kataloğunda görünmesi; doğrulama ve aynı ad; bitkisi olan türün silinememesi (409) |
 | `AdviceApiIT` | Integration | 7 | Sorudan önerinin uygulanmasına tam akış (e-postanın bahçıvana gitmemesi, sonraki sulamanın değişmesi, yönetici sayıları); Kullanıcı ve Yöneticiye 403; kullanıcıların birbirinin sorusuna erişememesi; bitki başına tek açık soru ve geri çekme; doğrulama; fotoğraf; silinen bitki ve bahçıvan |
@@ -76,7 +76,7 @@ test edilir; gerçek ağa çıkılmaz.
 | `PlantsPage.test.tsx` | Frontend unit | 3 | Bitki listesinde filtre, sıralama ve liste görünümü |
 | `QuestionsPage.test.tsx` | Frontend unit | 4 | Soru gönderme ve eksik alanlar, bitki sayfasından gelince seçili bitki, yanıtın okunması ve önerinin uygulanması, bildirim |
 | `GardenerPanel.test.tsx` | Frontend unit | 7 | Sorunun bitki dosyasıyla gösterilip yanıtlanması, boş gelen kutusu, başka rollerin girememesi, girişten sonra doğru sayfa |
-| `AdminPanel.test.tsx` | Frontend unit | 5 | Yönetici olmayana yetki mesajı (veri istenmeden), genel özet, kullanıcıyı bahçıvan yapma ve kendi satırında rol seçimi olmaması, bitkisi olan kullanıcının rolünün onaysız değişmemesi, arama |
+| `AdminPanel.test.tsx` | Frontend unit | 6 | Yönetici olmayana yetki mesajı (veri istenmeden), genel özet, kullanıcıyı bahçıvan yapma ve kendi satırında rol seçimi olmaması, bitkisi olan kullanıcının rolünün onaysız değişmemesi, arama, şehrin yalnızca Kullanıcı rolünde gösterilmesi |
 | `CatalogEditorPage.test.tsx` | Frontend unit | 4 | Kullanıcı ve Yöneticinin katalog sayfasına girememesi, bahçıvanın tür eklemesi ve sunucu alan hatası, kullanılan türün silinememesi |
 | `RegisterPage.test.tsx` | Frontend unit | 3 | Üç adımda hesap + şehir + ilk bitki, kayıtlı e-postada ilk adımda kalma, adımların atlanabilmesi (şehir atlanınca varsayılan şehrin söylenmesi) |
 | `LoginPage.test.tsx` | Frontend unit | 6 | Başarılı giriş ve yönlendirme, hatalı girişte mesaj, rol seçimi, "Yönetici" seçmenin yetki vermemesi, bahçıvanın "Kullanıcı" seçse de kendi panelinde başlaması, kullanıcı sayfasına giden bahçıvanın kendi paneline yönlendirilmesi |
@@ -87,7 +87,7 @@ test edilir; gerçek ağa çıkılmaz.
 | `PlantDetailPage.test.tsx` | Frontend unit | 5 | Sağlık durumunun tek seçiciden değişmesi ve yeni notun o anki durumla etiketlenmesi, boş notun gönderilmemesi, fotoğrafın gösterilmesi/yüklenmesi ve fotoğraf olmayan dosyanın reddi; Katalog bakım bilgisi ve evcil hayvan uyarısı, katalogsuz bitkide kartın olmaması, geçmiş |
 | `LocationBanner.test.tsx` | Frontend unit | 6 | Şehrini seçmiş kullanıcıya görünmemesi, varsayılanı onaylama, "Konumumu bul" ile en yakın il ve yuvarlanmış koordinat, yurt dışında "Konumum", izin verilmemesi, konum desteklenmiyorsa düğmenin gizlenmesi |
 | `ThemeToggle.test.tsx` | Frontend unit | 1 | Tema değişimi ve tercihin hatırlanması |
-| `SettingsPage.test.tsx` | Frontend unit | 5 | Adın kaydedilmesi (değişmemişken düğmenin kapalı olması), eşleşmeyen yeni şifrelerin sunucuya gitmemesi, yanlış mevcut şifrenin alanın altında gösterilmesi, başarılı değişimde formun temizlenmesi, bahçıvan panelinde "Hesabım" sayfası ve konum ayarının olmaması |
+| `SettingsPage.test.tsx` | Frontend unit | 6 | Adın kaydedilmesi (değişmemişken düğmenin kapalı olması), eşleşmeyen yeni şifrelerin sunucuya gitmemesi, yanlış mevcut şifrenin alanın altında gösterilmesi, başarılı değişimde formun temizlenmesi, seçilmemiş şehrin "varsayılan" diye belirtilmesi, bahçıvan panelinde "Hesabım" sayfası ve konum ayarının olmaması |
 | `looks.test.tsx` | Frontend unit | 4 | Migration'lardaki 119 türün her birinin çizim tarifi olması, hiçbir iki türün aynı tarifi paylaşmaması, her tarifin çizilebilmesi, tarifi olmayan türde çizimin kararlı ve türe göre farklı olması |
 | `PlantFormPage.test.tsx` | Frontend unit | 6 | Katalogdan seçince değerlerin dolması ve türün gönderilmesi, kullanıcının yazdığı adın korunması, formun API isteğine çevrilmesi, gübreleme alanları, sunucu alan hatalarının gösterimi, kaydedip yönlendirme |
 
