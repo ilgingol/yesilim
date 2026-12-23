@@ -1,5 +1,6 @@
 package com.yesilim.web;
 
+import com.yesilim.security.LoginAttemptGuard;
 import com.yesilim.security.TokenService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -139,5 +141,34 @@ class AuthApiIT extends ApiIntegrationTest {
                 JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
 
         mvc.perform(withToken(get("/api/auth/me"), expired)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void tooManyWrongPasswordsLockLoginWithTooManyRequests() throws Exception {
+        register("ayse@ornek.com", "Ayşe");
+        for (int i = 0; i < LoginAttemptGuard.MAX_FAILURES; i++) {
+            mvc.perform(post("/api/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"email": "ayse@ornek.com", "password": "yanlis-sifre"}
+                                    """))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        // Kilit sürerken doğru şifre de reddedilir; e-postanın büyük/küçük harfi kilidi aşmaya yetmez.
+        mvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json("""
+                                {"email": "AYSE@ornek.com", "password": "%s"}
+                                """, PASSWORD)))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "900"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Çok fazla deneme"))
+                .andExpect(jsonPath("$.detail").value(
+                        "Çok fazla hatalı giriş denemesi yapıldı. Lütfen 15 dakika sonra tekrar deneyin."));
+
+        // Başka bir hesap etkilenmez.
+        registerAndLogin("mehmet@ornek.com", "Mehmet");
     }
 }

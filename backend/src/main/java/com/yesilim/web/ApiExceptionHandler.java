@@ -3,14 +3,21 @@ package com.yesilim.web;
 import com.yesilim.advice.QuestionStateException;
 import com.yesilim.catalog.InvalidFieldException;
 import com.yesilim.catalog.SpeciesInUseException;
+import com.yesilim.security.LoginLockedException;
 import com.yesilim.user.EmailAlreadyUsedException;
 import com.yesilim.weather.ExternalServiceException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.bind.annotation.RestController;
@@ -52,6 +59,15 @@ public class ApiExceptionHandler {
         return problem(HttpStatus.UNAUTHORIZED, "Giriş başarısız", e.getMessage());
     }
 
+    /** Kaba kuvvet koruması: 429 ve kaç saniye sonra tekrar denenebileceğini söyleyen Retry-After başlığı. */
+    @ExceptionHandler(LoginLockedException.class)
+    public ResponseEntity<ProblemDetail> loginLocked(LoginLockedException e) {
+        ProblemDetail body = problem(HttpStatus.TOO_MANY_REQUESTS, "Çok fazla deneme", e.getMessage());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(Math.max(1, e.getRetryAfter().toSeconds())))
+                .body(body);
+    }
+
     @ExceptionHandler(ExternalServiceException.class)
     public ProblemDetail externalService(ExternalServiceException e) {
         // İç hata ayrıntısı (adres, istisna) istemciye gönderilmez; yalnızca hangi servisin kullanılamadığı söylenir.
@@ -88,6 +104,33 @@ public class ApiExceptionHandler {
         ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Geçersiz istek", "Bazı alanlar hatalı");
         problem.setProperty("errors", Map.of(e.getRequestPartName(), "Dosya seçilmedi"));
         return problem;
+    }
+
+    /** Gövde JSON değilse ya da alan türü yanlışsa (ör. sayı yerine metin). Ayrıştırıcının iç mesajı istemciye gönderilmez. */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ProblemDetail unreadableBody(HttpMessageNotReadableException e) {
+        return problem(HttpStatus.BAD_REQUEST, "Geçersiz istek", "İstek gövdesi okunamadı; geçerli bir JSON gönderin");
+    }
+
+    /** Adres veya sorgu parametresi beklenen türde değilse (ör. /api/plants/abc). */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail typeMismatch(MethodArgumentTypeMismatchException e) {
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Geçersiz istek", "Bazı alanlar hatalı");
+        problem.setProperty("errors", Map.of(e.getName(), "Geçersiz değer"));
+        return problem;
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ProblemDetail missingParameter(MissingServletRequestParameterException e) {
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Geçersiz istek", "Bazı alanlar hatalı");
+        problem.setProperty("errors", Map.of(e.getParameterName(), "Gerekli"));
+        return problem;
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ProblemDetail unsupportedMediaType(HttpMediaTypeNotSupportedException e) {
+        return problem(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Desteklenmeyen içerik türü",
+                "İstek gövdesi application/json olmalıdır");
     }
 
     private static ProblemDetail problem(HttpStatus status, String title, String detail) {

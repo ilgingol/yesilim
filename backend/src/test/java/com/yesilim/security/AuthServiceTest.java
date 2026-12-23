@@ -11,7 +11,9 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,12 +33,14 @@ class AuthServiceTest {
     @Mock
     private TokenService tokenService;
 
+    private LoginAttemptGuard attemptGuard;
     private AuthService authService;
     private AppUser user;
 
     @BeforeEach
     void setUp() {
-        authService = new AuthService(userService, encoder, tokenService);
+        attemptGuard = new LoginAttemptGuard(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
+        authService = new AuthService(userService, encoder, tokenService, attemptGuard);
         user = new AppUser("ayse@ornek.com", encoder.encode("dogru-sifre-1"), "Ayşe", Instant.EPOCH);
     }
 
@@ -68,4 +72,45 @@ class AuthServiceTest {
                 .hasMessage(AuthService.INVALID_CREDENTIALS);
         verify(tokenService, never()).issue(any());
     }
+
+    @Test
+    void repeatedWrongPasswordsLockTheAccountEvenForTheCorrectPassword() {
+        when(userService.findByEmail("ayse@ornek.com")).thenReturn(Optional.of(user));
+        for (int i = 0; i < LoginAttemptGuard.MAX_FAILURES; i++) {
+            assertThatThrownBy(() -> authService.login("ayse@ornek.com", "yanlis-sifre"))
+                    .isInstanceOf(BadCredentialsException.class);
+        }
+
+        assertThatThrownBy(() -> authService.login("ayse@ornek.com", "dogru-sifre-1"))
+                .isInstanceOf(LoginLockedException.class);
+        verify(tokenService, never()).issue(any());
+    }
+
+    @Test
+    void unknownEmailsAreCountedTooSoTheLockDoesNotRevealRegisteredAccounts() {
+        when(userService.findByEmail("yok@ornek.com")).thenReturn(Optional.empty());
+        for (int i = 0; i < LoginAttemptGuard.MAX_FAILURES; i++) {
+            assertThatThrownBy(() -> authService.login("yok@ornek.com", "herhangi-sifre"))
+                    .isInstanceOf(BadCredentialsException.class);
+        }
+
+        assertThatThrownBy(() -> authService.login("yok@ornek.com", "herhangi-sifre"))
+                .isInstanceOf(LoginLockedException.class);
+    }
+
+    @Test
+    void successfulLoginClearsEarlierFailures() {
+        when(userService.findByEmail("ayse@ornek.com")).thenReturn(Optional.of(user));
+        when(tokenService.issue(user)).thenReturn(new TokenService.IssuedToken("jwt", Instant.EPOCH));
+        for (int i = 0; i < LoginAttemptGuard.MAX_FAILURES - 1; i++) {
+            assertThatThrownBy(() -> authService.login("ayse@ornek.com", "yanlis-sifre"))
+                    .isInstanceOf(BadCredentialsException.class);
+        }
+        authService.login("ayse@ornek.com", "dogru-sifre-1");
+
+        assertThatThrownBy(() -> authService.login("ayse@ornek.com", "yanlis-sifre"))
+                .isInstanceOf(BadCredentialsException.class);
+        assertThat(authService.login("ayse@ornek.com", "dogru-sifre-1").value()).isEqualTo("jwt");
+    }
+
 }
