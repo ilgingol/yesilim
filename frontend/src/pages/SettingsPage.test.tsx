@@ -83,6 +83,28 @@ describe('SettingsPage', () => {
     expect(screen.getByTestId('confirm-password')).toHaveValue('');
   });
 
+  it('şehir hiç seçilmediyse gösterilen şehrin varsayılan olduğunu söyler; seçildiyse söylemez', async () => {
+    signIn();
+    let me = { ...demoUser, locationChosen: false };
+    mockApi({
+      'GET /api/auth/me': () => ({ body: me }),
+      'GET /api/cities?query=izmir': { body: [{ name: 'İzmir', region: 'İzmir', country: 'TR', latitude: 38.42, longitude: 27.14 }] },
+      'PUT /api/me/location': () => {
+        me = { ...demoUser, locationChosen: true, location: { cityName: 'İzmir', latitude: 38.42, longitude: 27.14 } };
+        return { body: me };
+      },
+    });
+    renderPage(<SettingsPage />);
+
+    expect(await screen.findByTestId('settings-city-default')).toHaveTextContent('varsayılan şehir');
+    await userEvent.type(screen.getByLabelText('Şehir ara'), 'izmir');
+    await userEvent.click(screen.getByTestId('city-search-button'));
+    await userEvent.click(within(await screen.findByTestId('city-results')).getByRole('button', { name: 'Seç' }));
+
+    await waitFor(() => expect(screen.getByTestId('settings-city')).toHaveTextContent('İzmir'));
+    expect(screen.queryByTestId('settings-city-default')).not.toBeInTheDocument();
+  });
+
   it('bahçıvan panelinde "Hesabım" sayfası vardır; konum ayarı yalnızca kullanıcıdadır', async () => {
     signIn();
     mockApi({ 'GET /api/auth/me': { body: gardenerUser } });

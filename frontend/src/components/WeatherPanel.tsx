@@ -62,8 +62,8 @@ export function WeatherPanel({ city, current, weather, season, alerts, plants, o
       <p className="weather-rules" data-testid="weather-rules">
         <Info size={15} aria-hidden="true" />
         <span>
-          Yağmur yalnızca <b>dış mekân</b> bitkilerinin sulamasını erteler. 30°C ve üstü sıcakta <b>tüm bitkiler</b> bir
-          gün erken sulanır. Kışın sulama aralıkları uzar, yazın kısalır. Don ve fırtına uyarıları dış mekân bitkileri içindir.
+          Günde 5 mm ve üstü yağmur beklenirse yalnızca <b>dış mekân</b> bitkilerinin sulaması ertelenir; daha hafif
+          yağmur planı değiştirmez. 30°C ve üstü sıcakta <b>tüm bitkiler</b> bir gün erken sulanır. Kışın sulama aralıkları uzar, yazın kısalır. Don ve fırtına uyarıları dış mekân bitkileri içindir.
         </span>
       </p>
     </section>

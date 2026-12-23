@@ -38,6 +38,11 @@ export function SettingsPage() {
               <MapPin size={18} /> <strong>{user.location.cityName}</strong>
               <span className="muted small">{user.location.latitude.toFixed(2)}, {user.location.longitude.toFixed(2)}</span>
             </p>
+            {!user.locationChosen && (
+              <p className="muted small" data-testid="settings-city-default">
+                Bu varsayılan şehir; henüz siz seçmediniz. Konumunuzu bulun veya şehrinizi arayın.
+              </p>
+            )}
 
             <div className="locate-row">
               <LocateButton onFound={select} />

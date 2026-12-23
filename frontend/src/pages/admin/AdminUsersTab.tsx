@@ -80,7 +80,8 @@ export function AdminUsersTab() {
                     <span className="user-cell">{u.displayName}{self && <span className="muted small"> (siz)</span>}</span>
                     <span className="muted small">{u.email}</span>
                   </th>
-                  <td>{u.cityName}</td>
+                  {/* Konum yalnızca bitki bakımında kullanılır; bahçıvan ve yöneticinin şehri anlamsızdır. */}
+                  <td>{u.role === 'USER' ? u.cityName : <span className="muted" title="Konum yalnızca Kullanıcı rolünde kullanılır">—</span>}</td>
                   <td className="num">{u.plantCount}</td>
                   <td>{u.lastCareOn ? formatShortDate(u.lastCareOn) : <span className="muted">—</span>}</td>
                   <td>{formatShortDate(u.createdAt.slice(0, 10))}</td>

@@ -157,7 +157,7 @@ describe('TodayPage', () => {
     expect(within(frost).getByText('Domates')).toBeInTheDocument();
     expect(screen.getByTestId('alert-storm')).toHaveAttribute('role', 'status');
     expect(screen.getByTestId('season-badge')).toHaveTextContent('KışTüm bitkiler · Sulama aralıkları %50 uzatıldı');
-    expect(screen.getByTestId('weather-rules')).toHaveTextContent('Yağmur yalnızca dış mekân bitkilerinin sulamasını erteler');
+    expect(screen.getByTestId('weather-rules')).toHaveTextContent('Günde 5 mm ve üstü yağmur beklenirse yalnızca dış mekân bitkilerinin sulaması ertelenir; daha hafif yağmur planı değiştirmez');
     await userEvent.click(screen.getByTestId('week-day-2026-12-22'));
     expect(screen.getByTestId('week-detail')).toHaveTextContent('64 km/s');
   });

@@ -34,9 +34,9 @@ export function Layout() {
 
           <nav className="nav" aria-label="Ana menü">
             {navItems.map(({ to, label, icon: Icon, end }) => (
-              <NavLink key={to} to={to} end={end} className="nav-link" data-testid={`nav-${to.replace('/', '') || 'today'}`}>
-                <Icon size={18} />
-                <span>{label}</span>
+              <NavLink key={to} to={to} end={end} className="nav-link" title={label} data-testid={`nav-${to.replace('/', '') || 'today'}`}>
+                <Icon size={18} aria-hidden="true" />
+                <span className="nav-label">{label}</span>
                 {to === '/sorular' && unread.length > 0 && (
                   <span className="nav-count" data-testid="unread-count">{unread.length}<span className="visually-hidden"> yeni yanıt</span></span>
                 )}

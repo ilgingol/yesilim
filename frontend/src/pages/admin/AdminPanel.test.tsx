@@ -112,4 +112,16 @@ describe('Yönetim paneli', () => {
     expect(screen.getAllByTestId('user-row')).toHaveLength(1);
   });
 
+  it('şehir yalnızca Kullanıcı rolündeki hesaplarda görünür; diğer rollerde konum kullanılmaz', async () => {
+    signIn();
+    mockApi({ 'GET /api/auth/me': { body: adminUser }, 'GET /api/admin/users': { body: users } });
+    page('/yonetim/kullanicilar');
+
+    const [admin, user] = await screen.findAllByTestId('user-row');
+    const cityOf = (row: HTMLElement) => within(row).getAllByRole('cell')[0];
+    expect(cityOf(admin)).toHaveTextContent('—');
+    expect(admin).not.toHaveTextContent('Ankara');
+    expect(cityOf(user)).toHaveTextContent('İzmir');
+  });
+
 });
