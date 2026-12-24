@@ -45,9 +45,9 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 
 | Madde | Karşılığı | Durum |
 |---|---|---|
-| Katmanlar arası etkileşim | `*IT.java`: Güvenlik → Controller → Service → Repository → DB gerçek Spring bağlamında | ✅ 134 test |
-| Veritabanı entegrasyonu | Testcontainers ile **gerçek PostgreSQL** | ⏳ Gün 7 (şu an H2) |
-| Servis entegrasyonu | Hava ve şehir arama istemcilerinin HTTP seviyesinde testi (MockRestServiceServer); ana servis çökünce yedeğe geçişin testi; Gün 7'de WireMock ile uçtan uca | 🔄 Yedeğe geçiş testli · WireMock Gün 7 |
+| Katmanlar arası etkileşim | `*IT.java`: Güvenlik → Controller → Service → Repository → DB gerçek Spring bağlamında | ✅ 153 test |
+| Veritabanı entegrasyonu | Testcontainers ile **gerçek PostgreSQL** | ✅ Tüm entegrasyon testleri PostgreSQL 17'de; `DatabaseSchemaIT` migration'ları ve veritabanı kurallarını sınar |
+| Servis entegrasyonu | Hava ve şehir arama istemcilerinin HTTP seviyesinde testi: unit testlerde MockRestServiceServer, uygulamanın tamamında WireMock (`ExternalServicesIT`); ana servis çökünce, yavaşlayınca, anahtar reddedilince ve bozuk yanıt verince yedeğe geçiş; önbellek | ✅ |
 | API çağrıları ve veri akışı | MockMvc ile REST uçları: kayıt, giriş, JWT doğrulama, ekle, listele, güncelle, sula, sil, doğrulama hataları, 401/404/409 | ✅ |
 | Entegrasyon hatalarının tespiti | Ayrı pipeline aşaması, ayrı rapor (Failsafe) | ✅ |
 

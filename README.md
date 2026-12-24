@@ -60,7 +60,7 @@ Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulam
 
 ## Teknolojiler
 
-Java 21 · Spring Boot 3.5 · Spring Security (JWT) · Spring Data JPA · PostgreSQL 17 · Flyway · React 19 · TypeScript · Vite · Vitest · Testing Library · Docker Compose · Maven · JUnit 5 · Mockito · AssertJ · JaCoCo · Checkstyle · GitHub Actions
+Java 21 · Spring Boot 3.5 · Spring Security (JWT) · Spring Data JPA · PostgreSQL 17 · Flyway · React 19 · TypeScript · Vite · Vitest · Testing Library · Docker Compose · Maven · JUnit 5 · Mockito · AssertJ · Testcontainers · WireMock · JaCoCo · Checkstyle · GitHub Actions
 
 ## Çalıştırma
 
@@ -94,7 +94,7 @@ Docker Compose değerleri `.env` dosyasından da okunabilir (örnek: [.env.examp
 ```bash
 cd backend
 mvn test                            # Checkstyle + unit testler + unit kapsam kapısı (%80)
-mvn verify -DskipUnitTests=true     # entegrasyon testleri
+mvn verify -DskipUnitTests=true     # entegrasyon testleri (Docker açık olmalı: gerçek PostgreSQL'i Testcontainers açar)
 mvn verify                          # hepsi + birleşik kapsam kapısı (%80)
                                     # rapor: target/site/jacoco-merged/index.html
 
@@ -106,7 +106,7 @@ Ayrıntılar: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md)
 
 ## Mevcut durum
 
-- **Testler:** 478 otomatik test (210 backend unit, 134 entegrasyon, 134 arayüz), hepsi geçiyor. Kod kapsamı %98 (unit + entegrasyon), pipeline %80'in altını kabul etmiyor.
+- **Testler:** 497 otomatik test (210 backend unit, 153 entegrasyon, 134 arayüz), hepsi geçiyor. Entegrasyon testleri gerçek PostgreSQL'de (Testcontainers) ve sahte hava servisleriyle (WireMock) çalışıyor. Kod kapsamı %98,7 (unit + entegrasyon), pipeline %80'in altını kabul etmiyor.
 - **Kod kalitesi:** Checkstyle; stil ihlali derlemeyi durdurur.
 - **Arayüz:** React; Bugün paneli, takvim, istatistik, bahçıvan ve yönetici panelleri, 119 türlük resimli katalog.
 - **Hava durumu:** OpenWeatherMap + Open-Meteo yedeği, önbellek, şehir seçimi.
