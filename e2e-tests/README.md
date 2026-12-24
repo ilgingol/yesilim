@@ -3,7 +3,7 @@
 Gerçek bir Chrome, çalışan uygulamayı bir kullanıcı gibi kullanır: sayfaları açar, forma yazar, düğmelere tıklar ve
 sonucu ekranda doğrular. Testler uygulamanın koduna bağlı değildir, yalnızca adresini bilir (kara kutu).
 
-## Senaryolar (10)
+## Senaryolar (11)
 
 | Grup | Senaryo |
 |---|---|
@@ -14,6 +14,7 @@ sonucu ekranda doğrular. Testler uygulamanın koduna bağlı değildir, yalnız
 | Hatalı form girişleri | Boş ad ve 0 günlük sulama aralığı kaydedilmez; iki alanın altında da sunucunun mesajı görünür |
 | | Yanlış şifreyle giriş yapılamaz |
 | | Kayıtlı e-postayla ikinci kez kayıt olunamaz |
+| Bahçıvana sor | Kullanıcı soru sorar; bahçıvan yanıtlayıp yeni sulama aralığı önerir; kullanıcı öneriyi uygulayınca bitkinin planı değişir (üç rol birlikte) |
 | Oturum ve rol yetkileri | Giriş yapmamış ziyaretçi korunan sayfadan giriş sayfasına yönlendirilir |
 | | Kullanıcı yönetim paneline giremez |
 | | Yönetici bir kullanıcıyı bahçıvan yapar; o kullanıcı sonraki girişinde bahçıvan paneline düşer |
@@ -23,7 +24,7 @@ sonucu ekranda doğrular. Testler uygulamanın koduna bağlı değildir, yalnız
 ```
 src/test/java/com/yesilim/e2e/
 ├── *E2ETest.java        Senaryolar: yalnızca Page Object metotlarını çağırır, Selenium ayrıntısı içermez
-├── pages/               Page Object'ler: her sayfanın öğeleri ve kullanıcı işlemleri (LoginPage, TodayPage …)
+├── pages/               Page Object'ler: her sayfanın öğeleri ve kullanıcı işlemleri (LoginPage, TodayPage, QuestionsPage …)
 └── support/             Tarayıcı, ayarlar, hata anında ekran görüntüsü, ön koşulları kuran API istemcisi
 wiremock/                Hava tahmini ve şehir arama servislerinin sahte yanıtları
 docker-compose.yml       Geçici PostgreSQL + WireMock

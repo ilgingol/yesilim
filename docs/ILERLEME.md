@@ -631,3 +631,28 @@ Branch: `feature/gercekci-testler` (`feature/kalite-kapisi` üzerine)
 
 - CI'daki E2E işi yerelde aynı adımlarla denendi; GitHub'da ilk kez dal gönderildiğinde çalışacak.
 
+---
+
+## 24 Aralık 2026 – Gün 9: "Bahçıvana sor" uçtan uca senaryosu
+
+E2E aşaması için iki gün ayrılmıştı; temel senaryolar Gün 8'de bittiği için Gün 9, uygulamanın en özgün özelliğini
+uçtan uca sınamaya ayrıldı.
+
+### Yapılanlar
+
+- **`AskGardenerE2ETest`:** Üç rol tek akışta. Kullanıcı bitkisi için soru sorar → bahçıvan gelen kutusunda soruyu
+  görür, bitki dosyasına bakar, teşhis ve yanıt yazıp 10 günlük sulama önerir → kullanıcı menüde "1 yeni yanıt" görür,
+  öneriyi uygular → bitkinin sulama planı "Her 10 günde bir" olur.
+- **Gizlilik de doğrulanıyor:** Bahçıvanın gelen kutusunda soranın adı ve şehri görünüyor, e-postası görünmüyor.
+- Yeni Page Object'ler: `QuestionsPage`, `GardenerInboxPage`, `GardenerAnswerPage`. `NavBar`'a okunmamış yanıt sayısı,
+  `PlantDetailPage`'e sulama planı eklendi.
+- **Sonuç:** 11/11 senaryo yerelde iki kez art arda geçti. Toplam 508 otomatik test.
+
+### Kararlar
+
+| Karar | Gerekçe |
+|---|---|
+| Üç rol tek senaryoda, aynı tarayıcıda çıkış/giriş ile | Akışın anlamı rollerin birbirine veri aktarması: soru bahçıvana, öneri kullanıcıya gidiyor. Ayrı testlere bölmek bu aktarımı sınamaz. Tek tarayıcıda çıkış ve giriş, gerçek kullanımdaki gibi oturumun her seferinde yeniden kurulduğunu da sınıyor |
+| Bahçıvan hesabı API'yle hazırlanıyor | Yöneticinin rol vermesi `RoleAccessE2ETest`'te arayüzden sınanıyor; burada yalnızca ön koşul. Aynı adımı iki senaryoda tıklamak süreyi uzatır, kırıldığında da iki senaryoyu birden kırar |
+| Soru, gelen kutusunda kimliğiyle bulunuyor | Yerelde ortam açık kaldıkça önceki çalıştırmaların soruları da gelen kutusunda duruyor. Soru metniyle aramak yanlış satırı seçebilirdi; soru kimliği (bağlantı adresindeki numara) her zaman tek |
+

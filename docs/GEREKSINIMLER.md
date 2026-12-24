@@ -55,7 +55,7 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 
 | Madde | Karşılığı | Durum |
 |---|---|---|
-| Kullanıcı senaryoları | 10 senaryo: üç adımlı kayıt → çıkış → tekrar giriş; bitki ekle → "Bugün" panelinde gör → "Suladım" → geçmişte gör; yağmurda erteleme (iç/dış mekân), kuru havada ertelememe; hatalı form, yanlış şifre, tekrar kayıt; giriş zorunluluğu, rol ayrımı, yöneticinin rol vermesi | ✅ |
+| Kullanıcı senaryoları | 11 senaryo: üç rolün birlikte çalıştığı "Bahçıvana sor" (soru → yanıt ve öneri → öneriyi uygulama); üç adımlı kayıt → çıkış → tekrar giriş; bitki ekle → "Bugün" panelinde gör → "Suladım" → geçmişte gör; yağmurda erteleme (iç/dış mekân), kuru havada ertelememe; hatalı form, yanlış şifre, tekrar kayıt; giriş zorunluluğu, rol ayrımı, yöneticinin rol vermesi | ✅ |
 | Web arayüzü işlemlerinin otomatik testi | Testler tarayıcıda gerçek arayüze tıklar, yazı yazar; yayına çıkacak paketin aynısı (arayüz jar'a gömülü) sınanır | ✅ |
 | Selenium ile tarayıcı otomasyonu | Selenium WebDriver 4, Page Object deseni, CI'da headless Chrome; hata anında ekran görüntüsü ve sayfa HTML'i | ✅ |
 | Başlangıçtan sonuca doğrulama | Her senaryo uygulamanın açılışından sonucun ekranda görülmesine kadar | ✅ |
