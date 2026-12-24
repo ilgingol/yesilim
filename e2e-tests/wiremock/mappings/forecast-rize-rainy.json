@@ -1,0 +1,26 @@
+{
+  "name": "Rize için her gün yağmurlu tahmin (dış mekân sulaması ertelenir)",
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/v1/forecast",
+    "queryParameters": {
+      "daily": {
+        "matches": ".+"
+      },
+      "latitude": {
+        "equalTo": "41.02"
+      },
+      "longitude": {
+        "equalTo": "40.52"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "bodyFileName": "open-meteo-rainy.json"
+  }
+}
