@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -117,11 +118,26 @@ class AuthApiIT extends ApiIntegrationTest {
     }
 
     @Test
+    void requestWithoutTokenGetsTurkishProblemDetails() throws Exception {
+        mvc.perform(get("/api/plants"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", "Bearer"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.title").value("Giriş gerekli"))
+                .andExpect(jsonPath("$.detail").value("Bu işlem için giriş yapmalısınız"))
+                .andExpect(jsonPath("$.instance").value("/api/plants"));
+    }
+
+    @Test
     void tamperedTokenIsRejected() throws Exception {
         String token = registerAndLogin("ayse@ornek.com", "Ayşe");
         String tampered = token.substring(0, token.length() - 4) + "abcd";
 
-        mvc.perform(withToken(get("/api/auth/me"), tampered)).andExpect(status().isUnauthorized());
+        mvc.perform(withToken(get("/api/auth/me"), tampered))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Oturum geçersiz"));
         mvc.perform(withToken(get("/api/auth/me"), "rastgele-metin")).andExpect(status().isUnauthorized());
     }
 
@@ -140,7 +156,12 @@ class AuthApiIT extends ApiIntegrationTest {
         String expired = jwtEncoder.encode(
                 JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
 
-        mvc.perform(withToken(get("/api/auth/me"), expired)).andExpect(status().isUnauthorized());
+        mvc.perform(withToken(get("/api/auth/me"), expired))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", startsWith("Bearer error=\"invalid_token\"")))
+                .andExpect(jsonPath("$.title").value("Oturum geçersiz"))
+                // Nedeni (süre dolması) gövdede iç ayrıntı olarak görünmez
+                .andExpect(jsonPath("$.detail").value("Oturumunuzun süresi dolmuş ya da geçersiz; lütfen tekrar giriş yapın"));
     }
 
     @Test

@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -88,7 +89,12 @@ class RoleSeparationIT extends ApiIntegrationTest {
 
     @Test
     void rolesDoNotLeakIntoEachOthersPanels() throws Exception {
-        mvc.perform(withToken(get("/api/admin/overview"), gardener)).andExpect(status().isForbidden());
+        mvc.perform(withToken(get("/api/admin/overview"), gardener))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.title").value("Yetki yok"))
+                .andExpect(jsonPath("$.detail").value("Hesabınızın bu işlem için yetkisi yok"));
         mvc.perform(withToken(get("/api/gardener/questions"), admin)).andExpect(status().isForbidden());
         mvc.perform(withToken(get("/api/gardener/questions"), user)).andExpect(status().isForbidden());
     }
