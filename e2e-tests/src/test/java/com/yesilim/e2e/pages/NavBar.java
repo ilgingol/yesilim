@@ -13,6 +13,13 @@ public class NavBar extends BasePage {
         return text(testId("current-user"));
     }
 
+    /** "Sorular" menüsündeki okunmamış yanıt sayısı; yoksa 0. */
+    public int unreadAnswers() {
+        visible(testId("current-user"));
+        return all(testId("unread-count")).stream().findFirst()
+                .map(e -> Integer.parseInt(e.getText().replaceAll("\\D", ""))).orElse(0);
+    }
+
     /** Menüden "Bugün" paneline geçer. */
     public TodayPage goToday() {
         click(testId("nav-today"));

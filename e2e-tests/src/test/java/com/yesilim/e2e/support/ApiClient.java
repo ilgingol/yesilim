@@ -47,6 +47,25 @@ public final class ApiClient {
         return login(email);
     }
 
+    /** Yönetici olarak, token'ı verilen hesabın rolünü değiştirir (ör. {@code GARDENER}). */
+    public void changeRole(String adminToken, String userToken, String role) {
+        long userId = send("GET", "/api/auth/me", userToken, null, 200).get("id").asLong();
+        send("PUT", "/api/admin/users/" + userId + "/role", adminToken, Map.of("role", role), 200);
+    }
+
+    /** Kullanıcının en son sorduğu sorunun kimliği. */
+    public long latestQuestionId(String token) {
+        JsonNode questions = send("GET", "/api/questions", token, null, 200);
+        long latest = -1;
+        for (JsonNode question : questions) {
+            latest = Math.max(latest, question.get("id").asLong());
+        }
+        if (latest < 0) {
+            throw new IllegalStateException("Kullanıcının sorusu yok");
+        }
+        return latest;
+    }
+
     public void changeLocation(String token, String cityName, double latitude, double longitude) {
         send("PUT", "/api/me/location", token,
                 Map.of("cityName", cityName, "latitude", latitude, "longitude", longitude), 200);
@@ -78,9 +97,13 @@ public final class ApiClient {
     private HttpResponse<String> raw(String method, String path, String token, Object body) {
         try {
             HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(E2EConfig.BASE_URL + path))
-                    .timeout(E2EConfig.TIMEOUT)
-                    .header("Content-Type", "application/json")
-                    .method(method, HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body)));
+                    .timeout(E2EConfig.TIMEOUT);
+            if (body == null) {
+                request.method(method, HttpRequest.BodyPublishers.noBody());
+            } else {
+                request.header("Content-Type", "application/json")
+                        .method(method, HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body)));
+            }
             if (token != null) {
                 request.header("Authorization", "Bearer " + token);
             }

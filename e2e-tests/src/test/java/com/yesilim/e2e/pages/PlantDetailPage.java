@@ -30,6 +30,11 @@ public class PlantDetailPage extends BasePage {
                 .map(WebElement::getText).map(t -> t.replace('\n', ' ')).toList();
     }
 
+    /** Sulama kartındaki aralık ve son sulama (ör. "Her 4 günde bir · son: 24 Ara"). */
+    public String wateringSchedule() {
+        return text(By.xpath("//section[.//h2[text()='Sulama']]//p[starts-with(normalize-space(), 'Her ')]"));
+    }
+
     /** "Suladım" der ve kayıt geçmişe düşene kadar bekler. */
     public PlantDetailPage water() {
         int before = history().size();
