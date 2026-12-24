@@ -118,7 +118,9 @@ public class Plant {
     public void setLastWatered(LocalDate lastWatered) { this.lastWatered = lastWatered; }
 
     public Integer getFertilizingIntervalDays() { return fertilizingIntervalDays; }
-    public void setFertilizingIntervalDays(Integer fertilizingIntervalDays) { this.fertilizingIntervalDays = fertilizingIntervalDays; }
+    public void setFertilizingIntervalDays(Integer fertilizingIntervalDays) {
+        this.fertilizingIntervalDays = fertilizingIntervalDays;
+    }
 
     public LocalDate getLastFertilized() { return lastFertilized; }
     public void setLastFertilized(LocalDate lastFertilized) { this.lastFertilized = lastFertilized; }

@@ -71,7 +71,8 @@ public class AccountApiController {
             throw new InvalidFieldException("longitude", "Boylam -180 ile 180 arasında olmalı");
         }
         return nearestProvince.find(latitude, longitude)
-                .orElseThrow(() -> new NoSuchElementException("Bu konumun yakınında bilinen bir il yok; şehrinizi arayarak seçin"));
+                .orElseThrow(() -> new NoSuchElementException(
+                        "Bu konumun yakınında bilinen bir il yok; şehrinizi arayarak seçin"));
     }
 
     @PutMapping("/api/me/name")

@@ -43,6 +43,7 @@ public interface PlantQuestionRepository extends JpaRepository<PlantQuestion, Lo
 
     long countByAnsweredAtIsNull();
 
-    @Query("select new com.yesilim.advice.ResponseTimes(q.createdAt, q.answeredAt) from PlantQuestion q where q.answeredAt >= :since")
+    @Query("select new com.yesilim.advice.ResponseTimes(q.createdAt, q.answeredAt) from PlantQuestion q"
+            + " where q.answeredAt >= :since")
     List<ResponseTimes> responseTimesSince(@Param("since") Instant since);
 }

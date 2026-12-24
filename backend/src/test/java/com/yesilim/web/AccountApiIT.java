@@ -69,7 +69,8 @@ class AccountApiIT extends ApiIntegrationTest {
         mvc.perform(withToken(get("/api/cities").param("query", "Ankara"), token))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.title").value("Dış servis kullanılamıyor"))
-                .andExpect(jsonPath("$.detail").value("Open-Meteo Geocoding şu anda yanıt vermiyor, lütfen daha sonra tekrar deneyin"));
+                .andExpect(jsonPath("$.detail")
+                        .value("Open-Meteo Geocoding şu anda yanıt vermiyor, lütfen daha sonra tekrar deneyin"));
     }
 
     @Test

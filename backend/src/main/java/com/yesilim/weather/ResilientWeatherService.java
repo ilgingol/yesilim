@@ -23,8 +23,9 @@ import java.util.function.Function;
  * <ul>
  *   <li><b>Yedeğe geçiş (fallback):</b> Sağlayıcılar öncelik sırasıyla denenir (OpenWeatherMap → Open-Meteo).
  *       Biri hata verirse sıradakine geçilir; hepsi başarısız olursa boş tahmin döner ve uygulama çalışmaya devam eder.</li>
- *   <li><b>Önbellek:</b> Başarılı yanıtlar konum başına belirli bir süre saklanır (tahmin 30 dk, anlık hava 10 dk). Sayfa her açıldığında dış servise
- *       gidilmez; ücretsiz kullanım sınırları korunur ve yanıt süresi kısalır. Başarısız sonuçlar önbelleğe alınmaz.</li>
+ *   <li><b>Önbellek:</b> Başarılı yanıtlar konum başına belirli bir süre saklanır (tahmin 30 dk, anlık hava 10 dk).
+ *       Sayfa her açıldığında dış servise gidilmez; ücretsiz kullanım sınırları korunur ve yanıt süresi kısalır.
+ *       Başarısız sonuçlar önbelleğe alınmaz.</li>
  * </ul>
  */
 @Service

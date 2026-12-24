@@ -57,7 +57,8 @@ class TodayServiceTest {
     }
 
     private void givenOverview(List<DailyWeather> forecast, PlantWithPlan... plants) {
-        when(plantService.overview(OWNER_ID)).thenReturn(new Overview(Location.DEFAULT, Season.SUMMER, forecast, List.of(plants)));
+        when(plantService.overview(OWNER_ID))
+                .thenReturn(new Overview(Location.DEFAULT, Season.SUMMER, forecast, List.of(plants)));
     }
 
     @Test

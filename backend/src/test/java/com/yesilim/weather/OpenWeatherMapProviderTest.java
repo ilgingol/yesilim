@@ -36,7 +36,8 @@ class OpenWeatherMapProviderTest {
                {"dt": 1781114400, "main": {"temp_max": 24.1, "temp_min": 18.2}, "wind": {"speed": 3.0}},
                {"dt": 1781125199, "main": {"temp_max": 21.0, "temp_min": 16.4}, "wind": {"speed": 5.5}, "rain": {"3h": 1.2}},
                {"dt": 1781125200, "main": {"temp_max": 19.5, "temp_min": 12.9}, "wind": {"speed": 2.0}, "rain": {"3h": 3.0}},
-               {"dt": 1781136000, "main": {"temp_max": 27.8, "temp_min": 20.0}, "wind": {"speed": 4.25}, "rain": {"3h": 2.25}, "snow": {"3h": 0.5}}
+               {"dt": 1781136000, "main": {"temp_max": 27.8, "temp_min": 20.0}, "wind": {"speed": 4.25},
+                "rain": {"3h": 2.25}, "snow": {"3h": 0.5}}
              ]}
             """;
 

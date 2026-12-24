@@ -17,7 +17,8 @@ public interface CareEventRepository extends JpaRepository<CareEvent, Long> {
     @Query("select count(distinct e.plant.owner.id) from CareEvent e where e.occurredOn >= :since")
     long countActiveOwnersSince(@Param("since") LocalDate since);
 
-    @Query("select new com.yesilim.repository.OwnerLastCare(e.plant.owner.id, max(e.occurredOn)) from CareEvent e group by e.plant.owner.id")
+    @Query("select new com.yesilim.repository.OwnerLastCare(e.plant.owner.id, max(e.occurredOn)) from CareEvent e"
+            + " group by e.plant.owner.id")
     List<OwnerLastCare> lastCareByOwner();
 
     /** En yeni işlemler önce; geçmiş ekranı için son 50 kayıt yeterlidir. */

@@ -144,7 +144,8 @@ class AdminApiIT extends ApiIntegrationTest {
         mvc.perform(withToken(post("/api/plants"), user)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json("""
-                                {"name": "Fesleğen", "wateringIntervalDays": 2, "outdoor": false, "lastWatered": "%s", "speciesId": 1}
+                                {"name": "Fesleğen", "wateringIntervalDays": 2, "outdoor": false,
+                                 "lastWatered": "%s", "speciesId": 1}
                                 """, TODAY)))
                 .andExpect(status().isCreated());
         careEventRepository.save(new CareEvent(plantRepository.findAll().getFirst(), CareType.WATERED, TODAY, Instant.EPOCH));

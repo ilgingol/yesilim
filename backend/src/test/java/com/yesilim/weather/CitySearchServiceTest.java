@@ -35,7 +35,8 @@ class CitySearchServiceTest {
                 .andExpect(queryParam("language", "tr"))
                 .andRespond(withSuccess("""
                         {"results": [
-                          {"name": "Ankara", "latitude": 39.91987, "longitude": 32.85427, "country": "Türkiye", "admin1": "Ankara"},
+                          {"name": "Ankara", "latitude": 39.91987, "longitude": 32.85427, "country": "Türkiye",
+                           "admin1": "Ankara"},
                           {"name": "Ankara", "latitude": 7.5, "longitude": 80.1, "country": "Sri Lanka"}
                         ]}
                         """, MediaType.APPLICATION_JSON));

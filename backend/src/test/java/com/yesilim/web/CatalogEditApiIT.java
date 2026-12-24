@@ -118,7 +118,8 @@ class CatalogEditApiIT extends ApiIntegrationTest {
         mvc.perform(withToken(post("/api/plants"), user)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json("""
-                                {"name": "Balkon fesleğeni", "wateringIntervalDays": 2, "outdoor": true, "lastWatered": "%s", "speciesId": 1}
+                                {"name": "Balkon fesleğeni", "wateringIntervalDays": 2, "outdoor": true,
+                                 "lastWatered": "%s", "speciesId": 1}
                                 """, TODAY)))
                 .andExpect(status().isCreated());
 

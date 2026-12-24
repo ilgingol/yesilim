@@ -15,7 +15,8 @@ public record SpeciesRequest(
         @NotNull(message = "Kategori gerekli") PlantCategory category,
         @Min(value = 1, message = "Sulama aralığı 1–60 gün olmalı") @Max(value = 60, message = "Sulama aralığı 1–60 gün olmalı")
         int wateringIntervalDays,
-        @Min(value = 7, message = "Gübreleme aralığı 7–180 gün olmalı") @Max(value = 180, message = "Gübreleme aralığı 7–180 gün olmalı")
+        @Min(value = 7, message = "Gübreleme aralığı 7–180 gün olmalı")
+        @Max(value = 180, message = "Gübreleme aralığı 7–180 gün olmalı")
         Integer fertilizingIntervalDays,
         @NotNull(message = "Işık ihtiyacı gerekli") LightLevel light,
         @NotNull(message = "Zorluk gerekli") Difficulty difficulty,

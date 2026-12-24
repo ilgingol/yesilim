@@ -21,7 +21,10 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
     private final LoginAttemptGuard attemptGuard;
-    /** Kullanıcı bulunamadığında da BCrypt karşılaştırması yapılır; yanıt süresinden e-postanın kayıtlı olup olmadığı anlaşılamaz. */
+    /**
+     * Kullanıcı bulunamadığında da BCrypt karşılaştırması yapılır; yanıt süresinden e-postanın kayıtlı olup olmadığı
+     * anlaşılamaz.
+     */
     private final String dummyHash;
 
     public AuthService(UserService userService, PasswordEncoder passwordEncoder, TokenService tokenService,
