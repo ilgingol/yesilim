@@ -1,0 +1,28 @@
+{
+  "coord": {
+    "lon": 32.85,
+    "lat": 39.92
+  },
+  "weather": [
+    {
+      "id": 801,
+      "main": "Clouds",
+      "description": "az bulutlu"
+    }
+  ],
+  "main": {
+    "temp": 18.6,
+    "feels_like": 17.9,
+    "temp_min": 17.0,
+    "temp_max": 19.4,
+    "humidity": 58
+  },
+  "wind": {
+    "speed": 3.5,
+    "deg": 220
+  },
+  "dt": 1776232800,
+  "timezone": 10800,
+  "name": "Ankara",
+  "cod": 200
+}
