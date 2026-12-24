@@ -16,7 +16,7 @@ herhangi bir aşama başarısız olursa sonrakiler çalışmaz, deploy yapılmaz
 ## Teknoloji
 
 Java 21 · Spring Boot 3.5 · Maven · PostgreSQL 17 · Flyway · Docker Compose · JUnit 5 · Mockito ·
-AssertJ · Spring Security (JWT) · GitHub Actions · OpenWeatherMap (ana) + Open-Meteo (yedek) hava API'leri · React 19 + TypeScript (Vite) · Vitest · JaCoCo (kapsam kapısı %80) · Checkstyle · Testcontainers (testlerde gerçek PostgreSQL) · WireMock. Planlanan: Selenium, Render.
+AssertJ · Spring Security (JWT) · GitHub Actions · OpenWeatherMap (ana) + Open-Meteo (yedek) hava API'leri · React 19 + TypeScript (Vite) · Vitest · JaCoCo (kapsam kapısı %80) · Checkstyle · Testcontainers (testlerde gerçek PostgreSQL) · WireMock · Selenium WebDriver (E2E, Page Object). Planlanan: Render.
 
 ## Komutlar
 
@@ -30,6 +30,7 @@ AssertJ · Spring Security (JWT) · GitHub Actions · OpenWeatherMap (ana) + Ope
 | Arayüzü jar'a gömerek paketle (backend/) | `mvn package -Pfrontend` |
 | Arayüz geliştirme (frontend/) | `npm run dev` (port 5173, `/api` → 8080) |
 | Arayüz testleri (frontend/) | `npm test` |
+| E2E testleri (e2e-tests/; ortam ve uygulama açık olmalı, bkz. `e2e-tests/README.md`) | `mvn test -De2e.baseUrl=http://localhost:8090` |
 
 ## Kurallar
 
@@ -38,7 +39,7 @@ AssertJ · Spring Security (JWT) · GitHub Actions · OpenWeatherMap (ana) + Ope
 2. **Commit'ler küçük ve anlamlı:** [Conventional Commits](https://www.conventionalcommits.org) biçimi,
    Türkçe açıklama: `feat: ...` (özellik), `fix: ...` (hata), `test: ...`, `ci: ...`, `docs: ...`,
    `refactor: ...`, `build: ...`. Her commit tek bir mantıksal değişiklik içerir.
-3. **Her yeni kod testle gelir.** Unit testler `*Test.java`, entegrasyon testleri `*IT.java`.
+3. **Her yeni kod testle gelir.** Unit testler `*Test.java`, entegrasyon testleri `*IT.java`, E2E senaryoları `*E2ETest.java`.
 4. **Testler deterministik:** Tarih `Clock` ile, dış servisler sahte nesneyle sabitlenir.
 5. **Gizli bilgi repoya girmez:** Anahtarlar ortam değişkeni / GitHub Secrets ile verilir.
 6. **Belgeler güncel tutulur:** Her aşama sonunda `GELISTIRME_PLANI.md` durum sütunu ve `ILERLEME.md` güncellenir.
