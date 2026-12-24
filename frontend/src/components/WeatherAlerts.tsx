@@ -1,5 +1,5 @@
 import { CloudRainWind, Flame, Snowflake, Wind } from 'lucide-react';
-import { formatShortDate } from '../format';
+import { formatShortDate } from '../lib/format';
 import type { AlertType, WeatherAlert } from '../types';
 
 const icons: Record<AlertType, typeof Snowflake> = {

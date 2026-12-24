@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Search } from 'lucide-react';
-import { iAmIn } from '../format';
+import { iAmIn } from '../lib/format';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { LocateButton } from './LocateButton';

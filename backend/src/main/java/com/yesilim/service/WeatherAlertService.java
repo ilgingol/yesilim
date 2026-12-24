@@ -56,7 +56,8 @@ public class WeatherAlertService {
                 new WeatherAlert(AlertType.FROST,
                         d.minTemperature() <= FROST_DANGER_C ? Severity.DANGER : Severity.WARNING, d.date(),
                         d.minTemperature() <= FROST_DANGER_C ? "Don uyarısı" : "Don riski",
-                        "%s en düşük %s°C bekleniyor (genellikle sabaha karşı). Dış mekândaki bitkileri içeri alın veya örtün; saksıları duvar dibine çekin."
+                        ("%s en düşük %s°C bekleniyor (genellikle sabaha karşı). Dış mekândaki bitkileri içeri alın"
+                                + " veya örtün; saksıları duvar dibine çekin.")
                                 .formatted(dayName(d.date(), today), format(d.minTemperature())),
                         outdoor)));
         first(window, d -> d.maxTemperature() >= HEAT_DANGER_C).ifPresent(d -> alerts.add(

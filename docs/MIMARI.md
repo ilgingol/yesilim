@@ -6,36 +6,67 @@
 Tarayıcı ── React arayüzü (frontend/, Vite + TypeScript) ── fetch + Bearer token
    │
    ▼
-Spring Security ─┬─ /api/**   : JWT (Bearer) doğrulaması, durumsuz
+Spring Security ─┬─ /api/**   : JWT (Bearer) doğrulaması, durumsuz; role bağlı uçlarda RoleAccess
                  └─ diğerleri : arayüz dosyaları (herkese açık) + Content-Security-Policy
    │
-   ├── SpaController          (/bitkiler/5 gibi adresleri index.html'e yönlendirir)
-   └── PlantApiController, AuthApiController, AccountApiController, TodayApiController (JSON API)
+   ├── SpaController            (/bitkiler/5 gibi adresleri index.html'e yönlendirir)
+   ├── Kullanıcı uçları         PlantApiController, PlantJournalApiController, TodayApiController,
+   │                            InsightsApiController, QuestionApiController, AccountApiController
+   ├── Herkese / her role açık  AuthApiController, CatalogApiController
+   ├── Bahçıvan uçları          GardenerApiController, CatalogEditApiController
+   ├── Yönetici uçları          AdminApiController
+   └── Hatalar                  exception.handler: ApiExceptionHandler, RoutingExceptionHandler (Türkçe RFC 7807)
             │
             ▼
        TodayService ─► PlantService ─► WateringScheduler, FertilizingScheduler (bakım kuralları, saf Java)
-            └─► WeatherAlertService (hava uyarıları, saf Java)
+            ├─► WeatherAlertService (hava uyarıları, saf Java)
             │        └─────► WeatherService (arayüz)
             │                  └── ResilientWeatherService (önbellek + yedeğe geçiş)
             │                        ├── 1. OpenWeatherMapProvider ──► OpenWeatherMap API
             │                        └── 2. OpenMeteoWeatherProvider ─► Open-Meteo API
-       CitySearchService ──► Open-Meteo Geocoding API (şehir → koordinat)
+       CalendarService, StatisticsService, PlantJournalService ─► PlantService
+       AdviceService (Bahçıvana sor), CatalogService, AdminService, UserService, AuthService
+       CitySearchClient ──► Open-Meteo Geocoding API (şehir → koordinat)
             ▼
-       PlantRepository, CareEventRepository, UserRepository (Spring Data JPA) ──► PostgreSQL
+       Spring Data JPA repository'leri ──► PostgreSQL
 ```
 
-| Katman | Sorumluluk | Paket |
+Backend kodu **katmanlara göre** düzenlenmiştir: her sınıf, ne olduğuna göre (controller, servis, repository, entity…)
+tek bir pakette durur. İstek her zaman aynı yönde akar: `controller` → `service` → `repository` → veritabanı.
+
+```
+com.yesilim
+├── controller         REST controller'lar ve arayüz yönlendirmesi (SpaController); iş kuralı içermez
+├── dto
+│   ├── request        API'ye gelen istek gövdeleri (PlantRequest, RegisterRequest …)
+│   └── response       API'nin döndürdüğü yanıtlar (PlantResponse, UserResponse …)
+├── service            İş mantığı: bitki, Bugün, takvim, istatistik, katalog, Bahçıvana sor, kullanıcı,
+│                      yönetim; sulama/gübreleme kuralları (*Scheduler), hava uyarıları, hava verisinde
+│                      önbellek + yedeğe geçiş
+├── repository         Spring Data JPA arayüzleri
+│   └── projection     Sorgu sonuç kayıtları (OwnerCount, ResponseTimes …)
+├── model              Entity'ler, enum'lar ve değer nesneleri (Plant, AppUser, PlantSpecies, Season, Role …)
+├── exception          Uygulamaya özgü hatalar (InvalidFieldException …)
+│   └── handler        Hataları Türkçe RFC 7807 yanıtına çevirenler (ApiExceptionHandler, RoutingExceptionHandler)
+├── client             Dış servislere HTTP ile bağlanan istemciler (OpenWeatherMap, Open-Meteo, şehir arama)
+├── security           Kimlik doğrulama, token, giriş denemesi sınırı, rol denetimi, güvenlik yapılandırması
+└── config             Ortak bean'ler (uygulama saati Clock)
+```
+
+| Paket | Sorumluluk | Örnek |
 |---|---|---|
-| Güvenlik | Kimlik doğrulama, token üretimi, giriş yapan kullanıcının belirlenmesi | `com.yesilim.security` |
-| Kullanıcı | Kayıt, şifre özeti, kullanıcı sorguları | `com.yesilim.user` |
-| Katalog | Bitki türleri ve önerilen bakım profilleri | `com.yesilim.catalog` |
-| Danışma | "Bahçıvana sor": sorular, yanıtlar, önerinin uygulanması | `com.yesilim.advice` |
-| Arayüz | Sayfalar, oturum, API istemcisi; derlenip jar'a gömülür | `frontend/src` |
-| Web | HTTP isteklerini karşılar, doğrulama hatalarını döner | `com.yesilim.web` |
-| Servis | İş akışı: bitkileri getir, hava tahminini al, takvimi hesapla | `com.yesilim.service` |
-| Alan mantığı | Sulama kuralları; dış dünyadan bağımsız | `WateringScheduler` |
-| Dış servis | Hava tahmini ve şehir arama; arayüz arkasında, testte sahtesiyle değişir | `com.yesilim.weather` |
-| Veri | Kalıcılık | `com.yesilim.repository`, `com.yesilim.model` |
+| `controller` | HTTP isteğini karşılar, girdiyi doğrular, servise iletir; iş kuralı içermez | `PlantApiController`, `AdminApiController` |
+| `dto.request` / `dto.response` | API'nin istek ve yanıt biçimleri. Controller'lar entity almaz ve döndürmez: istek `*Request` ile gelir (sahip, kimlik, sağlık gibi sunucunun belirlediği alanlar istekte yoktur), yanıt `*Response.of(entity)` ile oluşur | `PlantRequest`, `PlantResponse`, `UserResponse` |
+| `service` | İş kuralları ve akışlar; testlerde dış dünya sahte nesneyle değiştirilir. Bir servisin döndürdüğü özet kayıtlar (ör. `StatisticsService.Statistics`) o servisin içinde tanımlıdır | `PlantService`, `AdviceService`, `ResilientWeatherService` |
+| `repository` (+ `projection`) | Kalıcılık; SQL/JPQL yalnızca burada. Sayım ve gruplama sorgularının sonuçları `projection` alt paketindeki kayıtlara dolar | `PlantRepository`, `UserRepository` |
+| `model` | Veritabanı tablolarının karşılığı ve değer nesneleri | `Plant`, `AppUser`, `WateringPlan` |
+| `exception` (+ `handler`) | Alan hatası, durum hatası, kayıtlı e-posta, giriş kilidi, dış servis hatası; `handler` alt paketi bunları ve Spring'in hatalarını Türkçe RFC 7807 yanıtına çevirir | `InvalidFieldException` |
+| `security` | Kesişen konu: her isteğin önünde çalışır | `SecurityConfig`, `TokenService`, `RoleAccess` |
+| `client` | Dış sistemlere bağlanan istemciler; iş mantığı içermez, servisler onları arayüz üzerinden kullanır | `OpenWeatherMapProvider`, `CitySearchClient` |
+| `config` | Uygulama genelindeki ayarlar | `AppConfig` |
+
+Güvenlik, her isteğin önünde çalışan ve bütün katmanları kesen bir konu olduğu için kendi paketindedir. Testler, test
+ettikleri sınıfla aynı pakettedir.
 
 ## Veritabanı
 
@@ -153,7 +184,7 @@ Geçmiş hava verisi saklanmadığından bahçıvan geçmiş havayı değil tahm
 |---|---|
 | Varsayılan şehir | Şehir seçmeyen kullanıcı İstanbul'dadır; `locationChosen = false` olduğu sürece Bugün sayfası hava durumunun hangi şehre göre olduğunu söyler ve seçim ister |
 | "Konumumu bul" | Tarayıcının konum servisi yalnızca düğmeye basılınca kullanılır. Koordinat tarayıcıda ~1 km'ye (iki basamak) yuvarlanıp gönderilir. İzin reddedilmişse tarayıcı bir daha sormaz; mesaj iznin site ayarlarından açılabileceğini söyler |
-| İl adı | `NearestProvince`: 81 il merkezi uygulamanın içinde, en yakını haversine uzaklığıyla seçilir. Dış servis yok: Open-Meteo koordinattan ad vermez, başka servisler konumu üçüncü tarafa gönderir. Kaydedilen koordinat il merkezi değil kullanıcının konumudur |
+| İl adı | `NearestProvinceService`: 81 il merkezi uygulamanın içinde, en yakını haversine uzaklığıyla seçilir. Dış servis yok: Open-Meteo koordinattan ad vermez, başka servisler konumu üçüncü tarafa gönderir. Kaydedilen koordinat il merkezi değil kullanıcının konumudur |
 | Yurt dışı | 150 km içinde il yoksa konum "Konumum" adıyla kaydedilir; hava tahmini yine bulunulan yer için alınır |
 
 ## Fotoğraflar
@@ -246,7 +277,8 @@ React 19 + TypeScript (Vite). Her katalog türü için kendine özgü SVG bitki 
 (seçim tarayıcıda saklanır, yoksa işletim sisteminin tercihi), sade giriş animasyonları (`prefers-reduced-motion`'a uyar). Sayfalar: Bugün, Bitkilerim, bitki ayrıntısı (bakım geçmişi), bitki formu, Takvim, İstatistik, Bahçıvana sor, Ayarlar (hesap ve konum),
 üç sütunlu giriş (tanıtım, rol seçimli form, roller) ve üç adımlı kayıt (hesap, şehir, ilk bitki). Mobilde alt menüye geçen duyarlı tasarım. Önemli öğelerde `data-testid` bulunur (Selenium için).
 
-Bahçıvan (`/bahcivan`) ve yönetici (`/yonetim`) panelleri `PanelLayout` iskeletini kullanır: yan menü ve role özel renkler
+Giriş ve kayıt sayfaları ortak `AuthLayout` iskeletini, bahçıvan (`/bahcivan`) ve yönetici (`/yonetim`) panelleri
+`PanelLayout` iskeletini kullanır (ikisi de `components/` altında): yan menü ve role özel renkler
 (kullanıcı yeşil/krem, bahçıvan kiremit, yönetici lacivert). Panel yalnızca renk değişkenlerini değiştirir, bileşenler ortaktır.
 Panelden kullanıcı sayfalarına geçiş yoktur; her panelde ad ve şifre için "Hesabım" sayfası bulunur.
 
@@ -257,6 +289,7 @@ aynıdır. Bir test, migration'lardaki her türün tarifi olduğunu ve hiçbir i
 
 | Ortam | Nasıl çalışır |
 |---|---|
+| Klasörler | `pages/` adres karşılığı olan sayfalar (rol panelleri `pages/admin`, `pages/gardener`) · `components/` sayfalarda kullanılan parçalar ve iskeletler · `hooks/` React hook'ları · `lib/` saf yardımcı işlevler (tarih/metin biçimi, fotoğraf küçültme, tema…) · `test/` test kurulumu · kökte yalnızca giriş (`main`, `App`, `styles.css`) ve uygulama geneli dosyalar (`api`, `auth`, `types`). Her testin dosyası test ettiği dosyanın yanındadır |
 | Geliştirme | `npm run dev` (port 5173); `/api` istekleri yerel Spring Boot'a yönlendirilir |
 | Üretim | `mvn package -Pfrontend`: Maven Node.js'i indirir, arayüz testlerini çalıştırır, derler ve jar'ın `static/` klasörüne koyar. Tek jar hem API'yi hem arayüzü sunar |
 

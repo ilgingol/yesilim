@@ -8,10 +8,10 @@ import { categoryClass } from '../../components/PlantArt';
 import { Spinner } from '../../components/Spinner';
 import { useToast } from '../../components/Toast';
 import { WeatherIcon } from '../../components/Weather';
-import { careDoneLabel, formatDateTime, formatLongDate, formatWeekday, relativeDay, todayIso } from '../../format';
+import { careDoneLabel, formatDateTime, formatLongDate, formatWeekday, relativeDay, todayIso } from '../../lib/format';
 import type { GardenerQuestionDetail, Species } from '../../types';
-import { useAsync } from '../../useAsync';
-import { useCatalog } from '../../useCatalog';
+import { useAsync } from '../../hooks/useAsync';
+import { useCatalog } from '../../hooks/useCatalog';
 import { QuestionPlantVisual } from './QuestionPlantVisual';
 
 const commonDiagnoses = ['Fazla sulama', 'Az sulama', 'Işık yetersiz', 'Güneş yanığı', 'Zararlı böcek', 'Besin eksikliği', 'Soğuk zararı'];

@@ -17,11 +17,25 @@ Her aşama bir öncekine bağlıdır (`needs:`). Bir aşama başarısız olursa 
 | Aşama | Durum | Ne yapar | Başarısız olursa |
 |---|---|---|---|
 | Code Commit | ✅ | Push / PR pipeline'ı başlatır | – |
-| Unit Test | ✅ | İki paralel iş: **backend** `mvn test` (derleme + JUnit; rapor artifact olarak saklanır) ve **frontend** `npm ci` → tip denetimi → Vitest → üretim derlemesi | İkisinden biri kırmızıysa pipeline durur |
-| Integration Test | ✅ | `mvn verify -DskipUnitTests=true`: entegrasyon testleri | Pipeline durur |
+| Unit Test | ✅ | İki paralel iş: **backend** `mvn test` (Checkstyle → derleme → JUnit → JaCoCo kapsam kapısı; test ve kapsam raporları artifact olarak saklanır) ve **frontend** `npm ci` → tip denetimi → Vitest → üretim derlemesi | Stil ihlali, başarısız test ya da iş mantığında unit kapsamı < %80 ise pipeline durur |
+| Integration Test | ✅ | Unit Test işinin kapsam verisini alır, `mvn verify -DskipUnitTests=true` ile entegrasyon testlerini çalıştırır, unit + entegrasyon birleşik kapsamını ölçer | Başarısız test ya da birleşik kapsam < %80 ise pipeline durur |
 | E2E Test | ⏳ Gün 8–9 | Uygulamayı başlatır, Selenium ile headless Chrome'da senaryoları çalıştırır, hata anında ekran görüntüsü | Pipeline durur |
 | AI Agent Test | ⏳ Gün 10–12 | Ajan senaryo üretir, çalıştırır, rapor yazar | Kritik hata varsa durur; LLM'e ulaşılamazsa "atlandı" diye raporlar |
 | Deploy | ⏳ Gün 13 | Docker imajı → Render; ardından sağlık kontrolü | Sağlık kontrolü başarısızsa kırmızı |
+
+## Raporlar
+
+Her çalıştırmanın sayfasında (Actions → çalıştırma) kapsam özeti tablo olarak görünür. İndirilebilir artifact'lar:
+
+| Artifact | İçerik |
+|---|---|
+| `unit-test-reports` | JUnit (Surefire) sonuçları |
+| `unit-coverage-report` | Unit kapsam raporu (HTML + CSV) |
+| `integration-test-reports` | Entegrasyon (Failsafe) sonuçları |
+| `coverage-report` | Entegrasyon ve birleşik kapsam raporları |
+| `unit-coverage-data` | Ham kapsam verisi; yalnızca Integration Test işine aktarmak için, 1 gün saklanır |
+
+Eşikler ve neyin ölçüldüğü: [TEST_STRATEJISI.md](TEST_STRATEJISI.md#kod-kapsamı-jacoco).
 
 ## Branch koruma
 

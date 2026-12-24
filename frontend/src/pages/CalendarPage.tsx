@@ -4,9 +4,9 @@ import { CalendarDays, ChevronLeft, ChevronRight, Droplet, Sprout } from 'lucide
 import { api } from '../api';
 import { ErrorState } from '../components/ErrorState';
 import { Spinner } from '../components/Spinner';
-import { careLabel, formatLongDate, monthGrid, monthTitle, monthsBetween, shiftMonth } from '../format';
+import { careLabel, formatLongDate, monthGrid, monthTitle, monthsBetween, shiftMonth } from '../lib/format';
 import type { CalendarEntry, CalendarStatus, CareType } from '../types';
-import { useAsync } from '../useAsync';
+import { useAsync } from '../hooks/useAsync';
 
 /** Sunucunun izin verdiği en uzak ay (CalendarService.MAX_MONTHS_AWAY). */
 const MAX_MONTHS_AWAY = 12;

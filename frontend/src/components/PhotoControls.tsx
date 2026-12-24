@@ -1,7 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Camera, ImageOff } from 'lucide-react';
 import { api, ApiError } from '../api';
-import { ACCEPTED_PHOTO_TYPES, PhotoError, preparePhoto } from '../photo';
+import { ACCEPTED_PHOTO_TYPES, PhotoError, preparePhoto } from '../lib/photo';
 import type { Plant } from '../types';
 import { useToast } from './Toast';
 

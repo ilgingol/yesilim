@@ -2,10 +2,10 @@ import { Activity, Droplet, Inbox, Leaf, MessageCircleReply, Sprout, Timer, User
 import { api } from '../../api';
 import { ErrorState } from '../../components/ErrorState';
 import { Spinner } from '../../components/Spinner';
-import { healthInfo } from '../../format';
-import { formatHours } from '../../questions';
+import { healthInfo } from '../../lib/format';
+import { formatHours } from '../../lib/questions';
 import type { HealthStatus } from '../../types';
-import { useAsync } from '../../useAsync';
+import { useAsync } from '../../hooks/useAsync';
 
 const HEALTH_ORDER: HealthStatus[] = ['HEALTHY', 'NEEDS_ATTENTION', 'SICK'];
 

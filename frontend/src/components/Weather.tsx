@@ -1,5 +1,5 @@
 import { CloudDrizzle, CloudRain, Flame, Snowflake, Sun, Thermometer, Wind } from 'lucide-react';
-import { currentWeatherKind, weatherKind, weatherText, type WeatherKind } from '../format';
+import { currentWeatherKind, weatherKind, weatherText, type WeatherKind } from '../lib/format';
 import type { CurrentWeather, DailyWeather } from '../types';
 
 const icons: Record<WeatherKind, typeof Sun> = {

@@ -1,5 +1,5 @@
 import { CalendarRange, CloudRain, Info, MapPin, Sun } from 'lucide-react';
-import { currentWeatherKind, seasonInfo, weatherKind, weatherText } from '../format';
+import { currentWeatherKind, seasonInfo, weatherKind, weatherText } from '../lib/format';
 import type { CurrentWeather, DailyWeather, PlantWithPlan, Season, WeatherAlert } from '../types';
 import { LocationBanner } from './LocationBanner';
 import { CurrentWeatherIcon, WeatherIcon } from './Weather';

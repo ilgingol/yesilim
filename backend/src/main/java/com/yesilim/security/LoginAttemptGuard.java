@@ -1,5 +1,6 @@
 package com.yesilim.security;
 
+import com.yesilim.exception.LoginLockedException;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;

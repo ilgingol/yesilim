@@ -1,16 +1,15 @@
 package com.yesilim.service;
 
 import com.yesilim.model.CareType;
-import com.yesilim.model.DailyWeather;
-import com.yesilim.model.Location;
 import com.yesilim.model.CurrentWeather;
+import com.yesilim.model.DailyWeather;
 import com.yesilim.model.HealthStatus;
+import com.yesilim.model.Location;
 import com.yesilim.model.Plant;
 import com.yesilim.model.Season;
 import com.yesilim.service.PlantService.Overview;
 import com.yesilim.service.PlantService.PlantWithPlan;
 import com.yesilim.service.WeatherAlertService.WeatherAlert;
-import com.yesilim.weather.WeatherService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

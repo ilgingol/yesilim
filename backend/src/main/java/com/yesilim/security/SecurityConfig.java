@@ -1,7 +1,7 @@
 package com.yesilim.security;
 
-import com.yesilim.user.Role;
-import com.yesilim.user.UserRepository;
+import com.yesilim.model.Role;
+import com.yesilim.repository.UserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -58,9 +58,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/gardener/**").access(new RoleAccess(userRepository, Role.GARDENER))
                         .requestMatchers("/api/catalog/**").access(new RoleAccess(userRepository, Role.GARDENER))
                         .requestMatchers(HttpMethod.GET, "/api/auth/me", "/api/species").authenticated()
-                        // Ad ve şifre her rolün kendi hesabıdır; konum ve hava tahmini ise bitki bakımına ait olduğundan Kullanıcı'ya özeldir.
+                        // Ad ve şifre her rolün kendi hesabıdır; konum ve hava tahmini ise bitki bakımına ait
+                        // olduğundan Kullanıcı'ya özeldir.
                         .requestMatchers(HttpMethod.PUT, "/api/me/name", "/api/me/password").authenticated()
-                        // Geri kalan her şey (bitkiler, bugün, takvim, istatistik, konum, sorular) yalnızca Kullanıcı rolü içindir.
+                        // Geri kalan her şey (bitkiler, bugün, takvim, istatistik, konum, sorular) yalnızca
+                        // Kullanıcı rolü içindir.
                         .anyRequest().access(new RoleAccess(userRepository, Role.USER)))
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()));
         return http.build();

@@ -1,10 +1,10 @@
 import { NavLink, Link, Outlet } from 'react-router-dom';
 import { BookOpen, Inbox, LayoutDashboard, LogOut, ShieldCheck, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { useAuth } from '../auth';
-import { roleLabel } from '../format';
+import { roleLabel } from '../lib/format';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
-import { homeFor } from '../questions';
+import { homeFor } from '../lib/questions';
 
 interface PanelInfo {
   role: 'GARDENER' | 'ADMIN';

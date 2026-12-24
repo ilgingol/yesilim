@@ -2,7 +2,6 @@ package com.yesilim.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.yesilim.user.AppUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -118,7 +117,9 @@ public class Plant {
     public void setLastWatered(LocalDate lastWatered) { this.lastWatered = lastWatered; }
 
     public Integer getFertilizingIntervalDays() { return fertilizingIntervalDays; }
-    public void setFertilizingIntervalDays(Integer fertilizingIntervalDays) { this.fertilizingIntervalDays = fertilizingIntervalDays; }
+    public void setFertilizingIntervalDays(Integer fertilizingIntervalDays) {
+        this.fertilizingIntervalDays = fertilizingIntervalDays;
+    }
 
     public LocalDate getLastFertilized() { return lastFertilized; }
     public void setLastFertilized(LocalDate lastFertilized) { this.lastFertilized = lastFertilized; }

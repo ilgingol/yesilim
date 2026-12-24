@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { api } from '../../api';
 import { PlantArt } from '../../components/PlantArt';
-import { usePhoto } from '../../photo';
+import { usePhoto } from '../../lib/photo';
 import type { PlantCategory } from '../../types';
 
 /** Hakkında soru sorulan bitkinin fotoğrafı. Bahçıvan başkasının bitkisine soru üzerinden erişir, bitki adresinden değil. */

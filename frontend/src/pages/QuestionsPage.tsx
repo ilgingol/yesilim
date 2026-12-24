@@ -8,11 +8,11 @@ import { categoryClass } from '../components/PlantArt';
 import { PlantVisual } from '../components/PlantVisual';
 import { Spinner } from '../components/Spinner';
 import { useToast } from '../components/Toast';
-import { formatDateTime } from '../format';
-import { questionStatus, questionStatusLabel } from '../questions';
+import { formatDateTime } from '../lib/format';
+import { questionStatus, questionStatusLabel } from '../lib/questions';
 import type { Plant, Question, Species } from '../types';
-import { useAsync } from '../useAsync';
-import { useCatalog } from '../useCatalog';
+import { useAsync } from '../hooks/useAsync';
+import { useCatalog } from '../hooks/useCatalog';
 
 const MAX_BODY = 1000;
 

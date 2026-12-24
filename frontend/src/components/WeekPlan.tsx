@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarRange, Check, CloudRain, Droplet, Sprout, Wind } from 'lucide-react';
 import { api } from '../api';
-import { addDays, careLabel, formatLongDate, formatWeekday, shiftMonth, weatherKind, weatherText } from '../format';
+import { addDays, careLabel, formatLongDate, formatWeekday, shiftMonth, weatherKind, weatherText } from '../lib/format';
 import type { CalendarEntry, DailyWeather, PlantWithPlan, Species } from '../types';
-import { useAsync } from '../useAsync';
+import { useAsync } from '../hooks/useAsync';
 import { categoryClass, PlantArt } from './PlantArt';
 import { WeatherIcon } from './Weather';
 

@@ -10,11 +10,11 @@ import { PlantVisual } from '../components/PlantVisual';
 import { WaterBar } from '../components/WaterBar';
 import { ErrorState } from '../components/ErrorState';
 import { Spinner } from '../components/Spinner';
-import { filterLabel, matchesFilter, sortLabel, sortPlants, type PlantFilter, type PlantSort } from '../plantFilters';
-import { formatShortDate, relativeDay, speciesSubtitle, todayIso } from '../format';
+import { filterLabel, matchesFilter, sortLabel, sortPlants, type PlantFilter, type PlantSort } from '../lib/plantFilters';
+import { formatShortDate, relativeDay, speciesSubtitle, todayIso } from '../lib/format';
 import type { PlantWithPlan, Species } from '../types';
-import { useAsync } from '../useAsync';
-import { useCatalog } from '../useCatalog';
+import { useAsync } from '../hooks/useAsync';
+import { useCatalog } from '../hooks/useCatalog';
 
 type View = 'cards' | 'list';
 const VIEW_KEY = 'yesilim.plantView';

@@ -1,7 +1,8 @@
 package com.yesilim.service;
 
-import com.yesilim.catalog.InvalidFieldException;
+import com.yesilim.exception.InvalidFieldException;
 import com.yesilim.model.HealthStatus;
+import com.yesilim.model.ImageType;
 import com.yesilim.model.Plant;
 import com.yesilim.model.PlantNote;
 import com.yesilim.model.PlantPhoto;

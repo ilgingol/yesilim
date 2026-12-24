@@ -1,7 +1,7 @@
 package com.yesilim.security;
 
-import com.yesilim.user.Role;
-import com.yesilim.user.UserRepository;
+import com.yesilim.model.Role;
+import com.yesilim.repository.UserRepository;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.core.Authentication;

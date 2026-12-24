@@ -1,7 +1,7 @@
 package com.yesilim.service;
 
-import com.yesilim.catalog.CatalogService;
-import com.yesilim.catalog.InvalidFieldException;
+import com.yesilim.exception.InvalidFieldException;
+import com.yesilim.model.AppUser;
 import com.yesilim.model.CareEvent;
 import com.yesilim.model.CareType;
 import com.yesilim.model.DailyWeather;
@@ -9,9 +9,7 @@ import com.yesilim.model.Location;
 import com.yesilim.model.Plant;
 import com.yesilim.repository.CareEventRepository;
 import com.yesilim.repository.PlantRepository;
-import com.yesilim.user.AppUser;
-import com.yesilim.user.UserRepository;
-import com.yesilim.weather.WeatherService;
+import com.yesilim.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

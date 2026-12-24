@@ -1,8 +1,8 @@
 package com.yesilim.security;
 
-import com.yesilim.catalog.InvalidFieldException;
-import com.yesilim.user.AppUser;
-import com.yesilim.user.UserService;
+import com.yesilim.exception.InvalidFieldException;
+import com.yesilim.model.AppUser;
+import com.yesilim.service.UserService;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -21,7 +21,10 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
     private final LoginAttemptGuard attemptGuard;
-    /** Kullanıcı bulunamadığında da BCrypt karşılaştırması yapılır; yanıt süresinden e-postanın kayıtlı olup olmadığı anlaşılamaz. */
+    /**
+     * Kullanıcı bulunamadığında da BCrypt karşılaştırması yapılır; yanıt süresinden e-postanın kayıtlı olup olmadığı
+     * anlaşılamaz.
+     */
     private final String dummyHash;
 
     public AuthService(UserService userService, PasswordEncoder passwordEncoder, TokenService tokenService,

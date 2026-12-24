@@ -3,6 +3,8 @@
 # Her aşama bir öncekine bağlıdır (needs). Biri başarısız olursa sonrakiler çalışmaz.
 #
 # Unit Test aşaması iki paralel işten oluşur: backend (JUnit) ve frontend (Vitest).
+# Kalite kapıları (backend): Checkstyle ihlali, iş mantığında unit kapsamı < %80 ya da unit + entegrasyon
+# birleşik kapsamı < %80 olursa ilgili iş başarısız olur ve pipeline durur.
 # Şu an hazır olan aşamalar: Unit Test, Integration Test.
 # Sıradaki adımlarda eklenecek: E2E (Selenium), AI Agent Test, Deploy.
 # Ayrıntılar: docs/CI_CD.md
@@ -31,14 +33,36 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: backend/pom.xml
-      - name: Build ve unit testler
+      - name: Checkstyle, unit testler ve kapsam kapısı (%80)
         run: mvn -B test
+      - name: Kapsam özeti
+        if: always()
+        run: |
+          if [ -f target/site/jacoco/jacoco.csv ]; then
+            awk -F, 'NR > 1 { lm += $8; lc += $9; bm += $6; bc += $7 }
+              END { printf "### Unit test kapsamı (tüm kod)\n\n| Satır | Dal |\n|---|---|\n| %%%.1f | %%%.1f |\n\n", 100*lc/(lm+lc), 100*bc/(bm+bc) }' \
+              target/site/jacoco/jacoco.csv >> "$GITHUB_STEP_SUMMARY"
+            echo "Kapı iş mantığını ölçer (controller, yapılandırma ve repository hariç); ayrıntı: unit-coverage-report." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Test raporlarını sakla
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: unit-test-reports
           path: backend/target/surefire-reports/
+      - name: Kapsam raporunu sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-coverage-report
+          path: backend/target/site/jacoco/
+      # Entegrasyon işi birleşik kapsamı ölçmek için unit testlerin ham kapsam verisini kullanır.
+      - name: Kapsam verisini sonraki aşamaya aktar
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-coverage-data
+          path: backend/target/jacoco.exec
+          retention-days: 1
 
   frontend-test:
     name: Frontend Unit Test
@@ -74,11 +98,37 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: backend/pom.xml
-      - name: Entegrasyon testleri
+      - name: Unit testlerin kapsam verisini al
+        uses: actions/download-artifact@v4
+        with:
+          name: unit-coverage-data
+          path: backend/target
+      - name: Entegrasyon testleri ve birleşik kapsam kapısı (%80)
         run: mvn -B verify -DskipUnitTests=true
+      - name: Kapsam özeti
+        if: always()
+        run: |
+          for report in jacoco-it:Entegrasyon jacoco-merged:Birleşik; do
+            csv="target/site/${report%%:*}/jacoco.csv"
+            if [ -f "$csv" ]; then
+              awk -F, -v name="${report#*:}" 'NR > 1 { lm += $8; lc += $9; bm += $6; bc += $7 }
+                END { printf "| %s | %%%.1f | %%%.1f |\n", name, 100*lc/(lm+lc), 100*bc/(bm+bc) }' "$csv"
+            fi
+          done > coverage-rows.txt
+          if [ -s coverage-rows.txt ]; then
+            { printf "### Kod kapsamı\n\n| Ölçüm | Satır | Dal |\n|---|---|---|\n"; cat coverage-rows.txt; } >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Test raporlarını sakla
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: integration-test-reports
           path: backend/target/failsafe-reports/
+      - name: Kapsam raporlarını sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: |
+            backend/target/site/jacoco-it/
+            backend/target/site/jacoco-merged/

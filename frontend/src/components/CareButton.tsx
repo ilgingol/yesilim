@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Droplet, LoaderCircle, Sprout } from 'lucide-react';
 import { api, ApiError } from '../api';
-import { careDoneLabel } from '../format';
+import { careDoneLabel } from '../lib/format';
 import type { CareType } from '../types';
 import { useToast } from './Toast';
 

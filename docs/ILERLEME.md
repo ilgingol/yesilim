@@ -461,3 +461,74 @@ Gün 5 commit'lendikten sonra uygulama üç rolle, masaüstü, tablet ve telefon
 | Tablette menü simgeye iner, alt menüye geçilmez | Alt menü telefon içindir; tablet ve küçük dizüstünde üst barın yerinde kalması alışılmış düzeni korur. Simgelerin adı fare ipucunda ve ekran okuyucuda kalır |
 | 404/405 için ayrı, en düşük öncelikli bir advice | Bu hatalar controller seçilmeden oluşur; `ApiExceptionHandler` yalnızca REST controller'lara bağlı olduğu için onları göremez. Genel advice'ı ayrı tutmak, controller hatalarının davranışını değiştirmez |
 
+
+## 24 Aralık 2026 – Gün 6: Unit testlerin tamamlanması, kapsam eşiği ve Checkstyle
+
+Branch: `feature/kalite-kapisi`
+
+### Yapılanlar
+
+- **JaCoCo eklendi, iki kapıyla.** Unit Test aşamasında iş mantığının unit kapsamı, Integration Test aşamasında unit +
+  entegrasyon birleşik kapsamı ölçülüyor; ikisinde de satır kapsamı %80'in altındaysa derleme kırılıyor.
+- **Başlangıç ölçümü:** İş mantığının unit kapsamı %68,8'di. Hiç unit testi olmayan sınıflar vardı: `AdviceService`
+  ("Bahçıvana sor"), `PlantJournalService` (not ve fotoğraf), `RoleAccess` (rol denetimi). Bunlar yalnızca
+  entegrasyon testleriyle sınanıyordu. `AdminService`, `StatisticsService`, `OpenMeteoWeatherProvider` ve
+  `CalendarService`'in ana yolları da unit testte yoktu.
+- **44 yeni unit test:** `AdviceServiceTest` (18), `PlantJournalServiceTest` (11), `RoleAccessTest` (4) ve
+  `AdminServiceTest`, `StatisticsServiceTest`, `CalendarServiceTest`, `OpenMeteoWeatherProviderTest`'e eklemeler.
+  Testler kuralları sınır değerleriyle sınıyor: 1000. karakter kabul, 1001. ret; sulama önerisinde 0 ve 61 gün ret;
+  2 MB'ın bir bayt fazlası ret. Bahçıvan listesinde kullanıcının e-postasının bulunmadığı da ayrıca doğrulanıyor.
+- **Sonuç:** İş mantığında unit kapsamı %95,1. Birleşik kapsam satırda %98,3, dalda %90,2.
+- **Checkstyle eklendi** (`backend/config/checkstyle/checkstyle.xml`, `validate` aşaması, testler dahil). İlk
+  çalıştırmada bulunanlar:
+  - kullanılmayan bir import (`CatalogApiIT`);
+  - 130 karakteri aşan 22 satır;
+  - logger adı ve Spring giriş sınıfı için iki yanlış alarm. Bunlar kurala istisna ve gerekçeli bastırma olarak
+    çözüldü.
+- **CI:** Unit Test işi kapsam raporunu ve ham kapsam verisini artifact olarak saklıyor. Integration Test işi bu
+  veriyi alıp birleşik kapsamı ölçüyor. İki işin de özeti çalıştırma sayfasında tablo olarak görünüyor. Bu akış yerelde
+  CI'daki gibi denendi: temiz `target`, yalnızca aktarılan veri ve `-DskipUnitTests=true`.
+- **Backend katmanlara göre yeniden düzenlendi.** Bitki tarafı katmanlıydı (`model`, `repository`, `service`, `web`),
+  sonradan eklenen özellikler ise kendi paketlerinde (`advice`, `catalog`, `user`, `admin`) duruyordu; `weather` paketinde
+  de dış servis istemcileri ile iş mantığı karışıktı. Artık her sınıf türünün paketinde:
+  - entity'ler ve enum'lar `model`'de, repository'ler `repository`'de, servisler `service`'te;
+  - dış servislere HTTP ile bağlananlar yeni `client` paketinde (şehir arama sınıfının adı da yaptığı işe göre
+    `CitySearchClient` oldu);
+  - beş pakete dağılmış 6 özel hata `exception`'da;
+  - HTTP katmanının paketi diğerleri gibi içindekinin türüyle adlandırıldı: `web` → `controller`.
+  - Bir klasörde tek tür dosya kalsın diye alt paketler: istekler `dto.request`, yanıtlar `dto.response`; sorgu sonuç
+    kayıtları `repository.projection`; hata yakalayıcılar `exception.handler`;
+  - adı türünü söylemeyen iki servis yeniden adlandırıldı: `NearestProvinceService`, `AdminAccountService`.
+  Testler sınıflarıyla birlikte taşındı; JPQL sorgularındaki sınıf yolları da güncellendi.
+- **API artık veritabanı sınıflarını dışarı açmıyor.** Bitki ekleme/güncelleme `Plant` entity'sini doğrudan alıyor ve
+  bitki ile katalog uçları entity döndürüyordu. Bu, istemcinin göndermemesi gereken alanların da (ör. kimlik) bağlanma
+  riskini taşır ve veritabanı şemasını API'ye bağlar. Artık istek `PlantRequest` ile gelir, yanıtlar `PlantResponse`,
+  `PlantWithPlanResponse` ve `SpeciesResponse` ile oluşur. JSON biçimi birebir aynı kaldığı için arayüzde değişiklik
+  gerekmedi. Controller'ların içine gömülü 7 istek/yanıt kaydı ve `AuthDtos` içindeki 3 kayıt da `dto` paketinde
+  ayrı dosyalara alındı: her kayıt kendi dosyasında.
+- **Arayüz:** `src/` kökündeki yardımcılar `lib/` ve `hooks/` klasörlerine ayrıldı (13 dosya, 43 dosyada import
+  yolu); giriş ve kayıt sayfalarının ortak iskeleti `AuthLayout` `pages/`'ten `components/`'e alındı.
+- Mimari şeması ve paket tablosu yenilendi. Kökte yanlışlıkla oluşmuş boş `target/` klasörü silindi. Davranış
+  değişmedi; bütün testler yeniden geçti.
+- Testler 478'e çıktı (210 backend unit, 134 entegrasyon, 134 arayüz).
+
+### Kararlar
+
+| Karar | Neden |
+|---|---|
+| Backend tamamen katmanlı düzene geçirildi (özellik paketleri yerine) | Proje küçük-orta boyutta ve tek ekip; katmanlı düzen klasörleri mimari şemayla (`controller` → `service` → `repository`) birebir örtüştürür, her sınıfın yeri adından bellidir. Özellik paketleri çok sayıda modülü olan büyük projelerde avantajlıdır. Taşıma yalnızca paket ve import satırlarını değiştirdiği ve 478 test koruduğu için riski düşüktü |
+| Özel hatalar `exception`, istek/yanıt kayıtları `dto` paketinde | Hatalar beş farklı pakete dağılmıştı ve servisler birbirinin paketine yalnızca hata sınıfı için bağımlıydı. `dto` ayrı tutulunca API'nin dışarıya açtığı biçim entity'lerden ayrı görünür. `dto` da `controller` gibi unit kapsam ölçümünün dışındadır |
+| Controller'lar entity almaz ve döndürmez | Entity'yi istek gövdesi olarak almak, istemcinin sunucunun belirlemesi gereken alanları da göndermesine kapı açar (mass assignment) ve veritabanında yapılan her değişikliği API'ye yansıtır. Yanıt kayıtları JSON biçimini korudu; entity'deki doğrulama kuralları veritabanı güvencesi olarak yerinde kaldı |
+| Servislerin özet kayıtları servisin içinde kaldı | `Statistics`, `TodaySummary`, `CalendarMonth` gibi kayıtlar o servisin sonucudur ve yalnızca onunla anlamlıdır; `dto` yalnızca istek gövdeleri ve entity'den türetilen yanıtlar içindir. Bunları da taşımak 20'den fazla dosya üretip bağlamı koparırdı |
+| Dış servis istemcileri `client`, önbellek ve yedeğe geçiş `service`'te | İstemciler yalnızca HTTP isteği atıp yanıtı okur; hangi sağlayıcının ne zaman kullanılacağı, önbellek süresi gibi kararlar iş mantığıdır. Ayrılınca her paketin adı içindekini söyler |
+| İki ayrı kapsam kapısı | Yalnızca birleşik kapsam ölçülseydi, entegrasyon testleri iş kurallarını dolaylı olarak kapsadığı için unit testi hiç olmayan sınıflar fark edilmezdi (başlangıçta üç tane vardı). Yalnızca unit kapsamı ölçülseydi controller ve yapılandırma hiçbir kapıda olmazdı. İkisi birlikte hem birimlerin ayrı ayrı sınanmasını hem tüm kodun kapsanmasını zorunlu tutar |
+| Controller, DTO, yapılandırma ve repository unit ölçümünün dışında | Bunlar Spring bağlamı olmadan anlamlı davranış taşımaz (eşleme, doğrulama, güvenlik zinciri, sorgu). Mock'larla unit testlerini yazmak kapsam sayısını şişirir ama hata yakalamaz. Entegrasyon testleriyle sınanıyorlar ve birleşik kapıda ölçülüyorlar |
+| Eşik satır kapsamında, %80 | Ders gereksinimi. Dal kapsamı rapor ediliyor (%90,2) ama kapı yapılmadı; kapı yapılırsa savunmacı `null` denetimleri için anlamsız testler yazmaya iter |
+| Entegrasyon işi unit testleri yeniden çalıştırmıyor | Unit Test işinin ham verisi (`jacoco.exec`) artifact olarak aktarılıyor. Aynı JDK ve aynı kaynakla derlenen sınıflar birebir aynı olduğundan JaCoCo veriyi eşleştirebiliyor. Böylece pipeline süresi uzamıyor |
+| Checkstyle'da hata yakalayan kurallar, satır 130 karakter | Kullanılmayan import, süslü parantezsiz `if`, `equals`/`hashCode` uyumsuzluğu gibi kurallar gerçek hataları önler. Javadoc zorunluluğu ve sihirli sayı gibi kurallar yüzlerce gürültü uyarısı üretir. Tek satırlık getter'lar (`{ return id; }`) projenin bilinçli yazımı olduğu için `LeftCurly` alınmadı. 130 karakter mevcut kodun neredeyse tamamına uyuyordu; aşan 22 satır bölündü |
+| Checkstyle `validate` aşamasında | Stil hatası testler çalışmadan, ilk saniyelerde yakalanır. Yerelde `mvn test` de aynı denetimi yapar, yani CI'da sürpriz olmaz |
+
+### Açık konular
+
+- Arayüz (Vitest) kapsamı ölçülmüyor; ders gereksinimi Java tarafı için. İstenirse `@vitest/coverage-v8` ile
+  eklenebilir.

@@ -1,5 +1,5 @@
 import type { PlantCategory } from '../types';
-import { usePlantPhoto } from '../photo';
+import { usePlantPhoto } from '../lib/photo';
 import { PlantArt } from './PlantArt';
 
 /** Bitkinin fotoğrafı; fotoğraf yoksa (veya yüklenemezse) türüne göre çizimi. */

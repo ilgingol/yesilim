@@ -1,18 +1,24 @@
 package com.yesilim.service;
 
-import com.yesilim.catalog.InvalidFieldException;
+import com.yesilim.exception.InvalidFieldException;
+import com.yesilim.model.CareEvent;
 import com.yesilim.model.CareType;
 import com.yesilim.model.FertilizingPlan;
+import com.yesilim.model.Location;
 import com.yesilim.model.Plant;
+import com.yesilim.model.Season;
 import com.yesilim.model.WateringPlan;
 import com.yesilim.repository.CareEventRepository;
 import com.yesilim.service.CalendarService.CalendarEntry;
+import com.yesilim.service.CalendarService.CalendarMonth;
 import com.yesilim.service.CalendarService.EntryStatus;
+import com.yesilim.service.PlantService.Overview;
 import com.yesilim.service.PlantService.PlantWithPlan;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -20,8 +26,15 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 class CalendarServiceTest {
 
@@ -60,9 +73,9 @@ class CalendarServiceTest {
                 ANKARA, TODAY, TODAY, TODAY.plusDays(14));
 
         assertThat(entries).extracting(CalendarEntry::date, CalendarEntry::status).containsExactly(
-                org.assertj.core.groups.Tuple.tuple(TODAY, EntryStatus.OVERDUE),
-                org.assertj.core.groups.Tuple.tuple(TODAY.plusDays(7), EntryStatus.PLANNED),
-                org.assertj.core.groups.Tuple.tuple(TODAY.plusDays(14), EntryStatus.PLANNED));
+                tuple(TODAY, EntryStatus.OVERDUE),
+                tuple(TODAY.plusDays(7), EntryStatus.PLANNED),
+                tuple(TODAY.plusDays(14), EntryStatus.PLANNED));
     }
 
     @Test
@@ -114,5 +127,46 @@ class CalendarServiceTest {
                 .hasMessageContaining("12 ay");
         assertThatThrownBy(() -> service.month(1L, YearMonth.of(2025, 3))).isInstanceOf(InvalidFieldException.class);
         verifyNoInteractions(repository, plantService);
+    }
+
+    @Test
+    @DisplayName("Bu ay: yapılanlar ve planlananlar birlikte, tarihe göre sıralı")
+    void currentMonthCombinesDoneAndPlannedEntriesInDateOrder() {
+        PlantWithPlan item = plant(10, TODAY.plusDays(5), false, null, null);
+        CareEventRepository repository = mock(CareEventRepository.class);
+        when(repository.findForOwnerBetween(1L, LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 30)))
+                .thenReturn(List.of(new CareEvent(item.plant(), CareType.WATERED, LocalDate.of(2026, 4, 10), Instant.EPOCH)));
+        PlantService plantService = mock(PlantService.class);
+        when(plantService.overview(1L)).thenReturn(new Overview(Location.DEFAULT, Season.SPRING, List.of(), List.of(item)));
+        CalendarService service = new CalendarService(plantService, repository, fixedClock());
+
+        CalendarMonth month = service.month(1L, YearMonth.of(2026, 4));
+
+        assertThat(month.today()).isEqualTo(TODAY);
+        assertThat(month.entries()).extracting(CalendarEntry::date, CalendarEntry::status).containsExactly(
+                tuple(LocalDate.of(2026, 4, 10), EntryStatus.DONE),
+                tuple(LocalDate.of(2026, 4, 20), EntryStatus.PLANNED),
+                tuple(LocalDate.of(2026, 4, 30), EntryStatus.PLANNED));
+    }
+
+    @Test
+    @DisplayName("Geçmiş ay yalnızca kayıtlardan, gelecek ay yalnızca plandan okunur")
+    void pastMonthReadsOnlyHistoryAndFutureMonthOnlyThePlan() {
+        CareEventRepository repository = mock(CareEventRepository.class);
+        PlantService plantService = mock(PlantService.class);
+        when(plantService.overview(1L)).thenReturn(new Overview(Location.DEFAULT, Season.SPRING, List.of(),
+                List.of(plant(10, TODAY.plusDays(5), false, null, null))));
+        CalendarService service = new CalendarService(plantService, repository, fixedClock());
+
+        assertThat(service.month(1L, YearMonth.of(2026, 3)).entries()).isEmpty();
+        verify(plantService, never()).overview(anyLong());
+
+        assertThat(service.month(1L, YearMonth.of(2026, 5)).entries()).isNotEmpty();
+        verify(repository, never()).findForOwnerBetween(anyLong(), eq(LocalDate.of(2026, 5, 1)),
+                any());
+    }
+
+    private static Clock fixedClock() {
+        return Clock.fixed(TODAY.atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
     }
 }
