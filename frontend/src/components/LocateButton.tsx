@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LocateFixed } from 'lucide-react';
-import { canLocate, locateCity } from '../locate';
+import { canLocate, locateCity } from '../lib/locate';
 import type { City } from '../types';
 
 /**

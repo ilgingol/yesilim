@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { api } from './api';
-import type { Species } from './types';
+import { api } from '../api';
+import type { Species } from '../types';
 
 /** Bitki kataloğu; kimliğe göre hızlı erişim için bir harita da döner. Yüklenemezse boş kalır (sayfa çalışmaya devam eder). */
 export function useCatalog() {

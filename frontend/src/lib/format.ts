@@ -1,4 +1,4 @@
-import type { CareType, CurrentWeather, DailyWeather, HealthStatus, Role, Season } from './types';
+import type { CareType, CurrentWeather, DailyWeather, HealthStatus, Role, Season } from '../types';
 
 /** "2026-12-21" biçimindeki tarihi saat diliminden etkilenmeden yerel tarihe çevirir. */
 /**

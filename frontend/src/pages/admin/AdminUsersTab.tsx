@@ -5,9 +5,9 @@ import { useAuth } from '../../auth';
 import { ErrorState } from '../../components/ErrorState';
 import { Spinner } from '../../components/Spinner';
 import { useToast } from '../../components/Toast';
-import { formatShortDate, roleLabel } from '../../format';
+import { formatShortDate, roleLabel } from '../../lib/format';
 import type { AdminUser, Role } from '../../types';
-import { useAsync } from '../../useAsync';
+import { useAsync } from '../../hooks/useAsync';
 
 export function AdminUsersTab() {
   const { user: me } = useAuth();

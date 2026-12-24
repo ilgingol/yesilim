@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api } from './api';
+import { api } from '../api';
 
 /** Sunucunun kabul ettiği en büyük fotoğraf (2 MB). */
 export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { KeyRound, UserRound } from 'lucide-react';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
-import { roleLabel } from '../format';
+import { roleLabel } from '../lib/format';
 import { useToast } from './Toast';
 
 /**

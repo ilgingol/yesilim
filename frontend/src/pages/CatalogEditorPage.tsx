@@ -7,7 +7,7 @@ import { ErrorState } from '../components/ErrorState';
 import { Spinner } from '../components/Spinner';
 import { useToast } from '../components/Toast';
 import type { Difficulty, LightLevel, PlantCategory, Species, SpeciesInput } from '../types';
-import { useAsync } from '../useAsync';
+import { useAsync } from '../hooks/useAsync';
 
 const EMPTY: SpeciesInput = {
   commonName: '',

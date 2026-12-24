@@ -2,8 +2,8 @@ import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import { BarChart3, CalendarDays, House, LogOut, MapPin, MessageCircleQuestion, Settings, Sprout } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../auth';
-import { unreadAnswers } from '../questions';
-import { useAsync } from '../useAsync';
+import { unreadAnswers } from '../lib/questions';
+import { useAsync } from '../hooks/useAsync';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 

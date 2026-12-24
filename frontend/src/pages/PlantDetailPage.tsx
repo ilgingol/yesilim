@@ -12,9 +12,9 @@ import { PlantVisual } from '../components/PlantVisual';
 import { ErrorState } from '../components/ErrorState';
 import { Spinner } from '../components/Spinner';
 import { useToast } from '../components/Toast';
-import { careDoneLabel, formatLongDate, formatShortDate, relativeDay, speciesSubtitle, todayIso } from '../format';
-import { useAsync } from '../useAsync';
-import { useCatalog } from '../useCatalog';
+import { careDoneLabel, formatLongDate, formatShortDate, relativeDay, speciesSubtitle, todayIso } from '../lib/format';
+import { useAsync } from '../hooks/useAsync';
+import { useCatalog } from '../hooks/useCatalog';
 
 /** Bitki ayrıntısı: fotoğraf, bakım planları, bilgiler, sağlık ve notlar, bakım geçmişi. */
 export function PlantDetailPage() {

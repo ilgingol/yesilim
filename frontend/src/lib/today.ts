@@ -1,4 +1,4 @@
-import type { TodaySummary } from './types';
+import type { TodaySummary } from '../types';
 
 type HeadlineInput = Pick<TodaySummary, 'alerts' | 'tasks' | 'needsAttention' | 'plantCount'>;
 

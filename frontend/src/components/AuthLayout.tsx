@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { BookOpen, CloudRain, Droplets, ShieldCheck, Sprout, UserRound } from 'lucide-react';
-import { Logo } from '../components/Logo';
-import { PlantShelf } from '../components/PlantShelf';
+import { Logo } from './Logo';
+import { PlantShelf } from './PlantShelf';
 import type { Role } from '../types';
 
 const roles: { role: Role; icon: typeof UserRound; name: string; text: string }[] = [

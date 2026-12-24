@@ -4,7 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
 import { AuthProvider } from './auth';
 import { ToastProvider } from './components/Toast';
-import { applyTheme, currentTheme } from './theme';
+import { applyTheme, currentTheme } from './lib/theme';
 import './styles.css';
 
 // Tema, ilk çizimden önce uygulanır; sayfa açılırken renk sıçraması olmaz.

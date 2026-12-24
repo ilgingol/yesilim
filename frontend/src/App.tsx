@@ -21,7 +21,7 @@ import { GardenerQuestionsPage } from './pages/gardener/GardenerQuestionsPage';
 import { AccountPage } from './pages/AccountPage';
 import { CatalogEditorPage } from './pages/CatalogEditorPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { homeFor, landingFor } from './questions';
+import { homeFor, landingFor } from './lib/questions';
 
 /** Giriş yapılmamışsa giriş sayfasına yönlendirir; girişten sonra kullanıcı istediği sayfaya döner. */
 function RequireAuth({ children }: { children: ReactNode }) {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
-import { currentTheme, saveTheme, type Theme } from '../theme';
+import { currentTheme, saveTheme, type Theme } from '../lib/theme';
 
 /** Açık / karanlık tema düğmesi; seçim tarayıcıda hatırlanır. */
 export function ThemeToggle() {

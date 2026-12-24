@@ -1,5 +1,5 @@
 import { HeartPulse } from 'lucide-react';
-import { healthInfo } from '../format';
+import { healthInfo } from '../lib/format';
 import type { HealthStatus } from '../types';
 
 export function HealthBadge({ health }: { health: HealthStatus }) {

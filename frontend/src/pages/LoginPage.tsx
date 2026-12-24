@@ -4,10 +4,10 @@ import { BookOpen, ShieldCheck, UserRound } from 'lucide-react';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useToast } from '../components/Toast';
-import { roleLabel } from '../format';
-import { areaOf, landingFor } from '../questions';
+import { roleLabel } from '../lib/format';
+import { areaOf, landingFor } from '../lib/questions';
 import type { Role } from '../types';
-import { AuthLayout } from './AuthLayout';
+import { AuthLayout } from '../components/AuthLayout';
 
 const entries: { role: Role; icon: typeof UserRound; className: string; subtitle: string }[] = [
   { role: 'USER', icon: UserRound, className: '', subtitle: 'Bitkilerinizin bugünkü bakımını görmek için giriş yapın.' },

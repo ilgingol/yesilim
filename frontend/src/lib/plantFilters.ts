@@ -1,5 +1,5 @@
 import { daysFrom } from './format';
-import type { HealthStatus, PlantWithPlan } from './types';
+import type { HealthStatus, PlantWithPlan } from '../types';
 
 export type PlantFilter = 'all' | 'due' | 'attention' | 'indoor' | 'outdoor';
 export type PlantSort = 'need' | 'name' | 'watering';

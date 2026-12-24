@@ -1,4 +1,4 @@
-import type { Question, Role } from './types';
+import type { Question, Role } from '../types';
 
 export type QuestionStatus = 'waiting' | 'answered' | 'applied';
 

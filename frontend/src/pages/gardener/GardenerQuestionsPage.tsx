@@ -6,11 +6,11 @@ import { ErrorState } from '../../components/ErrorState';
 import { HealthBadge } from '../../components/HealthBadge';
 import { categoryClass } from '../../components/PlantArt';
 import { Spinner } from '../../components/Spinner';
-import { formatDateTime } from '../../format';
-import { waitingFor } from '../../questions';
+import { formatDateTime } from '../../lib/format';
+import { waitingFor } from '../../lib/questions';
 import type { GardenerQuestion } from '../../types';
-import { useAsync } from '../../useAsync';
-import { useCatalog } from '../../useCatalog';
+import { useAsync } from '../../hooks/useAsync';
+import { useCatalog } from '../../hooks/useCatalog';
 import { QuestionPlantVisual } from './QuestionPlantVisual';
 
 /** Bahçıvanın gelen kutusu: yanıt bekleyenler (en uzun bekleyen önce) ve son yanıtlananlar. */

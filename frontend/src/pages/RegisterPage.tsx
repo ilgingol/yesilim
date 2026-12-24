@@ -6,9 +6,9 @@ import { useAuth } from '../auth';
 import { CitySearch } from '../components/CitySearch';
 import { LocateButton } from '../components/LocateButton';
 import { SpeciesPicker } from '../components/SpeciesPicker';
-import { todayIso } from '../format';
+import { todayIso } from '../lib/format';
 import type { City, Location, Species } from '../types';
-import { AuthLayout } from './AuthLayout';
+import { AuthLayout } from '../components/AuthLayout';
 
 const STEPS = ['Hesap', 'Konum', 'İlk bitki'] as const;
 

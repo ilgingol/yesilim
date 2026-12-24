@@ -1,5 +1,5 @@
 import { Droplet } from 'lucide-react';
-import { waterLevel } from '../format';
+import { waterLevel } from '../lib/format';
 
 /**
  * Sonraki sulamaya kalan süreyi dolu bir su çubuğu olarak gösterir: yeni sulanan bitkide dolu, sulama günü boş.

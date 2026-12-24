@@ -14,12 +14,12 @@ import { WeatherPanel } from '../components/WeatherPanel';
 import { HealthBadge } from '../components/HealthBadge';
 import { useToast } from '../components/Toast';
 import { WeekPlan } from '../components/WeekPlan';
-import { careLabel, formatLongDate, relativeDay } from '../format';
-import { sortPlants } from '../plantFilters';
-import { todayHeadline } from '../today';
+import { careLabel, formatLongDate, relativeDay } from '../lib/format';
+import { sortPlants } from '../lib/plantFilters';
+import { todayHeadline } from '../lib/today';
 import type { CareTask, Plant, PlantWithPlan, Species } from '../types';
-import { useAsync } from '../useAsync';
-import { useCatalog } from '../useCatalog';
+import { useAsync } from '../hooks/useAsync';
+import { useCatalog } from '../hooks/useCatalog';
 
 function greeting(hour: number): string {
   if (hour < 6) return 'İyi geceler';

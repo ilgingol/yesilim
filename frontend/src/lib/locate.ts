@@ -1,5 +1,5 @@
-import { api, ApiError } from './api';
-import type { City } from './types';
+import { api, ApiError } from '../api';
+import type { City } from '../types';
 
 /** Tarayıcı konum bulabiliyor mu? (Eski tarayıcılarda ve güvenli olmayan bağlantılarda `geolocation` yoktur.) */
 export const canLocate = () => typeof navigator !== 'undefined' && 'geolocation' in navigator;

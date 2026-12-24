@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { joinNames, todayHeadline } from './today';
-import type { AlertSeverity, CareTask, PlantAttention, WeatherAlert } from './types';
+import type { AlertSeverity, CareTask, PlantAttention, WeatherAlert } from '../types';
 
 const alert = (severity: AlertSeverity, title = 'Don uyarısı'): WeatherAlert =>
   ({ type: 'FROST', severity, date: '2026-12-21', title, message: '', plantNames: ['Domates'] });

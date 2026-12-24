@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PlantsPage } from './PlantsPage';
-import { addDays, todayIso } from '../format';
+import { addDays, todayIso } from '../lib/format';
 import { demoUser, mockApi, renderPage, signIn } from '../test/utils';
 import type { Plant, PlantWithPlan } from '../types';
 
