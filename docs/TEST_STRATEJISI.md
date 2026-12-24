@@ -21,9 +21,9 @@ Altta çok sayıda hızlı test, yukarı çıktıkça daha az ama daha gerçekç
 | E2E | Tarayıcıdan kullanıcı akışları, çalışan uygulamanın tamamı | Yalnızca dış hava ve şehir arama servisleri (WireMock) | Selenium WebDriver, JUnit 5, Page Object | `*E2ETest.java` | `mvn test` (`e2e-tests/`; uygulama açık olmalı, [ayrıntı](../e2e-tests/README.md)) |
 | AI Agent | LLM'in ürettiği senaryolar | – | Ücretsiz LLM API / Ollama | `ai-agent/` | _Gün 10_ |
 
-## Mevcut testler (508)
+## Mevcut testler (512)
 
-Backend 210 unit + 153 entegrasyon, arayüz 134 test, 11 uçtan uca (E2E) senaryo.
+Backend 213 unit + 154 entegrasyon, arayüz 134 test, 11 uçtan uca (E2E) senaryo.
 
 Entegrasyon testleri Docker'da çalışan **gerçek bir PostgreSQL 17**'ye bağlanır (Testcontainers, `TestDatabase`).
 İmaj yerel geliştirme veritabanıyla aynıdır (`postgres:17-alpine`); şema üretimdeki Flyway migration'larıyla kurulur.
