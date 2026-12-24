@@ -1,4 +1,4 @@
-package com.yesilim.dto;
+package com.yesilim.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

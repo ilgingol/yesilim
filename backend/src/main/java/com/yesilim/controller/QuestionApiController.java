@@ -1,5 +1,6 @@
 package com.yesilim.controller;
 
+import com.yesilim.dto.request.AskRequest;
 import com.yesilim.security.CurrentUser;
 import com.yesilim.service.AdviceService;
 import com.yesilim.service.AdviceService.QuestionView;
@@ -23,9 +24,6 @@ public class QuestionApiController {
 
     public QuestionApiController(AdviceService service) {
         this.service = service;
-    }
-
-    public record AskRequest(String body) {
     }
 
     @PostMapping("/api/plants/{plantId}/questions")

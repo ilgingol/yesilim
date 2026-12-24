@@ -1,6 +1,6 @@
 package com.yesilim.model;
 
-import com.yesilim.dto.SpeciesRequest;
+import com.yesilim.dto.request.SpeciesRequest;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

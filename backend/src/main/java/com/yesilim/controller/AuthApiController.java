@@ -1,9 +1,9 @@
 package com.yesilim.controller;
 
-import com.yesilim.dto.AuthDtos.LoginRequest;
-import com.yesilim.dto.AuthDtos.TokenResponse;
-import com.yesilim.dto.AuthDtos.UserResponse;
-import com.yesilim.dto.RegisterRequest;
+import com.yesilim.dto.request.LoginRequest;
+import com.yesilim.dto.request.RegisterRequest;
+import com.yesilim.dto.response.TokenResponse;
+import com.yesilim.dto.response.UserResponse;
 import com.yesilim.security.AuthService;
 import com.yesilim.security.CurrentUser;
 import com.yesilim.security.TokenService;

@@ -1,4 +1,4 @@
-package com.yesilim.dto;
+package com.yesilim.dto.request;
 
 import com.yesilim.model.Difficulty;
 import com.yesilim.model.LightLevel;

@@ -1,8 +1,9 @@
 package com.yesilim.controller;
 
-import com.yesilim.model.HealthStatus;
-import com.yesilim.model.Plant;
-import com.yesilim.model.PlantNote;
+import com.yesilim.dto.request.HealthRequest;
+import com.yesilim.dto.request.NoteRequest;
+import com.yesilim.dto.response.NoteResponse;
+import com.yesilim.dto.response.PlantResponse;
 import com.yesilim.model.PlantPhoto;
 import com.yesilim.security.CurrentUser;
 import com.yesilim.service.PlantJournalService;
@@ -28,7 +29,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.time.Instant;
 import java.util.List;
 
 /** Bitki bakım günlüğü API'si: notlar, sağlık durumu ve fotoğraf. Yalnızca kullanıcının kendi bitkileri. */
@@ -40,18 +40,6 @@ public class PlantJournalApiController {
 
     public PlantJournalApiController(PlantJournalService service) {
         this.service = service;
-    }
-
-    public record NoteRequest(String body, HealthStatus health) {
-    }
-
-    public record NoteResponse(Long id, String body, HealthStatus health, Instant createdAt) {
-        static NoteResponse of(PlantNote note) {
-            return new NoteResponse(note.getId(), note.getBody(), note.getHealth(), note.getCreatedAt());
-        }
-    }
-
-    public record HealthRequest(HealthStatus health) {
     }
 
     @GetMapping("/notes")
@@ -72,8 +60,8 @@ public class PlantJournalApiController {
     }
 
     @PutMapping("/health")
-    public Plant setHealth(Authentication auth, @PathVariable Long plantId, @RequestBody HealthRequest request) {
-        return service.setHealth(CurrentUser.id(auth), plantId, request.health());
+    public PlantResponse setHealth(Authentication auth, @PathVariable Long plantId, @RequestBody HealthRequest request) {
+        return PlantResponse.of(service.setHealth(CurrentUser.id(auth), plantId, request.health()));
     }
 
     /**
@@ -96,9 +84,10 @@ public class PlantJournalApiController {
     }
 
     @PutMapping(value = "/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public Plant uploadPhoto(Authentication auth, @PathVariable Long plantId, @RequestParam("file") MultipartFile file) {
+    public PlantResponse uploadPhoto(Authentication auth, @PathVariable Long plantId,
+                                     @RequestParam("file") MultipartFile file) {
         try {
-            return service.uploadPhoto(CurrentUser.id(auth), plantId, file.getBytes());
+            return PlantResponse.of(service.uploadPhoto(CurrentUser.id(auth), plantId, file.getBytes()));
         } catch (IOException e) {
             throw new UncheckedIOException("Yüklenen dosya okunamadı", e);
         }

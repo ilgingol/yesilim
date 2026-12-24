@@ -1,11 +1,11 @@
 package com.yesilim.controller;
 
-import com.yesilim.model.CareEvent;
-import com.yesilim.model.CareType;
-import com.yesilim.model.Plant;
+import com.yesilim.dto.request.PlantRequest;
+import com.yesilim.dto.response.CareEventResponse;
+import com.yesilim.dto.response.PlantResponse;
+import com.yesilim.dto.response.PlantWithPlanResponse;
 import com.yesilim.security.CurrentUser;
 import com.yesilim.service.PlantService;
-import com.yesilim.service.PlantService.PlantWithPlan;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.LocalDate;
 import java.util.List;
 
 /** Bitki API'si. Tüm uçlar JWT ile kimlik doğrulaması gerektirir ve yalnızca kullanıcının kendi bitkileriyle çalışır. */
@@ -34,26 +33,19 @@ public class PlantApiController {
     }
 
     @GetMapping
-    public List<PlantWithPlan> list(Authentication auth) {
-        return service.listWithPlans(CurrentUser.id(auth));
+    public List<PlantWithPlanResponse> list(Authentication auth) {
+        return service.listWithPlans(CurrentUser.id(auth)).stream().map(PlantWithPlanResponse::of).toList();
     }
 
     @GetMapping("/{id}")
-    public Plant get(Authentication auth, @PathVariable Long id) {
-        return service.get(CurrentUser.id(auth), id);
+    public PlantResponse get(Authentication auth, @PathVariable Long id) {
+        return PlantResponse.of(service.get(CurrentUser.id(auth), id));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Plant create(Authentication auth, @Valid @RequestBody Plant plant) {
-        return service.create(CurrentUser.id(auth), plant);
-    }
-
-    /** Bakım geçmişindeki tek kayıt. */
-    public record CareEventResponse(Long id, CareType type, LocalDate date) {
-        static CareEventResponse of(CareEvent event) {
-            return new CareEventResponse(event.getId(), event.getType(), event.getOccurredOn());
-        }
+    public PlantResponse create(Authentication auth, @Valid @RequestBody PlantRequest request) {
+        return PlantResponse.of(service.create(CurrentUser.id(auth), request.toPlant()));
     }
 
     @GetMapping("/{id}/history")
@@ -62,18 +54,18 @@ public class PlantApiController {
     }
 
     @PutMapping("/{id}")
-    public Plant update(Authentication auth, @PathVariable Long id, @Valid @RequestBody Plant plant) {
-        return service.update(CurrentUser.id(auth), id, plant);
+    public PlantResponse update(Authentication auth, @PathVariable Long id, @Valid @RequestBody PlantRequest request) {
+        return PlantResponse.of(service.update(CurrentUser.id(auth), id, request.toPlant()));
     }
 
     @PostMapping("/{id}/water")
-    public Plant water(Authentication auth, @PathVariable Long id) {
-        return service.markWatered(CurrentUser.id(auth), id);
+    public PlantResponse water(Authentication auth, @PathVariable Long id) {
+        return PlantResponse.of(service.markWatered(CurrentUser.id(auth), id));
     }
 
     @PostMapping("/{id}/fertilize")
-    public Plant fertilize(Authentication auth, @PathVariable Long id) {
-        return service.markFertilized(CurrentUser.id(auth), id);
+    public PlantResponse fertilize(Authentication auth, @PathVariable Long id) {
+        return PlantResponse.of(service.markFertilized(CurrentUser.id(auth), id));
     }
 
     @DeleteMapping("/{id}")

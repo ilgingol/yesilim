@@ -1,6 +1,6 @@
 package com.yesilim.service;
 
-import com.yesilim.dto.RegisterRequest;
+import com.yesilim.dto.request.RegisterRequest;
 import com.yesilim.exception.EmailAlreadyUsedException;
 import com.yesilim.model.AppUser;
 import com.yesilim.model.Location;

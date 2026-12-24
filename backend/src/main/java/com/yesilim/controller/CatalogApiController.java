@@ -1,6 +1,6 @@
 package com.yesilim.controller;
 
-import com.yesilim.model.PlantSpecies;
+import com.yesilim.dto.response.SpeciesResponse;
 import com.yesilim.service.CatalogService;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -24,7 +24,7 @@ public class CatalogApiController {
     }
 
     @GetMapping("/api/species")
-    public ResponseEntity<List<PlantSpecies>> species(WebRequest request) {
+    public ResponseEntity<List<SpeciesResponse>> species(WebRequest request) {
         String etag = "\"" + catalogService.version() + "\"";
         if (request.checkNotModified(etag)) {
             return null; // 304 Not Modified; yanıtı Spring tamamlar.
@@ -32,6 +32,6 @@ public class CatalogApiController {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noCache().cachePrivate())
                 .eTag(etag)
-                .body(catalogService.all());
+                .body(catalogService.all().stream().map(SpeciesResponse::of).toList());
     }
 }

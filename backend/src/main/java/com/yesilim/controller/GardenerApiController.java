@@ -1,5 +1,6 @@
 package com.yesilim.controller;
 
+import com.yesilim.dto.request.AnswerRequest;
 import com.yesilim.model.PlantPhoto;
 import com.yesilim.security.CurrentUser;
 import com.yesilim.service.AdviceService;
@@ -29,9 +30,6 @@ public class GardenerApiController {
 
     public GardenerApiController(AdviceService service) {
         this.service = service;
-    }
-
-    public record AnswerRequest(String diagnosis, String answer, Integer suggestedIntervalDays) {
     }
 
     @GetMapping

@@ -1,4 +1,4 @@
-package com.yesilim.dto;
+package com.yesilim.dto.request;
 
 import com.yesilim.model.Location;
 import jakarta.validation.constraints.DecimalMax;

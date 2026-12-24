@@ -1,7 +1,7 @@
 package com.yesilim.controller;
 
-import com.yesilim.dto.AuthDtos.UserResponse;
-import com.yesilim.model.Role;
+import com.yesilim.dto.request.RoleRequest;
+import com.yesilim.dto.response.UserResponse;
 import com.yesilim.security.CurrentUser;
 import com.yesilim.service.AdminService;
 import com.yesilim.service.AdminService.AdminUser;
@@ -20,9 +20,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/admin")
 public class AdminApiController {
-
-    public record RoleRequest(Role role) {
-    }
 
     private final AdminService adminService;
 

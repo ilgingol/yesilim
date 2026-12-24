@@ -2,10 +2,10 @@ package com.yesilim.controller;
 
 import com.yesilim.client.CitySearchClient;
 import com.yesilim.client.CitySearchClient.City;
-import com.yesilim.dto.AuthDtos.UserResponse;
-import com.yesilim.dto.LocationRequest;
-import com.yesilim.dto.NameChangeRequest;
-import com.yesilim.dto.PasswordChangeRequest;
+import com.yesilim.dto.request.LocationRequest;
+import com.yesilim.dto.request.NameChangeRequest;
+import com.yesilim.dto.request.PasswordChangeRequest;
+import com.yesilim.dto.response.UserResponse;
 import com.yesilim.exception.InvalidFieldException;
 import com.yesilim.model.DailyWeather;
 import com.yesilim.security.AuthService;

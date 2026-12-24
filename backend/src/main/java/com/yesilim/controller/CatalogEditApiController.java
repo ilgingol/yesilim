@@ -1,7 +1,7 @@
 package com.yesilim.controller;
 
-import com.yesilim.dto.SpeciesRequest;
-import com.yesilim.model.PlantSpecies;
+import com.yesilim.dto.request.SpeciesRequest;
+import com.yesilim.dto.response.SpeciesResponse;
 import com.yesilim.service.CatalogService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -30,13 +30,13 @@ public class CatalogEditApiController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public PlantSpecies create(@Valid @RequestBody SpeciesRequest request) {
-        return catalogService.create(request);
+    public SpeciesResponse create(@Valid @RequestBody SpeciesRequest request) {
+        return SpeciesResponse.of(catalogService.create(request));
     }
 
     @PutMapping("/{id}")
-    public PlantSpecies update(@PathVariable long id, @Valid @RequestBody SpeciesRequest request) {
-        return catalogService.update(id, request);
+    public SpeciesResponse update(@PathVariable long id, @Valid @RequestBody SpeciesRequest request) {
+        return SpeciesResponse.of(catalogService.update(id, request));
     }
 
     @DeleteMapping("/{id}")

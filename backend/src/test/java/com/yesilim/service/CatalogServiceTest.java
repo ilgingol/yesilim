@@ -1,6 +1,6 @@
 package com.yesilim.service;
 
-import com.yesilim.dto.SpeciesRequest;
+import com.yesilim.dto.request.SpeciesRequest;
 import com.yesilim.exception.SpeciesInUseException;
 import com.yesilim.model.Difficulty;
 import com.yesilim.model.LightLevel;

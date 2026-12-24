@@ -1,6 +1,6 @@
 package com.yesilim.service;
 
-import com.yesilim.dto.SpeciesRequest;
+import com.yesilim.dto.request.SpeciesRequest;
 import com.yesilim.exception.InvalidFieldException;
 import com.yesilim.exception.SpeciesInUseException;
 import com.yesilim.model.PlantSpecies;
