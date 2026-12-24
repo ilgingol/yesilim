@@ -13,7 +13,6 @@ import com.yesilim.service.PlantService.Overview;
 import com.yesilim.service.PlantService.PlantWithPlan;
 import com.yesilim.service.TodayService.CareTask;
 import com.yesilim.service.TodayService.TodaySummary;
-import com.yesilim.weather.WeatherService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

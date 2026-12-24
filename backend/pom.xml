@@ -154,7 +154,7 @@
             </plugin>
             <!--
                 Kod kapsamı (JaCoCo). İki kapı:
-                1. Unit Test aşaması: iş mantığının unit kapsamı >= %80. Web katmanı (controller'lar, DTO), yapılandırma,
+                1. Unit Test aşaması: iş mantığının unit kapsamı >= %80. Controller'lar, DTO'lar, yapılandırma,
                    repository arayüzleri ve uygulamanın giriş sınıfı Spring bağlamı olmadan anlamlı değildir;
                    onlar entegrasyon testleriyle sınanır ve bu ölçüme girmez.
                 2. Integration Test aşaması: unit + entegrasyon testlerinin birleşik kapsamı, tüm kodda >= %80.
@@ -186,7 +186,9 @@
                             <dataFile>${project.build.directory}/jacoco.exec</dataFile>
                             <excludes>
                                 <exclude>com/yesilim/YesilimApplication.class</exclude>
-                                <exclude>com/yesilim/web/**</exclude>
+                                <exclude>com/yesilim/controller/**</exclude>
+                                <exclude>com/yesilim/dto/**</exclude>
+                                <exclude>com/yesilim/exception/handler/**</exclude>
                                 <exclude>com/yesilim/**/*Controller.class</exclude>
                                 <exclude>com/yesilim/config/**</exclude>
                                 <exclude>com/yesilim/repository/**</exclude>

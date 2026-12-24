@@ -1,6 +1,6 @@
 package com.yesilim.security;
 
-import com.yesilim.user.AppUser;
+import com.yesilim.model.AppUser;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;

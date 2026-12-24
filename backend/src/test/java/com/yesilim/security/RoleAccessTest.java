@@ -1,8 +1,8 @@
 package com.yesilim.security;
 
-import com.yesilim.user.AppUser;
-import com.yesilim.user.Role;
-import com.yesilim.user.UserRepository;
+import com.yesilim.model.AppUser;
+import com.yesilim.model.Role;
+import com.yesilim.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.oauth2.jwt.Jwt;

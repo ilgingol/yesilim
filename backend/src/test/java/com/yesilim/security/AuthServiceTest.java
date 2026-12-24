@@ -1,8 +1,9 @@
 package com.yesilim.security;
 
-import com.yesilim.catalog.InvalidFieldException;
-import com.yesilim.user.AppUser;
-import com.yesilim.user.UserService;
+import com.yesilim.exception.InvalidFieldException;
+import com.yesilim.exception.LoginLockedException;
+import com.yesilim.model.AppUser;
+import com.yesilim.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
