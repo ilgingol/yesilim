@@ -21,9 +21,9 @@ Altta çok sayıda hızlı test, yukarı çıktıkça daha az ama daha gerçekç
 | E2E | Tarayıcıdan kullanıcı akışları | Yalnızca dış hava servisi | Selenium | `e2e-tests/` | _Gün 8_ |
 | AI Agent | LLM'in ürettiği senaryolar | – | Ücretsiz LLM API / Ollama | `ai-agent/` | _Gün 10_ |
 
-## Mevcut testler (434)
+## Mevcut testler (478)
 
-Backend 166 unit + 134 entegrasyon, arayüz 134 test.
+Backend 210 unit + 134 entegrasyon, arayüz 134 test.
 
 Entegrasyon testlerinde şema, üretimle aynı Flyway migration'larıyla oluşturulur (H2, PostgreSQL kipi).
 Entegrasyon testleri gerçek güvenlik yapılandırmasıyla çalışır: kullanıcı API üzerinden kayıt olur,
@@ -37,18 +37,21 @@ test edilir; gerçek ağa çıkılmaz.
 | `FertilizingSchedulerTest` | Unit | 8 | Aralık yoksa plan yok, normal takvim, gecikme, hiç gübrelenmemiş, yağmurda ve sıcakta erteleme, iç mekânın havadan etkilenmemesi, erteleme üst sınırı |
 | `SeasonTest` | Unit | 14 | Ay ve yarım küreye göre mevsim (parametreli), mevsimin sulama aralığına etkisi |
 | `WeatherAlertServiceTest` | Unit | 9 | Don (tehlike/uyarı ve eşik sınırı), sıcak, fırtına, sağanak, yalnızca dış mekân bitkileri, tehlike önce sıralama, 4 günlük pencere, eksik veride yanlış uyarı olmaması, Türkçe gün adları |
-| `CalendarServiceTest` | Unit | 6 | Planların aralıkla tekrarı, gecikenin bugüne yazılması, her tarihin mevsiminin kullanılması, gübreleme planı, aralık dışı tarihler, 12 aydan uzak ayın reddi |
-| `StatisticsServiceTest` | Unit | 7 | Zamanında sulama (tolerans ve kış aralığı), yüzde yuvarlama; grafik biriminin döneme göre seçilmesi, günlük sütunlar, haftalık ve aylık sütunların dönemin başında ve sonunda kırpılması |
+| `CalendarServiceTest` | Unit | 8 | Planların aralıkla tekrarı, gecikenin bugüne yazılması, her tarihin mevsiminin kullanılması, gübreleme planı, aralık dışı tarihler, 12 aydan uzak ayın reddi; bu ayda yapılan ve planlananların tarih sırasıyla birleşmesi, geçmiş ayın yalnızca kayıtlardan, gelecek ayın yalnızca plandan okunması |
+| `StatisticsServiceTest` | Unit | 10 | Zamanında sulama (tolerans ve kış aralığı), yüzde yuvarlama; grafik biriminin döneme göre seçilmesi, günlük sütunlar, haftalık ve aylık sütunların dönemin başında ve sonunda kırpılması; dönem sınırları (7–365 gün); dönem içi sayılar, zamanında oranı, geciken bitki, sağlık dağılımı ve bitki bazında özetin birlikte hesaplanması |
 | `ImageTypeTest` | Unit | 2 | JPEG/PNG/WebP'nin içerikten tanınması; SVG, PDF, WAVE ve kesik dosyaların reddi |
 | `TodayServiceTest` | Unit | 9 | İlgi bekleyen bitkilerin (önce hasta) listelenmesi, anlık havanın eklenmesi ve alınamazsa boş kalması, hava uyarıları ve mevsim, bugün/yaklaşan ayrımı, gecikenlerin işaretlenip öne alınması, gübrelemenin ayrı iş olması, günün havası, bugünün tahmini yoksa boş hava |
 | `PlantServiceTest` | Unit | 13 | Katalogda olmayan türün reddi, bakım geçmişine kayıt, aynı gün tekrarın tek kayıt olması, başkasının bitkisinin geçmişi, "Suladım", "Gübreledim", olmayan/başkasının bitkisi, sahip atama, güncelleme, kullanıcının şehrine göre tahmin, varsayılan konum, bitki yoksa hava servisinin çağrılmaması |
 | `ResilientWeatherServiceTest` | Unit | 11 | Anlık havada yedeğe geçiş, hepsi çökünce boş anlık hava, anlık havanın daha kısa önbelleği; ana servis, yedeğe geçiş, hepsi çökünce boş tahmin, devre dışı sağlayıcı, önbellek süresi, hataların önbelleğe alınmaması, şehir bazlı önbellek, yakın koordinatlar |
 | `OpenWeatherMapProviderTest` | Unit | 8 | Anlık havanın okunması (rüzgâr km/s'e) ve doğru adrese istek; 3 saatlik verinin yerel güne göre toplanması (saat dilimi, yağmur + kar, en düşük sıcaklık, rüzgârın km/s'e çevrilmesi), istek parametreleri, geçersiz anahtar (anahtar mesajda görünmez), boş yanıt, anahtarsız devre dışı |
-| `OpenMeteoWeatherProviderTest` | Unit | 4 | Anlık havanın okunması; en düşük sıcaklık ve rüzgârın okunması, eski biçimdeki yanıt, eksik veri |
-| `CitySearchServiceTest` | Unit | 3 | Şehir sonuçları, sonuç yok, servis hatası |
-| `NearestProvinceTest` | Unit | 9 | 81 ilin eksiksiz ve benzersiz olması, her il merkezinin kendi iline bağlanması, ilçelerin iline bağlanması (parametreli), kullanıcının yuvarlanmış koordinatının dönmesi, yurt dışında sonuç olmaması, uzaklık hesabı |
-| `AdminAccountsTest` | Unit | 3 | İlk yöneticinin ortam değişkeninden belirlenmesi, açılışta yükseltme, Türkçe yerel ayarda e-posta eşleşmesi |
-| `AdminServiceTest` | Unit | 3 | Yöneticinin kendi rolünü değiştirememesi, rolün zorunlu olması, ortalama yanıt süresi (yanıt yoksa boş) |
+| `OpenMeteoWeatherProviderTest` | Unit | 7 | Anlık havanın okunması; en düşük sıcaklık ve rüzgârın okunması, eski biçimdeki yanıt, eksik veri; HTTP seviyesinde 7 günlük istek parametreleri, sunucu hatası ve boş tahminin dış servis hatasına dönüşmesi, anlık havanın istenmesi ve eksik verinin hata sayılması |
+| `CitySearchClientTest` | Unit | 3 | Şehir sonuçları, sonuç yok, servis hatası |
+| `NearestProvinceServiceTest` | Unit | 9 | 81 ilin eksiksiz ve benzersiz olması, her il merkezinin kendi iline bağlanması, ilçelerin iline bağlanması (parametreli), kullanıcının yuvarlanmış koordinatının dönmesi, yurt dışında sonuç olmaması, uzaklık hesabı |
+| `AdminAccountServiceTest` | Unit | 3 | İlk yöneticinin ortam değişkeninden belirlenmesi, açılışta yükseltme, Türkçe yerel ayarda e-posta eşleşmesi |
+| `AdminServiceTest` | Unit | 6 | Yöneticinin kendi rolünü değiştirememesi, rolün zorunlu olması, ortalama yanıt süresi (yanıt yoksa boş); kullanıcı listesinin bitki sayısı ve son bakımla kullanıcı başına sorgu olmadan birleşmesi, başka kullanıcının rolünün değişmesi ve olmayan kullanıcı, son 30 günün genel özeti (eksik sağlık durumlarının 0 olması, katalogdan silinmiş türün "?" görünmesi) |
+| `AdviceServiceTest` | Unit | 18 | "Bahçıvana sor": sorunun kırpılması, bitki başına tek açık soru, boş ve 1000 karakteri aşan soru (sınırın kendisi kabul), yalnızca yanıtsız sorunun geri çekilmesi, başkasının sorusuna erişilememesi, önerinin sulama aralığını değiştirmesi, okundu işaretinin yalnızca yanıtlılara konması; bahçıvan yanıtı (kırpma, zorunlu alanlar, 1–60 gün sınırı, olmayan soru), bahçıvan listesinde adın ve şehrin olup e-postanın olmaması, son 10 bakım ve sahibinin şehrine göre tahmin, fotoğraf |
+| `PlantJournalServiceTest` | Unit | 11 | Notun kırpılması ve sağlık durumunu güncellemesi, sağlıksız notun durumu değiştirmemesi, boş ve 500 karakteri aşan not, başkasının bitkisine dokunulmaması, notun yalnızca kendi bitkisinden silinmesi, zorunlu sağlık durumu; fotoğrafın içerikten tanınan türle kaydı, eskisinin yerine geçmesi, boş/2 MB'tan büyük/tanınmayan dosyanın reddi, okuma ve silme |
+| `RoleAccessTest` | Unit | 4 | Rolün token'dan değil veritabanından okunması, rol değişince aynı token'la hemen geçerli olması, silinmiş kullanıcı ve başka rolün reddi, JWT olmayan isteğin veritabanına gidilmeden reddi |
 | `PlantQuestionTest` | Unit | 4 | Sorunun bir kez yanıtlanması, önerinin bir kez uygulanıp bitkiyi değiştirmesi, önerisiz yanıtın uygulanamaması, yanıtsız sorunun okundu sayılmaması |
 | `CatalogServiceTest` | Unit | 7 | Türkçe karakterli adlardan adres adı (slug), çakışan adres adına numara, bitkisi olan türün silinmemesi, içerik değişince katalog sürümünün değişmesi |
 | `UserServiceTest` | Unit | 9 | Yeni hesabın Kullanıcı, yapılandırılmış adresin Yönetici olarak açılması; E-posta normalizasyonu ve BCrypt özeti, varsayılan konum, aynı e-postayla kayıt, Türkçe yerel ayardan bağımsızlık, konum değiştirme, adın kırpılarak değişmesi, şifre özetinin değişmesi, olmayan kullanıcı |
@@ -101,4 +104,30 @@ Frontend testleri Vitest + Testing Library ile, sahte `fetch` kullanılarak çal
   Test her gün, her makinede aynı sonucu verir.
 - **Her test kendi verisini hazırlar:** Entegrasyon testleri başta veritabanını temizler.
 - **Sınır değerler test edilir:** Örneğin yağış eşiğinin hemen altı (4.9 mm) erteleme yapmamalı.
-- **Hedef:** Satır kapsamı ≥ %80 (Gün 6'dan itibaren pipeline bunu zorunlu tutacak).
+
+## Kod kapsamı (JaCoCo)
+
+Kapsam iki aşamada ölçülür ve ikisi de pipeline'ı durdurabilir:
+
+| Kapı | Aşama | Ölçülen | Eşik | Şu an |
+|---|---|---|---|---|
+| Unit kapsamı | Unit Test (`mvn test`) | İş mantığı: servisler, kurallar, model, güvenlik denetimleri, hava istemcileri | Satır ≥ %80 | %95,1 |
+| Birleşik kapsam | Integration Test (`mvn verify`) | Tüm kod, unit + entegrasyon testleri birlikte | Satır ≥ %80 | %98,3 (dal %90,2) |
+
+- **Unit ölçümüne girmeyenler:** controller'lar (`controller`) ve hata yakalayıcılar (`exception.handler`), istek/yanıt kayıtları (`dto`), yapılandırma (`config`, `SecurityConfig`),
+  repository arayüzleri ve uygulamanın giriş sınıfı. Bunlar Spring bağlamı olmadan anlamlı bir davranış taşımaz;
+  entegrasyon testleriyle sınanır ve birleşik kapıda ölçülür. Böylece hiçbir kod iki kapının da dışında kalmaz.
+- **Raporlar:** `backend/target/site/jacoco/` (unit), `jacoco-it/` (entegrasyon), `jacoco-merged/` (birleşik);
+  her birinde `index.html` ve AI ajanının okuyacağı `jacoco.csv`. CI'da artifact olarak saklanır, özet
+  GitHub'daki çalıştırma sayfasında tablo olarak görünür.
+- Entegrasyon işi unit testleri yeniden çalıştırmaz; Unit Test işinin ham kapsam verisini (`jacoco.exec`)
+  artifact olarak alıp kendi verisiyle birleştirir.
+
+## Kod stili (Checkstyle)
+
+Kurallar: [`backend/config/checkstyle/checkstyle.xml`](../backend/config/checkstyle/checkstyle.xml). Maven'ın
+`validate` aşamasında testler dahil tüm Java kodunda çalışır; tek ihlal derlemeyi, dolayısıyla Unit Test aşamasını
+durdurur. Hata yakalayan kurallar seçildi (kullanılmayan/yıldızlı import, süslü parantezsiz blok, `equals` olup
+`hashCode` olmaması, metinlerin `==` ile karşılaştırılması, boş blok, düşen `switch`), adlandırma ve boşluk kuralları
+eklendi, satır en fazla 130 karakter. Javadoc zorunluluğu ve sihirli sayı gibi gürültü üreten kurallar bilerek
+alınmadı. Bilinçli bir istisna `@SuppressWarnings("checkstyle:KuralAdı")` ve gerekçe yorumuyla yazılır.
