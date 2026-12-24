@@ -21,13 +21,16 @@
         <java.version>21</java.version>
         <!-- CI'da yalnızca entegrasyon testlerini çalıştırmak için: mvn verify -DskipUnitTests=true -->
         <skipUnitTests>false</skipUnitTests>
-            <!-- React arayüzü: frontend/ klasöründe; -Pfrontend ile derlenip jar'a gömülür -->
+        <!-- React arayüzü: frontend/ klasöründe; -Pfrontend ile derlenip jar'a gömülür -->
         <frontend.dir>${project.basedir}/../frontend</frontend.dir>
         <node.version>v22.15.0</node.version>
         <frontend-maven-plugin.version>1.15.1</frontend-maven-plugin.version>
         <jacoco.version>0.8.13</jacoco.version>
         <checkstyle.plugin.version>3.6.0</checkstyle.plugin.version>
         <checkstyle.version>10.26.1</checkstyle.version>
+        <wiremock.version>3.13.1</wiremock.version>
+        <!-- Spring Boot 3.5.6'nın getirdiği 1.21.3, Docker Engine 29 ile konuşamıyor (eski API sürümü); 1.21.4 düzeltir -->
+        <testcontainers.version>1.21.4</testcontainers.version>
         <!-- Kapsam eşikleri (satır): iş mantığının unit kapsamı ve tüm kodun toplam kapsamı -->
         <coverage.unit.minimum>0.80</coverage.unit.minimum>
         <coverage.total.minimum>0.80</coverage.total.minimum>
@@ -72,12 +75,6 @@
         </dependency>
 
         <!-- Test: JUnit 5, Mockito, AssertJ, MockMvc -->
-        <!-- H2 yalnızca entegrasyon testlerinde (PostgreSQL uyumluluk kipinde); Gün 7'de Testcontainers ile değişecek -->
-        <dependency>
-            <groupId>com.h2database</groupId>
-            <artifactId>h2</artifactId>
-            <scope>test</scope>
-        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -86,6 +83,24 @@
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Entegrasyon testleri: Docker'da gerçek PostgreSQL (Testcontainers; sürümleri Spring Boot yönetir) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Entegrasyon testleri: hava ve şehir arama servislerinin yerine HTTP seviyesinde sahte sunucu -->
+        <dependency>
+            <groupId>org.wiremock</groupId>
+            <artifactId>wiremock-standalone</artifactId>
+            <version>${wiremock.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

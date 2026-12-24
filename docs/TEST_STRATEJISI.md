@@ -17,19 +17,26 @@ Altta çok sayıda hızlı test, yukarı çıktıkça daha az ama daha gerçekç
 |---|---|---|---|---|---|
 | Unit | Tek bir sınıf | Tüm bağımlılıklar | JUnit 5, Mockito, AssertJ | `*Test.java` | `mvn test` |
 | Unit (arayüz) | Tek bir bileşen veya modül | API (`fetch`) | Vitest, Testing Library | `*.test.ts(x)` | `npm test` |
-| Integration | Controller → Service → Repository → DB zinciri | Yalnızca dış hava servisi | Spring Boot Test, MockMvc, H2 (→ Testcontainers) | `*IT.java` | `mvn verify -DskipUnitTests=true` |
+| Integration | Controller → Service → Repository → DB zinciri; dış servislerle HTTP konuşması | Dış servisler (Mockito ya da WireMock) | Spring Boot Test, MockMvc, Testcontainers (PostgreSQL 17), WireMock | `*IT.java` | `mvn verify -DskipUnitTests=true` (Docker açık olmalı) |
 | E2E | Tarayıcıdan kullanıcı akışları | Yalnızca dış hava servisi | Selenium | `e2e-tests/` | _Gün 8_ |
 | AI Agent | LLM'in ürettiği senaryolar | – | Ücretsiz LLM API / Ollama | `ai-agent/` | _Gün 10_ |
 
-## Mevcut testler (478)
+## Mevcut testler (497)
 
-Backend 210 unit + 134 entegrasyon, arayüz 134 test.
+Backend 210 unit + 153 entegrasyon, arayüz 134 test.
 
-Entegrasyon testlerinde şema, üretimle aynı Flyway migration'larıyla oluşturulur (H2, PostgreSQL kipi).
+Entegrasyon testleri Docker'da çalışan **gerçek bir PostgreSQL 17**'ye bağlanır (Testcontainers, `TestDatabase`).
+İmaj yerel geliştirme veritabanıyla aynıdır (`postgres:17-alpine`); şema üretimdeki Flyway migration'larıyla kurulur.
+Konteyner test süreci başında bir kez açılır, tüm test sınıfları paylaşır ve süreç bitince kendiliğinden silinir;
+testler geliştiricinin yerel veritabanına dokunmaz. Gereken tek şey Docker'ın açık olmasıdır.
 Entegrasyon testleri gerçek güvenlik yapılandırmasıyla çalışır: kullanıcı API üzerinden kayıt olur,
 giriş yapar ve aldığı gerçek JWT ile istek gönderir. Ortak hazırlık `ApiIntegrationTest` temel sınıfındadır.
-Dış servis istemcileri (hava durumu, şehir arama) unit testlerde `MockRestServiceServer` ile HTTP seviyesinde
-test edilir; gerçek ağa çıkılmaz.
+Dış servis istemcileri (hava durumu, şehir arama) iki seviyede sınanır: unit testlerde `MockRestServiceServer` ile
+tek sınıf olarak, `ExternalServicesIT`'de ise **WireMock** ile uygulamanın tamamı çalışırken. WireMock gerçek HTTP
+konuşan sahte sunucular açar; uygulama yalnızca servis adresi değiştirilerek onlara bağlanır. Böylece gerçek
+serviste kendiliğinden oluşturulamayan çökme, yavaşlık, reddedilen anahtar ve bozuk yanıt durumları her seferinde
+aynı sonuçla denenir. Örnek yanıtlar gerçek servislerin biçimindedir (`src/test/resources/wiremock/__files`).
+Hiçbir test gerçek ağa çıkmaz.
 
 | Sınıf | Seviye | Sayı | Kapsadığı |
 |---|---|---|---|
@@ -71,6 +78,8 @@ test edilir; gerçek ağa çıkılmaz.
 | `PlantJournalApiIT` | Integration | 13 | Notların eklenmesi/sıralanması/silinmesi, sağlık durumunun notla ve doğrudan değişmesi, formdan değiştirilememesi, Bugün panelinde görünmesi, fotoğrafın içerikten tanınan türle kaydı ve ETag/304, değiştirme, betikli/büyük/eksik dosya reddi, silme, başka kullanıcının erişememesi, bitki silinince notların ve fotoğrafın da silinmesi, token zorunluluğu |
 | `TodayApiIT` | Integration | 7 | Anlık havanın yanıtta yer alması, dış mekân bitkisi için don uyarısı ve mevsim, yeni kullanıcı, geciken ve yaklaşan işler, sulayınca işin listeden çıkması, günün havası, token zorunluluğu |
 | `InsightsApiIT` | Integration | 9 | Bu ayın yapılan/planlanan bakımları, geçmiş ay, geçersiz ve uzak ay, 30 ve 7 günlük istatistik (sayılar, zamanında oranı, günlük grafik, bitki bazında), 90 günde haftalık ve 365 günde aylık grafik, geçersiz dönem, kullanıcı ayrımı, token zorunluluğu |
+| `DatabaseSchemaIT` | Integration | 8 | Gerçek PostgreSQL 17'de çalışıldığı, tüm migration dosyalarının eksiksiz ve başarıyla uygulandığı (sürüm dosyalardan okunur), kataloğun 119 türü ve benzersiz kısa adları, bahçıvan türlerinin 1000'den başlaması; veritabanı kurallarının uygulamadan bağımsız olarak doğrudan SQL ile denenmesi: sulama aralığı 60/61 sınırı, aynı e-postayla ikinci hesap, bilinmeyen rol, günde tek bakım kaydı, kullanıcı silinince bitki ve bakım geçmişinin silinmesi |
+| `ExternalServicesIT` | Integration | 11 | WireMock ile: tahminin sağlıklı ana servisten alınması (gönderilen enlem/boylam, birim ve anahtar; 3 saatlik kayıtların güne toplanması), ana servis 500 verince, anahtar reddedilince (401), 5 sn zaman aşımını geçince ve JSON yerine HTML döndürünce Open-Meteo'ya geçiş, iki servis de çökükken uygulamanın boş tahminle çalışmaya devam etmesi, konum başına önbellek (ikinci istekte dış servise gidilmemesi), anlık havanın kaynağıyla birlikte gösterilmesi ve yedeğe geçmesi, şehir aramasında Türkçe sorgu, servis çökünce iç ayrıntı sızdırmayan 503 |
 | `FrontendIT` | Integration | 18 | Arayüz adreslerinin index.html'e yönlendirilmesi, güvenlik başlıkları (CSP vb.), API'nin hâlâ token istemesi, olmayan dosyada 404 |
 | `format.test.ts` | Frontend unit | 21 | Şehre göre Türkçe ek ("İstanbul'dayım", "İzmir'deyim", "Muş'tayım"), su seviyesi, gün ekleme ve anlık havanın türü; Ay kaydırma ve pazartesiden başlayan takvim ızgarası; Tür alt başlığının tekrar etmemesi, Göreli tarih ("Yarın", "3 gün önce"), ay/yıl ve yaz saati geçişi, hava eşikleri (don ve rüzgâr dahil) |
 | `api.test.ts` | Frontend unit | 7 | Süresi dolmuş/bozuk token, Bearer başlığı, RFC 7807 hatalarının okunması, 401'de oturum kapatma, ağ hatası, URL kodlama |
@@ -112,7 +121,7 @@ Kapsam iki aşamada ölçülür ve ikisi de pipeline'ı durdurabilir:
 | Kapı | Aşama | Ölçülen | Eşik | Şu an |
 |---|---|---|---|---|
 | Unit kapsamı | Unit Test (`mvn test`) | İş mantığı: servisler, kurallar, model, güvenlik denetimleri, hava istemcileri | Satır ≥ %80 | %95,1 |
-| Birleşik kapsam | Integration Test (`mvn verify`) | Tüm kod, unit + entegrasyon testleri birlikte | Satır ≥ %80 | %98,3 (dal %90,2) |
+| Birleşik kapsam | Integration Test (`mvn verify`) | Tüm kod, unit + entegrasyon testleri birlikte | Satır ≥ %80 | %98,7 (dal %90,2) |
 
 - **Unit ölçümüne girmeyenler:** controller'lar (`controller`) ve hata yakalayıcılar (`exception.handler`), istek/yanıt kayıtları (`dto`), yapılandırma (`config`, `SecurityConfig`),
   repository arayüzleri ve uygulamanın giriş sınıfı. Bunlar Spring bağlamı olmadan anlamlı bir davranış taşımaz;

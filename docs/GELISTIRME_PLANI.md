@@ -30,7 +30,7 @@ Duyurudaki her maddenin projede nerede karşılandığı: [GEREKSINIMLER.md](GER
 | 5d | 21 Ara | 1g. Danışma + görünüm | "Bahçıvana sor" (V11), ayrı bahçıvan ve yönetici panelleri, girişte rol seçimi, konum seçimi ("Konumumu bul", V12), yeni renkler, haftalık plan, bitki filtreleri. **Özellik geliştirme burada bitti** | ✅ |
 | 5e | 22–23 Ara | 1h. Gözden geçirme | Giriş denemesi sınırı, Türkçe hata yanıtları, tam rol ayrımı, Bugün'de "hava ve bitkiler" bölümü, kullanıcının isteğiyle 119 türlük resimli katalog (V13) ve hesap ayarları (ad, şifre), tek sağlık seçici, döneme göre istatistik grafiği | ✅ (V13 PostgreSQL'de denenecek) |
 | 6 | 26 Ara | 2a. Unit test + kalite | Unit testlerin tamamlanması, JaCoCo kapsam eşiği (%80), Checkstyle | ✅ 24 Ara |
-| 7 | 27 Ara | 2b. Integration | Testcontainers (gerçek PostgreSQL), WireMock (hava servisi) | ⏳ |
+| 7 | 27 Ara | 2b. Integration | Testcontainers (gerçek PostgreSQL), WireMock (hava servisi) | ✅ 24 Ara |
 | 8–9 | 28–29 Ara | 3. E2E | `e2e-tests/` modülü, Selenium, Page Object deseni, headless Chrome, hata anında ekran görüntüsü | ⏳ |
 | 10–12 | 30 Ara–1 Oca | 4. AI Agent | `ai-agent/` modülü: senaryo üretme, çalıştırma, doğrulama, eksik test analizi, rapor, log analizi | ⏳ |
 | 13 | 2 Oca | 5. Deploy | Dockerfile, Render'a otomatik deploy, deploy sonrası sağlık kontrolü | ⏳ |

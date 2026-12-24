@@ -532,3 +532,47 @@ Branch: `feature/kalite-kapisi`
 
 - Arayüz (Vitest) kapsamı ölçülmüyor; ders gereksinimi Java tarafı için. İstenirse `@vitest/coverage-v8` ile
   eklenebilir.
+
+## 24 Aralık 2026 – Gün 7: Gerçek PostgreSQL (Testcontainers) ve sahte dış servisler (WireMock)
+
+Branch: `feature/gercekci-testler` (`feature/kalite-kapisi` üzerine)
+
+### Yapılanlar
+
+- **Entegrasyon testleri H2'den gerçek PostgreSQL'e geçti.** Testler başlarken Testcontainers, Docker'da
+  `postgres:17-alpine` (yerel geliştirme veritabanıyla aynı imaj) açıyor; şema üretimdeki Flyway migration'larıyla
+  kuruluyor. Konteyner bir kez açılıp tüm test sınıflarınca paylaşılıyor, süreç bitince kendiliğinden siliniyor.
+  134 mevcut entegrasyon testinin hepsi değişiklik gerekmeden PostgreSQL'de geçti. H2 bağımlılığı kaldırıldı.
+- **`V13` ilk kez gerçek PostgreSQL'de uygulandı** (Gün 5'ten kalan açık konu kapandı).
+- **`DatabaseSchemaIT` (8 test):** Tüm migration dosyalarının eksiksiz ve başarıyla uygulandığını (en son sürüm
+  dosya adlarından okunur; yeni migration eklenince test kendiliğinden kapsar), kataloğun 119 türünü ve veritabanı
+  kurallarını doğrudan SQL ile sınıyor: sulama aralığı sınırı, aynı e-postayla ikinci hesap, bilinmeyen rol, günde tek
+  bakım kaydı, kullanıcı silinince bitki ve bakım geçmişinin silinmesi.
+- **`ExternalServicesIT` (11 test):** WireMock ile OpenWeatherMap, Open-Meteo ve şehir arama servisinin yerine gerçek
+  HTTP konuşan sahte sunucular. Uygulamanın tamamı çalışırken: sağlıklı ana servis, ana servisin 500 vermesi, anahtarın
+  reddedilmesi (401), 5 sn zaman aşımı, JSON yerine HTML yanıt, iki servisin de çökmesi, önbellek, anlık havanın
+  kaynağı, şehir aramasında Türkçe sorgu ve 503 yanıtı. Örnek yanıtlar gerçek servislerin biçiminde
+  (`src/test/resources/wiremock/__files`).
+- **Testcontainers 1.21.4'e yükseltildi.** Spring Boot 3.5.6'nın getirdiği 1.21.3, Docker Engine 29 ile bağlantı
+  kuramadı (Docker eski API sürümünü reddediyor, `Status 400`). 1.21.4 bu uyumsuzluğu düzeltiyor.
+- **Sonuç:** 210 unit, 153 entegrasyon testi. Entegrasyon testlerinin kapsamı %79,3'ten %92,6'ya, birleşik kapsam
+  %98,3'ten %98,7'ye çıktı. `client` paketinin entegrasyon kapsamı %94,6.
+- CI'da değişiklik gerekmedi: GitHub'ın Ubuntu sunucularında Docker hazır. Integration Test adımına açıklama eklendi.
+
+### Kararlar
+
+| Karar | Gerekçe |
+|---|---|
+| Tüm entegrasyon testleri PostgreSQL'de, H2 tamamen kaldırıldı | H2'nin PostgreSQL kipi yalnızca taklit; gerçekte çalışmayan bir sorgu ya da migration testte geçebilir. İki veritabanı tutmak "hangisinde geçti?" sorusunu doğurur. Testler üretimdeki veritabanı motorunda çalışınca yeşil sonuç gerçekten anlamlı olur |
+| Yerel veritabanı değil, her çalıştırmada yeni bir konteyner | Testler her denemeden önce kullanıcıları ve bitkileri siler; geliştiricinin verisine dokunmamalı. Boş ve aynı sürümdeki veritabanı, sonucun her bilgisayarda ve CI'da aynı olmasını sağlar |
+| Konteyner tek ve paylaşımlı (`TestDatabase`) | Her test sınıfı için yeni PostgreSQL açmak (≈4 sn) süreyi katlar. Spring bağlamı farklı olan sınıflar (ör. WireMock testi) da aynı konteyneri kullanır; tablolar her testten önce temizlendiği için birbirlerini etkilemezler |
+| Docker yoksa testler atlanmıyor, başarısız oluyor | `disabledWithoutDocker` ile atlamak, CI'da Docker bir gün çalışmazsa entegrasyon testlerinin sessizce hiç koşmamasına yol açar. Kapının anlamı, testlerin gerçekten çalışmasıdır |
+| Veritabanı kuralları doğrudan SQL ile sınanıyor | API testleri uygulamanın doğrulamasına takılır, veritabanı kuralına hiç ulaşmaz. Kurallar ikinci güvence olduğundan, ayrıca ve uygulamayı atlayarak denenmeleri gerekir. Testler işlem içinde çalışıp geri alınır |
+| WireMock, MockRestServiceServer'ın yerine değil yanında | Unit testler tek sınıfı hızlıca, ayrıştırma ayrıntılarıyla sınar. WireMock testi ise gerçek HTTP istemcisini, zaman aşımlarını, yedeğe geçişi, önbelleği ve hata yanıtını birlikte, uygulamanın tamamında sınar. İkisi farklı soruları yanıtlıyor |
+| Üç servis için üç ayrı sahte sunucu | Gerçekte de üç ayrı adres var ve Open-Meteo'nun iki servisi aynı yol önekini (`/v1`) kullanıyor. Ayrı sunucular, hangi servise kaç istek gittiğini karışıklık olmadan doğrulatır ve "ana servis çöktü" gibi durumlar yalnızca o servise uygulanır |
+| Zaman aşımı testi üretimdeki 5 sn ile | Zaman aşımını testte kısaltmak için üretim koduna ayar eklemek gerekirdi; tek test için 5 sn beklemek, gerçek değerin sınanması karşılığında kabul edilebilir |
+| Testlerin dış adresleri ayardan geliyor, kod değişmedi | İstemciler servis adreslerini zaten `yesilim.*.base-url` ayarından okuyordu; testte bu ayarlar sahte sunuculara yönlendirildi. Üretim kodunda testler için hiçbir değişiklik yapılmadı |
+
+### Açık konular
+
+- Entegrasyon testleri artık Docker gerektiriyor; yerelde `mvn verify` öncesinde Docker Desktop açık olmalı.

@@ -6,6 +6,7 @@ import com.yesilim.repository.PlantRepository;
 import com.yesilim.repository.UserRepository;
 import com.yesilim.security.LoginAttemptGuard;
 import com.yesilim.service.WeatherService;
+import com.yesilim.testsupport.TestDatabase;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -16,6 +17,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -32,7 +35,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Entegrasyon testleri için ortak temel: gerçek Spring bağlamı, güvenlik zinciri ve
- * Flyway ile kurulan veritabanı birlikte çalışır. Yalnızca dış servisler (hava durumu, şehir arama) sahtedir.
+ * Flyway ile kurulan gerçek PostgreSQL ({@link TestDatabase}) birlikte çalışır.
+ * Yalnızca dış servisler (hava durumu, şehir arama) sahtedir.
  * Tüm alt sınıflar aynı yapılandırmayı paylaştığından Spring bağlamı bir kez oluşturulur.
  * Uygulamanın saati {@link #TODAY} tarihine sabitlenir; böylece sonuçlar testin çalıştığı güne ve mevsime bağlı olmaz.
  */
@@ -46,6 +50,11 @@ abstract class ApiIntegrationTest {
     /** Testlerdeki "bugün": bir ilkbahar günü, mevsim sulama aralığını değiştirmez. */
     protected static final LocalDate TODAY = LocalDate.of(2026, 4, 15);
     protected static final ZoneId ZONE = ZoneId.systemDefault();
+
+    @DynamicPropertySource
+    static void database(DynamicPropertyRegistry registry) {
+        TestDatabase.register(registry);
+    }
 
     @TestConfiguration
     static class FixedClockConfig {

@@ -18,7 +18,7 @@ Her aşama bir öncekine bağlıdır (`needs:`). Bir aşama başarısız olursa 
 |---|---|---|---|
 | Code Commit | ✅ | Push / PR pipeline'ı başlatır | – |
 | Unit Test | ✅ | İki paralel iş: **backend** `mvn test` (Checkstyle → derleme → JUnit → JaCoCo kapsam kapısı; test ve kapsam raporları artifact olarak saklanır) ve **frontend** `npm ci` → tip denetimi → Vitest → üretim derlemesi | Stil ihlali, başarısız test ya da iş mantığında unit kapsamı < %80 ise pipeline durur |
-| Integration Test | ✅ | Unit Test işinin kapsam verisini alır, `mvn verify -DskipUnitTests=true` ile entegrasyon testlerini çalıştırır, unit + entegrasyon birleşik kapsamını ölçer | Başarısız test ya da birleşik kapsam < %80 ise pipeline durur |
+| Integration Test | ✅ | Unit Test işinin kapsam verisini alır, `mvn verify -DskipUnitTests=true` ile entegrasyon testlerini çalıştırır (veritabanı: sunucunun Docker'ında Testcontainers ile gerçek PostgreSQL 17; dış servisler: WireMock), unit + entegrasyon birleşik kapsamını ölçer | Başarısız test ya da birleşik kapsam < %80 ise pipeline durur |
 | E2E Test | ⏳ Gün 8–9 | Uygulamayı başlatır, Selenium ile headless Chrome'da senaryoları çalıştırır, hata anında ekran görüntüsü | Pipeline durur |
 | AI Agent Test | ⏳ Gün 10–12 | Ajan senaryo üretir, çalıştırır, rapor yazar | Kritik hata varsa durur; LLM'e ulaşılamazsa "atlandı" diye raporlar |
 | Deploy | ⏳ Gün 13 | Docker imajı → Render; ardından sağlık kontrolü | Sağlık kontrolü başarısızsa kırmızı |

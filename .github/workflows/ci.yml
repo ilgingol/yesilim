@@ -103,6 +103,8 @@ jobs:
         with:
           name: unit-coverage-data
           path: backend/target
+      # Veritabanı: Testcontainers, sunucudaki Docker'da gerçek PostgreSQL 17 açar (ek servis tanımı gerekmez).
+      # Dış servisler: WireMock, hava ve şehir arama servislerinin yerine aynı süreçte sahte HTTP sunucuları açar.
       - name: Entegrasyon testleri ve birleşik kapsam kapısı (%80)
         run: mvn -B verify -DskipUnitTests=true
       - name: Kapsam özeti
