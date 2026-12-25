@@ -718,3 +718,28 @@ uçtan uca sınamaya ayrıldı.
 - Gerçek LLM (Groq) ile deneme, API anahtarı GitHub Secrets'a eklendikten sonra yapılacak.
 - CI aşaması, eksik test analizi ve hata günlüğü analizi Gün 11–12'de.
 
+---
+
+## 25 Aralık 2026 – Test tasarım teknikleri
+
+### Yapılanlar
+
+- `TEST_STRATEJISI.md`'ye **"Test tasarım teknikleri"** bölümü eklendi: sınır değer analizi, denklik sınıfları,
+  karar tablosu, durum geçişi, test ikizleri, dal kapsamı, hata tahmini, entegrasyon, kullanıcı senaryosu ve keşif
+  testi. Her tekniğin yanında projedeki gerçek testler ve sunumda açılacak birer "vitrin" testi var.
+- Eşleme sırasında iki boşluk görüldü ve kapatıldı:
+  - **Sınır değer:** Eşiklerin yalnızca bir tarafı sınanıyordu. `WateringSchedulerTest`'e yağmur (4,9 / 5,0 mm) ve
+    sıcaklık (29,9 / 30,0°C) eşiklerinin iki tarafı; yeni `PlantValidationTest`'e sulama aralığının 0 / 1 / 60 / 61
+    gün sınırları, ad uzunluğu (100 / 101 karakter) ve boş ad denklik sınıfı eklendi.
+  - **Karar tablosu:** Sulama kuralları ayrı ayrı sınanıyordu, birleşimleri değil. `WateringSchedulerTest.decisionTable`
+    gecikme, iç/dış mekân, önceki gün sıcak ve o gün yağmurlu koşullarının birleşimlerini 7 kurallık tabloyla sınıyor.
+- Backend unit test sayısı 213'ten 239'a çıktı; toplam 538 otomatik test.
+
+### Kararlar
+
+| Karar | Gerekçe |
+|---|---|
+| Testler silinmedi, her teknik için bir "vitrin" testi seçildi | Testlerin sayısı kapsamı korur; anlatım için her teknikte tek, kısa ve okunaklı bir örnek yeterli |
+| Karar tablosu testin açıklamasında da yazılı | Tablo kodla aynı yerde durursa kural değiştiğinde ikisi birlikte güncellenir |
+| Kural önceliği tabloda açıkça yazıldı | Tablo, kodda örtük duran bir önceliği görünür kıldı: dış mekân bitkisinde önceki gün sıcak, sulama günü yağmurluysa sıcak kuralı kazanır ve bitki bir gün erken sulanır. Bu bilinçli bir tercih (sıcak stres önce gelir); artık bir testle sabitlendi |
+
