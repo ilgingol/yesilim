@@ -6,8 +6,11 @@ import com.yesilim.model.Season;
 import com.yesilim.model.WateringPlan;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -156,5 +159,75 @@ class WateringSchedulerTest {
     void intervalNeverBelowOneDay() {
         assertThat(Season.SUMMER.adjust(1)).isEqualTo(1);
         assertThat(Season.WINTER.adjust(1)).isEqualTo(2);
+    }
+
+    /**
+     * Sınır değer analizi: kural eşikte değişir, bu yüzden eşiğin hemen altı ve tam kendisi denenir.
+     * Yağış ≥ 5 mm ise dış mekân bitkisinin sulaması ertelenir; önceki gün en yüksek sıcaklık ≥ 30°C ise öne çekilir.
+     */
+    @ParameterizedTest(name = "yağış {0} mm → ertelenir mi: {1}")
+    @CsvSource({"4.9, false", "5.0, true"})
+    @DisplayName("Sınır değer: yağmur eşiğinin hemen altı ertelemez, tam eşik erteler")
+    void rainThresholdBoundary(double rainMm, boolean postponed) {
+        LocalDate base = TODAY.plusDays(3);
+        WateringPlan plan = scheduler.plan(plant(3, true, TODAY), List.of(weather(base, 20, rainMm)), TODAY);
+
+        assertThat(plan.cause()).isEqualTo(postponed ? WateringPlan.Cause.RAIN : WateringPlan.Cause.NORMAL);
+    }
+
+    @ParameterizedTest(name = "önceki gün {0}°C → öne çekilir mi: {1}")
+    @CsvSource({"29.9, false", "30.0, true"})
+    @DisplayName("Sınır değer: sıcaklık eşiğinin hemen altı öne çekmez, tam eşik öne çeker")
+    void heatThresholdBoundary(double maxTemperature, boolean broughtForward) {
+        LocalDate base = TODAY.plusDays(3);
+        WateringPlan plan = scheduler.plan(plant(3, false, TODAY), List.of(weather(base.minusDays(1), maxTemperature, 0)),
+                TODAY);
+
+        assertThat(plan.cause()).isEqualTo(broughtForward ? WateringPlan.Cause.HEAT : WateringPlan.Cause.NORMAL);
+    }
+
+    /**
+     * Karar tablosu: dört koşulun sulama kararına etkisi. Gecikme varsa diğer koşullara bakılmaz ("-": önemsiz).
+     * Tablo kuralların önceliğini de açıkça gösterir: sıcak hava yağmurdan önce gelir (sıcak günün öncesinde
+     * sulanır), yağmur yalnızca dış mekân bitkisini etkiler.
+     *
+     * <pre>
+     * Kural | Gecikmiş | Dış mekân | Önceki gün sıcak | O gün yağmurlu | Karar
+     *   1   |  E       |   -       |   -              |   -            | OVERDUE (bugün sula)
+     *   2   |  H       |   H       |   H              |   H            | NORMAL
+     *   3   |  H       |   H       |   H              |   E            | NORMAL  (iç mekân yağmurdan etkilenmez)
+     *   4   |  H       |   H       |   E              |   -            | HEAT    (bir gün erken)
+     *   5   |  H       |   E       |   H              |   H            | NORMAL
+     *   6   |  H       |   E       |   H              |   E            | RAIN    (bir gün ertele)
+     *   7   |  H       |   E       |   E              |   -            | HEAT
+     * </pre>
+     */
+    @ParameterizedTest(name = "kural {0}: gecikmiş={1}, dış mekân={2}, sıcak={3}, yağmurlu={4} → {5}")
+    @CsvSource({
+            "1, true,  false, false, false, OVERDUE, 0",
+            "1, true,  true,  true,  true,  OVERDUE, 0",
+            "2, false, false, false, false, NORMAL,  3",
+            "3, false, false, false, true,  NORMAL,  3",
+            "4, false, false, true,  false, HEAT,    2",
+            "4, false, false, true,  true,  HEAT,    2",
+            "5, false, true,  false, false, NORMAL,  3",
+            "6, false, true,  false, true,  RAIN,    4",
+            "7, false, true,  true,  false, HEAT,    2",
+            "7, false, true,  true,  true,  HEAT,    2"
+    })
+    @DisplayName("Karar tablosu: gecikme, mekân, sıcaklık ve yağmurun her birleşimi doğru karara varır")
+    void decisionTable(int rule, boolean overdue, boolean outdoor, boolean hotDayBefore, boolean rainyDay,
+                       WateringPlan.Cause expected, int daysFromToday) {
+        // Sulama aralığı 3 gün: gecikmemişse temel tarih bugün + 3, gecikmişse son sulama 5 gün önce
+        LocalDate lastWatered = overdue ? TODAY.minusDays(5) : TODAY;
+        LocalDate base = lastWatered.plusDays(3);
+        List<DailyWeather> forecast = new ArrayList<>();
+        forecast.add(weather(base.minusDays(1), hotDayBefore ? 35 : 20, 0));
+        forecast.add(weather(base, 20, rainyDay ? 12 : 0));
+
+        WateringPlan plan = scheduler.plan(plant(3, outdoor, lastWatered), forecast, TODAY);
+
+        assertThat(plan.cause()).as("kural %d", rule).isEqualTo(expected);
+        assertThat(plan.nextWatering()).as("kural %d", rule).isEqualTo(TODAY.plusDays(daysFromToday));
     }
 }
