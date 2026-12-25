@@ -1,11 +1,11 @@
 # Geliştirme Planı
 
-**Süre:** 20 Aralık 2026 – 4 Ocak 2027 (15 gün)
+**Süre:** 20 Aralık 2026 – 6 Ocak 2027 (teslim: 6 Ocak 2027)
 **Çalışma kuralı:** Her iş bir GitHub Issue'dur, ayrı bir branch'te yapılır ve Pull Request ile `main`'e girer.
 `main`'e CI testlerinden geçmemiş kod giremez. Her aşama bitince durum bu tabloya ve
 [ILERLEME.md](ILERLEME.md)'ye işlenir.
 
-## Hedef: 15 gün sonunda
+## Hedef: teslimde
 
 - **Uygulama:** Kayıt/giriş, "Bugün" paneli, şehre göre 7 günlük hava durumu, hava durumuna göre
   sulama ve gübreleme takvimi, bakım geçmişi, React arayüzü, internette canlı.
@@ -32,10 +32,15 @@ Duyurudaki her maddenin projede nerede karşılandığı: [GEREKSINIMLER.md](GER
 | 6 | 26 Ara | 2a. Unit test + kalite | Unit testlerin tamamlanması, JaCoCo kapsam eşiği (%80), Checkstyle | ✅ 24 Ara |
 | 7 | 27 Ara | 2b. Integration | Testcontainers (gerçek PostgreSQL), WireMock (hava servisi) | ✅ 24 Ara |
 | 8–9 | 28–29 Ara | 3. E2E | `e2e-tests/` modülü, Selenium, Page Object deseni, headless Chrome, hata anında ekran görüntüsü | ✅ 24 Ara |
-| 10–12 | 30 Ara–1 Oca | 4. AI Agent | `ai-agent/` modülü: senaryo üretme, çalıştırma, doğrulama, eksik test analizi, rapor, log analizi | ⏳ |
-| 13 | 2 Oca | 5. Deploy | Dockerfile, Render'a otomatik deploy, deploy sonrası sağlık kontrolü | ⏳ |
-| 14 | 3 Oca | 6. Vitrin | README rozetleri, şemalar, demo GIF, "bilerek hata" provası | ⏳ |
-| 15 | 4 Oca | Yedek | Sunum provası, son düzeltmeler | ⏳ |
+| 10 | 24 Ara | 4a. AI ajanı | `ai-agent/` modülü: LLM ile senaryo üretme, denetleme, uygulamada çalıştırma, değişmez kurallarla yargılama, rapor. İlk bulgusu (boş 401/403 yanıtları) düzeltildi | ✅ 24 Ara |
+| 11 | 25 Ara | 4b. Pipeline'ı tamamlama | Ayrı **Build** aşaması (paket bir kez üretilir; E2E, AI ve Deploy aynı paketi kullanır); Unit ve Integration aşamalarında geçen/kırılan testlerin özet sayfasında tablosu; **AI Agent Test** aşaması; repoda sabit senaryo seti (LLM'e ulaşılamasa da AI aşaması test yapar), `main`'de LLM anahtarı yoksa aşama kırılır; E2E ve ajanın GitHub'da ilk çalışması; Groq ile gerçek deneme | ⏳ |
+| 12 | 26 Ara | 4c. Eksik test analizi | Ajan JaCoCo raporunu ve test adlarını okuyup eksik test durumlarını listeler; rapor PR'a yorum olarak da yazılır | ⏳ |
+| 13 | 27 Ara | 4d. Hata günlüğü analizi | Bir aşama kırıldığında ayrı bir iş, o aşamanın test raporlarını ve günlüğünü LLM'e verip olası nedeni özet sayfasına yazar; "bilerek hata" ile denenir | ⏳ |
+| 14 | 28 Ara | 5. Deploy | Dockerfile, Render'a otomatik deploy (yalnızca `main`'de ve tüm aşamalar yeşilse), deploy sonrası sağlık kontrolü, branch korumasında zorunlu kontroller | ⏳ |
+| 15 | 29 Ara | 6. Belgeler | `docs/AI_AJAN.md` (ajan mimarisi), "Araç seçimleri ve alternatifler" (GitHub Actions/Jenkins, Selenium/Playwright, Groq/Gemini/Ollama …), GEREKSINIMLER.md'nin son hâli, kalan işlerin Issue kayıtları | ⏳ |
+| 16 | 30 Ara | 7. Vitrin | README rozetleri, şemalar, demo GIF, "bilerek hata" provası | ⏳ |
+| — | 31 Ara–5 Oca | Yedek | Duyuruya karşı son kontrol, sunum provası, son düzeltmeler | ⏳ |
+| — | 6 Oca | Teslim | | |
 
 ## Hedef klasör yapısı
 
@@ -56,5 +61,5 @@ Her klasör pipeline'daki bir aşamaya karşılık gelir.
 
 ## Bilerek kapsam dışı bırakılanlar
 
-- Mobil uygulama, push bildirimi, e-posta gönderimi (15 güne sığmaz; test sürecine katkısı az).
+- Mobil uygulama, push bildirimi, e-posta gönderimi (süreye sığmaz; test sürecine katkısı az).
 - Çoklu dil desteği.
