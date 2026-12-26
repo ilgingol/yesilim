@@ -55,7 +55,7 @@ Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulam
 | [`frontend/`](frontend) | React + TypeScript arayüzü (Vite) ve Vitest testleri | Unit |
 | [`e2e-tests/`](e2e-tests) | Selenium ile uçtan uca testler (Page Object) | E2E |
 | [`ai-agent/`](ai-agent) | AI test ajanı: LLM ile senaryo üretir, uygulamada çalıştırır, kurallarla yargılar, rapor yazar; eksik testleri önerir, kırılan aşamaların olası nedenini yorumlar | AI Agent, Hata Analizi |
-| [`docs/`](docs) | Plan, ilerleme, mimari, test stratejisi, CI/CD, sunum notları | – |
+| [`docs/`](docs) | Plan, ilerleme, mimari, test stratejisi, CI/CD, AI ajanı, araç seçimleri, sunum notları | – |
 | [`.github/workflows/`](.github/workflows) | GitHub Actions pipeline'ı | Hepsi |
 
 ## Teknolojiler
@@ -122,10 +122,12 @@ Ayrıntılar: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md)
 
 | Belge | İçerik |
 |---|---|
-| [GELISTIRME_PLANI.md](docs/GELISTIRME_PLANI.md) | 15 günlük plan, aşamalar ve durumları |
+| [GELISTIRME_PLANI.md](docs/GELISTIRME_PLANI.md) | Günlük plan, aşamalar ve durumları |
 | [GEREKSINIMLER.md](docs/GEREKSINIMLER.md) | Proje duyurusundaki her madde ve projede karşılığı |
 | [ILERLEME.md](docs/ILERLEME.md) | Günlük ilerleme, kararlar ve gerekçeleri |
 | [MIMARI.md](docs/MIMARI.md) | Katmanlar, veritabanı, güvenlik, sulama kuralları, REST API |
 | [TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md) | Test piramidi, test seviyeleri, mevcut testler |
 | [CI_CD.md](docs/CI_CD.md) | Pipeline aşamaları ve durdurma kuralları |
+| [AI_AJAN.md](docs/AI_AJAN.md) | AI test ajanının mimarisi: görevler, LLM'in ve kodun rolü, güvenlik önlemleri, sınırlar |
+| [ARAC_SECIMLERI.md](docs/ARAC_SECIMLERI.md) | Kullanılan araçlar, alternatifleri ve seçim gerekçeleri |
 | [SUNUM_NOTLARI.md](docs/SUNUM_NOTLARI.md) | Demo akışı ve sık sorulan sorular |
