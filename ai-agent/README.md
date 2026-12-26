@@ -3,7 +3,9 @@
 Pipeline'ın **AI Agent Test** aşaması. Bir LLM'e uygulamanın belgesini verip uç durum test senaryoları ürettirir,
 bu senaryoları çalışan uygulamada yürütür ve sonucu **sabit kurallarla** yargılar. Kritik bir sapma bulursa pipeline
 durur, deploy yapılmaz. Ardından kapsam raporunu ve mevcut testleri inceleyip **eksik test durumlarını** önerir
-(aşağıda "Eksik test analizi"). Pull request'lerde iki rapor PR'a yorum olarak yazılır.
+(aşağıda "Eksik test analizi"). Pull request'lerde iki rapor PR'a yorum olarak yazılır. Pipeline'ın herhangi bir
+aşaması kırılırsa ayrı bir işte **hata analizi** yapar: kırılan testleri ve günlükleri inceleyip olası nedenleri ve
+düzeltmeleri önerir (aşağıda "Hata analizi").
 
 ## Nasıl çalışır
 
@@ -110,6 +112,37 @@ cd ..\backend; mvn verify; cd ..\ai-agent      # önce kapsam ve test raporları
 mvn -q compile exec:java -Dexec.args="eksik-test"
 ```
 
+## Hata analizi
+
+Duyurudaki "hata durumunda logları inceleyip olası nedenleri değerlendirmek" görevi. Pipeline'da bir aşama
+kırılınca **Hata Analizi (AI)** işi çalışır ve `hata-analizi` komutunu verir:
+
+1. **Kanıtı toplar:** kırılan aşamaların JUnit raporlarından (backend unit ve entegrasyon, Vitest, Selenium, ajanın
+   kendi testleri) kırılan testlerin adı, türü (doğrulama tutmadı / beklenmeyen istisna), mesajı ve yığın izinin
+   projeye ait satırları; uygulama ve iş günlüklerinden hata satırları çevreleriyle ve dosyanın sonu. Derleme ya da
+   kalite kapısı gibi test raporu bırakmayan kırılmaların kanıtı iş günlüğüdür
+   ([`hata_kanitlari.sh`](../.github/scripts/hata_kanitlari.sh) GitHub'dan indirir).
+2. **Gizli değerleri maskeler:** LLM'e ve rapora gitmeden önce ortamdaki gerçek gizli değerler (`LLM_API_KEY`,
+   `DB_PASSWORD`, `JWT_SECRET` …) ve bilinen biçimler (şifre/anahtar atamaları, Bearer belirteci, JWT, sağlayıcı
+   anahtarları, adresteki şifre) `***` olur; kaç değerin maskelendiği raporda yazar.
+3. **Kural tabanlı ilk bakış:** bilinen hata imzalarından olası tür (derleme, test ortamı, veritabanı, zaman aşımı,
+   arayüz değişikliği, kalite kapısı, kod hatası, beklenen sonuç tutmadı). LLM olmadan da raporda görünür.
+4. **LLM'e sorar:** kırılan aşamalar, testler (`F01` …) ve günlük parçaları (`L01` …) verilir; talimat:
+   [`hata-analizi.md`](src/main/resources/prompts/hata-analizi.md). İstenen: kök neden, türü (kod mu, test mi,
+   ortam mı), güven derecesi, somut düzeltme ve bakılacak yer.
+5. **Önerileri denetler:** verilen bir kanıta dayanmayan neden atılır, uydurulmuş kanıt kimlikleri silinir; hiçbir
+   nedenin açıklamadığı kırılan testler ayrıca listelenir.
+
+Çıktı `target/ai-agent/hata-analizi.md`; CI'da özet sayfası, `failure-analysis-report` artifact'ı ve PR yorumu
+(ajanın diğer yorumundan ayrı). Pipeline zaten kırılmış olduğu için analiz her zaman `0` ile biter; deploy yine
+yapılmaz.
+
+Yerelde, bir test kırıldıktan sonra (varsayılan kanıt: backend, E2E ve arayüz test raporları ile `backend/app.log`):
+
+```powershell
+mvn -q compile exec:java -Dexec.args="hata-analizi"
+```
+
 ## Çalıştırma
 
 Uygulama açık olmalı (bkz. [e2e-tests/README.md](../e2e-tests/README.md), aynı geçici ortam kullanılır). Ajan,
@@ -139,6 +172,8 @@ mvn -q compile exec:java -Dexec.args="senaryo --senaryolar target/ai-agent/senar
 | `AGENT_TEST_REPORTS` | `../backend/target/surefire-reports,../backend/target/failsafe-reports` | Eksik test analizi: JUnit rapor klasörleri |
 | `AGENT_SOURCES` | `../backend/src/main/java` | Eksik test analizi: kaynak kökü |
 | `AGENT_MAX_GAPS` | `8` | Eksik test analizi: LLM'e verilecek en fazla metot |
+| `AGENT_EVIDENCE` | backend/E2E/arayüz test raporları, `../backend/app.log` | Hata analizi: taranacak dosya ve klasörler (virgülle) |
+| `AGENT_FAILED_STAGES` | boş | Hata analizi: kırılan aşamaların adları (CI verir) |
 
 Çıkış kodu: `0` geçti ya da atlandı, `1` kritik bulgu, `2` test ortamı hatası, `3` LLM zorunluyken senaryo alınamadı.
 
@@ -148,5 +183,5 @@ mvn -q compile exec:java -Dexec.args="senaryo --senaryolar target/ai-agent/senar
 mvn test
 ```
 
-143 test; LLM servisi ve uygulama yerine WireMock sahte sunucuları kullanılır, testler ağa çıkmaz. Checkstyle ve
+212 test; LLM servisi ve uygulama yerine WireMock sahte sunucuları kullanılır, testler ağa çıkmaz. Checkstyle ve
 %80 kapsam kapısı backend ile aynıdır.
