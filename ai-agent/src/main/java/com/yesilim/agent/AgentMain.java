@@ -1,6 +1,10 @@
 package com.yesilim.agent;
 
 import com.yesilim.agent.config.AgentConfig;
+import com.yesilim.agent.gap.GapAgent;
+import com.yesilim.agent.gap.GapConfig;
+import com.yesilim.agent.gap.GapMarkdown;
+import com.yesilim.agent.gap.GapReport;
 import com.yesilim.agent.llm.LlmClient;
 import com.yesilim.agent.report.AgentReport;
 import com.yesilim.agent.report.MarkdownReport;
@@ -9,6 +13,7 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Clock;
@@ -18,42 +23,71 @@ import java.time.Clock;
  * <pre>
  *   senaryo                         LLM'e senaryo ürettirir, çalıştırır, raporlar
  *   senaryo --senaryolar dosya.json Daha önce üretilmiş senaryoları LLM'siz yeniden çalıştırır
+ *   eksik-test                      Kapsam raporunu ve mevcut testleri inceleyip eksik test durumlarını önerir
  * </pre>
- * Rapor {@code AGENT_OUTPUT_DIR/rapor.md} dosyasına yazılır; {@code GITHUB_STEP_SUMMARY} tanımlıysa (CI) çalıştırmanın
- * özet sayfasına da eklenir. Çıkış kodu: 0 geçti ya da atlandı, 1 kritik bulgu, 2 test ortamı hatası,
- * 3 LLM zorunluyken senaryo alınamadı.
+ * Raporlar {@code AGENT_OUTPUT_DIR} altına yazılır ({@code rapor.md}, {@code eksik-testler.md});
+ * {@code GITHUB_STEP_SUMMARY} tanımlıysa (CI) çalıştırmanın özet sayfasına da eklenir.
+ * Çıkış kodu (senaryo): 0 geçti ya da atlandı, 1 kritik bulgu, 2 test ortamı hatası, 3 LLM zorunluyken senaryo
+ * alınamadı. Eksik test analizi tavsiye niteliğindedir: 0, yalnızca kapsam raporu yoksa 2.
  */
 public final class AgentMain {
 
     public static final String REPORT_FILE = "rapor.md";
+    public static final String GAP_REPORT_FILE = "eksik-testler.md";
+    private static final String USAGE = "Kullanım: senaryo [--senaryolar dosya.json] | eksik-test";
 
     private AgentMain() {
     }
 
     public static void main(String[] args) throws IOException {
-        System.exit(run(args, AgentConfig.fromEnvironment(), System.getenv("GITHUB_STEP_SUMMARY"), System.out));
+        System.exit(run(args, AgentConfig.fromEnvironment(), GapConfig.fromEnvironment(),
+                System.getenv("GITHUB_STEP_SUMMARY"), System.out));
     }
 
-    static int run(String[] args, AgentConfig config, String stepSummary, PrintStream out) throws IOException {
+    static int run(String[] args, AgentConfig config, GapConfig gapConfig, String stepSummary, PrintStream out)
+            throws IOException {
+        if (args.length > 0 && "eksik-test".equals(args[0])) {
+            return gaps(config, gapConfig, stepSummary, out);
+        }
         if (args.length == 0 || !"senaryo".equals(args[0])) {
-            out.println("Kullanım: senaryo [--senaryolar dosya.json]");
+            out.println(USAGE);
             return 64;
         }
         Path replay = args.length >= 3 && "--senaryolar".equals(args[1]) ? Path.of(args[2]) : null;
         out.println("AI ajanı başlıyor: " + config);
 
         AgentReport report = new ScenarioAgent(config, new LlmClient(config), Clock.systemDefaultZone()).run(replay);
-        String markdown = MarkdownReport.render(report);
+        Path file = write(config, REPORT_FILE, MarkdownReport.render(report), stepSummary);
+        out.println(report.verdict().label() + (report.reason().isBlank() ? "" : " — " + report.reason()));
+        out.println("Rapor: " + file.toAbsolutePath());
+        return report.verdict().exitCode();
+    }
 
+    private static int gaps(AgentConfig config, GapConfig gapConfig, String stepSummary, PrintStream out)
+            throws IOException {
+        out.println("Eksik test analizi başlıyor: kapsam=" + gapConfig.coverageXml() + ", " + config);
+        GapReport report;
+        try {
+            report = new GapAgent(config, gapConfig, new LlmClient(config)).run();
+        } catch (NoSuchFileException e) {
+            out.println("Kapsam raporu bulunamadı: " + gapConfig.coverageXml().toAbsolutePath()
+                    + " (önce backend'de 'mvn verify' çalıştırılmalı)");
+            return 2;
+        }
+        Path file = write(config, GAP_REPORT_FILE, GapMarkdown.render(report), stepSummary);
+        out.println(report.headline());
+        out.println("Rapor: " + file.toAbsolutePath());
+        return 0;
+    }
+
+    private static Path write(AgentConfig config, String name, String markdown, String stepSummary) throws IOException {
         Files.createDirectories(config.outputDir());
-        Path file = config.outputDir().resolve(REPORT_FILE);
+        Path file = config.outputDir().resolve(name);
         Files.writeString(file, markdown, StandardCharsets.UTF_8);
         if (stepSummary != null && !stepSummary.isBlank()) {
             Files.writeString(Path.of(stepSummary), markdown + "\n", StandardCharsets.UTF_8,
                     StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         }
-        out.println(report.verdict().label() + (report.reason().isBlank() ? "" : " — " + report.reason()));
-        out.println("Rapor: " + file.toAbsolutePath());
-        return report.verdict().exitCode();
+        return file;
     }
 }

@@ -23,6 +23,14 @@ class ProjectDocsTest {
     }
 
     @Test
+    void gapAnalysisGetsOnlyRulesAndSecurityNotTheApiTable() {
+        String context = ProjectDocs.forGapAnalysis(Path.of("../docs/MIMARI.md"));
+
+        assertThat(context).contains("## Güvenlik", "## Sulama kuralları", "## Gübreleme kuralları", "## Bahçıvana sor")
+                .doesNotContain("## REST API", "## Roller");
+    }
+
+    @Test
     void sectionEndsAtTheNextHeading() {
         String markdown = "# Belge\n\n## Bir\nbirinci\n### Alt\nalt\n\n## İki\nikinci\n";
 

@@ -21,9 +21,21 @@ public final class ProjectDocs {
     private ProjectDocs() {
     }
 
+    /** Eksik test analizinde verilen bölümler: iş kuralları ve güvenlik (API tablosu gerekmez, bağlam kısa kalır). */
+    public static final List<String> RULE_SECTIONS = List.of(
+            "Güvenlik", "Sulama kuralları", "Gübreleme kuralları", "Bahçıvana sor");
+
     public static String forScenarios(Path docs) {
+        return sections(docs, SECTIONS);
+    }
+
+    public static String forGapAnalysis(Path docs) {
+        return sections(docs, RULE_SECTIONS);
+    }
+
+    private static String sections(Path docs, List<String> titles) {
         String markdown = read(docs);
-        return SECTIONS.stream().map(title -> section(markdown, title)).collect(Collectors.joining("\n\n"));
+        return titles.stream().map(title -> section(markdown, title)).collect(Collectors.joining("\n\n"));
     }
 
     /** {@code ## başlık} satırından bir sonraki {@code ## } başlığına kadar olan bölüm. */
