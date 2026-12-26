@@ -69,7 +69,7 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 | Senaryoları uygulama üzerinde çalıştırmak | LLM'in senaryolarını ve 16 sabit senaryoyu çalışan uygulamanın API'sinde, her senaryo için yeni hesaplarla yürütür | ✅ Gün 10–11 |
 | Beklenmeyen davranış / potansiyel hata tespiti | 8 değişmez kural (5 kritik: 500, iç hata ayrıntısı, girişsiz erişim, rol ihlali, başkasının verisi); sapmaları LLM yorumlar. İlk çalıştırmada gerçek bir hata buldu (boş 401/403 yanıtları), düzeltildi | ✅ Gün 10 |
 | Sonuçları analiz edip anlamlı rapor üretmek | Markdown raporlar: çalıştırmanın özet sayfası, artifact ve PR yorumu (her commit'te güncellenir) | ✅ Gün 11–12 |
-| Hata durumunda logları inceleyip nedeni değerlendirmek | Önceki aşama kırıldığında test loglarını LLM'e verip olası nedeni açıklar | ⏳ Gün 13 |
+| Hata durumunda logları inceleyip nedeni değerlendirmek | Bir aşama kırılınca ayrı iş: kırılan testleri, uygulama ve iş günlüklerini toplar, gizli değerleri maskeler, LLM'e olası nedenleri ve düzeltmeleri sordurur; kanıta dayanmayan öneriyi atar | ✅ Gün 13 (GitHub'da ilk çalışma bekliyor) |
 | Ücretsiz LLM API veya yerel model | Groq (CI'da, ücretsiz) + Ollama (yerelde, anahtarsız); OpenAI uyumlu tek istemci, sağlayıcı ayarla değişir | 🔄 Kod hazır; Groq ve Ollama ile gerçek deneme bekliyor |
 | "Kod üretim aracı değil, aktif test ajanı" | Ajan pipeline'ın bir aşaması: kendisi senaryo üretir, çalıştırır, karar verir; kritik bulguda pipeline durur ve deploy yapılmaz | ✅ |
 

@@ -54,7 +54,7 @@ Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulam
 | [`backend/`](backend) | Spring Boot REST API + unit ve integration testler | Unit, Integration |
 | [`frontend/`](frontend) | React + TypeScript arayüzü (Vite) ve Vitest testleri | Unit |
 | [`e2e-tests/`](e2e-tests) | Selenium ile uçtan uca testler (Page Object) | E2E |
-| [`ai-agent/`](ai-agent) | AI test ajanı: LLM ile senaryo üretir, uygulamada çalıştırır, kurallarla yargılar, rapor yazar | AI Agent |
+| [`ai-agent/`](ai-agent) | AI test ajanı: LLM ile senaryo üretir, uygulamada çalıştırır, kurallarla yargılar, rapor yazar; eksik testleri önerir, kırılan aşamaların olası nedenini yorumlar | AI Agent, Hata Analizi |
 | [`docs/`](docs) | Plan, ilerleme, mimari, test stratejisi, CI/CD, sunum notları | – |
 | [`.github/workflows/`](.github/workflows) | GitHub Actions pipeline'ı | Hepsi |
 
