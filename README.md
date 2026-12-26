@@ -9,7 +9,7 @@ Sıradan bir CRUD uygulaması değil; asıl odak, her değişikliğin otomatik o
 alındığı bir **CI/CD hattı** ve bu hatta çalışan **yapay zekâ destekli bir test ajanı**dır.
 
 ```
-Code Commit → Unit Test → Integration Test → E2E Test → AI Agent Test → Deploy
+Code Commit → Build → Unit Test → Integration Test → E2E Test → AI Agent Test → Deploy
 ```
 
 Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulama yayına alınmaz.
@@ -54,7 +54,7 @@ Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulam
 | [`backend/`](backend) | Spring Boot REST API + unit ve integration testler | Unit, Integration |
 | [`frontend/`](frontend) | React + TypeScript arayüzü (Vite) ve Vitest testleri | Unit |
 | [`e2e-tests/`](e2e-tests) | Selenium ile uçtan uca testler (Page Object) | E2E |
-| `ai-agent/` | AI test ajanı _(Gün 10)_ | AI Agent |
+| [`ai-agent/`](ai-agent) | AI test ajanı: LLM ile senaryo üretir, uygulamada çalıştırır, kurallarla yargılar, rapor yazar | AI Agent |
 | [`docs/`](docs) | Plan, ilerleme, mimari, test stratejisi, CI/CD, sunum notları | – |
 | [`.github/workflows/`](.github/workflows) | GitHub Actions pipeline'ı | Hepsi |
 
@@ -109,7 +109,7 @@ Ayrıntılar: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md)
 
 ## Mevcut durum
 
-- **Testler:** 538 otomatik test (239 backend unit, 154 entegrasyon, 134 arayüz, 11 Selenium E2E senaryosu), hepsi geçiyor. Entegrasyon testleri gerçek PostgreSQL'de (Testcontainers) ve sahte hava servisleriyle (WireMock) çalışıyor. Kod kapsamı %98,7 (unit + entegrasyon), pipeline %80'in altını kabul etmiyor.
+- **Testler:** 540 otomatik test (239 backend unit, 154 entegrasyon, 136 arayüz, 11 Selenium E2E senaryosu), hepsi geçiyor. Entegrasyon testleri gerçek PostgreSQL'de (Testcontainers) ve sahte hava servisleriyle (WireMock) çalışıyor. Kod kapsamı %98,7 (unit + entegrasyon), pipeline %80'in altını kabul etmiyor.
 - **Kod kalitesi:** Checkstyle; stil ihlali derlemeyi durdurur.
 - **Arayüz:** React; Bugün paneli, takvim, istatistik, bahçıvan ve yönetici panelleri, 119 türlük resimli katalog.
 - **Hava durumu:** OpenWeatherMap + Open-Meteo yedeği, önbellek, şehir seçimi.

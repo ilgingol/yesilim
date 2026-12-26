@@ -21,9 +21,9 @@ Altta çok sayıda hızlı test, yukarı çıktıkça daha az ama daha gerçekç
 | E2E | Tarayıcıdan kullanıcı akışları, çalışan uygulamanın tamamı | Yalnızca dış hava ve şehir arama servisleri (WireMock) | Selenium WebDriver, JUnit 5, Page Object | `*E2ETest.java` | `mvn test` (`e2e-tests/`; uygulama açık olmalı, [ayrıntı](../e2e-tests/README.md)) |
 | AI Agent | LLM'in ürettiği senaryolar, çalışan uygulamaya karşı | Yalnızca LLM (ajanın kendi testlerinde WireMock) | Ücretsiz LLM API (Groq) / Ollama, değişmez kurallar | `ai-agent/` | `mvn compile exec:java -Dexec.args="senaryo"` (`ai-agent/`, [ayrıntı](../ai-agent/README.md)) |
 
-## Mevcut testler (538)
+## Mevcut testler (540)
 
-Backend 239 unit + 154 entegrasyon, arayüz 134 test, 11 uçtan uca (E2E) senaryo.
+Backend 239 unit + 154 entegrasyon, arayüz 136 test, 11 uçtan uca (E2E) senaryo.
 
 Entegrasyon testleri Docker'da çalışan **gerçek bir PostgreSQL 17**'ye bağlanır (Testcontainers, `TestDatabase`).
 İmaj yerel geliştirme veritabanıyla aynıdır (`postgres:17-alpine`); şema üretimdeki Flyway migration'larıyla kurulur.
@@ -91,7 +91,7 @@ Hiçbir test gerçek ağa çıkmaz.
 | `AdminPanel.test.tsx` | Frontend unit | 6 | Yönetici olmayana yetki mesajı (veri istenmeden), genel özet, kullanıcıyı bahçıvan yapma ve kendi satırında rol seçimi olmaması, bitkisi olan kullanıcının rolünün onaysız değişmemesi, arama, şehrin yalnızca Kullanıcı rolünde gösterilmesi |
 | `CatalogEditorPage.test.tsx` | Frontend unit | 4 | Kullanıcı ve Yöneticinin katalog sayfasına girememesi, bahçıvanın tür eklemesi ve sunucu alan hatası, kullanılan türün silinememesi |
 | `RegisterPage.test.tsx` | Frontend unit | 3 | Üç adımda hesap + şehir + ilk bitki, kayıtlı e-postada ilk adımda kalma, adımların atlanabilmesi (şehir atlanınca varsayılan şehrin söylenmesi) |
-| `LoginPage.test.tsx` | Frontend unit | 6 | Başarılı giriş ve yönlendirme, hatalı girişte mesaj, rol seçimi, "Yönetici" seçmenin yetki vermemesi, bahçıvanın "Kullanıcı" seçse de kendi panelinde başlaması, kullanıcı sayfasına giden bahçıvanın kendi paneline yönlendirilmesi |
+| `LoginPage.test.tsx` | Frontend unit | 8 | Başarılı giriş ve yönlendirme, hatalı girişte mesaj, rol seçimi, ziyaretçiye yönetici seçeneğinin gösterilmemesi, yönetici paneline gitmek isteyen ziyaretçide sekmenin yine Kullanıcı gelmesi, yöneticinin sekme seçmeden ve uyarı almadan kendi paneline alınması, bahçıvanın "Kullanıcı" seçse de kendi panelinde başlaması, kullanıcı sayfasına giden bahçıvanın kendi paneline yönlendirilmesi |
 | `TodayPage.test.tsx` | Frontend unit | 16 | Havanın hangi bitkiyi nasıl etkilediğinin hem hava bölümünde hem bitki kartında görünmesi, havanın planı değiştirmediği haftada bunun söylenmesi, işlerin bitkilerin önüne alınması; haftalık plan, "Hepsini yaptım", bitki kartları; İlgi bekleyen bitkiler; Şu anki sıcaklık, hissedilen ve günlük aralık; anlık veri yokken günlük en yüksek; hava uyarıları, etkilenen bitkiler ve mevsim; uyarı yoksa alanın gizlenmesi; işlerin listelenmesi, "Suladım" sonrası yenileme, bitkisiz kullanıcı, tahmin yokken mesaj, hata sonrası tekrar deneme |
 | `CalendarPage.test.tsx` | Frontend unit | 4 | Ay ızgarası ve erişilebilir gün etiketleri, gün ayrıntısı, aylar arası gezinme, 12 ay sınırı |
 | `StatisticsPage.test.tsx` | Frontend unit | 6 | Özet kutuları ve bitki tablosu, dönem değişimi ve gecikme uyarısı, 1 ayda günlük grafik (etiket, ipucu, tablo görünümü), 1 yılda aylık grafik ve kırpılmış ilk ay, sütun ve eksen adları, eksen üst sınırı |
@@ -120,7 +120,7 @@ kullanıcısıyla başlar. Başarısız senaryonun ekran görüntüsü ve sayfa 
 | `WeatherE2ETest` | 2 | Yağmurlu şehirde dış mekân bitkisinin "Yağmur: ertelendi", iç mekân bitkisinin ertelenmemesi; kuru havada dış mekân bitkisinin ertelenmemesi |
 | `FormValidationE2ETest` | 3 | Boş ad ve 0 günlük aralıkta sunucu mesajlarının alanların altında görünmesi ve sayfanın değişmemesi; yanlış şifre; kayıtlı e-postayla tekrar kayıt |
 | `AskGardenerE2ETest` | 1 | Üç rol tek akışta: kullanıcı bitkisi için soru sorar ("Yanıt bekliyor"); bahçıvan gelen kutusunda soranın adını ve şehrini görür ama e-postasını görmez, bitki dosyasına bakıp teşhis, yanıt ve 10 günlük sulama önerisi gönderir; kullanıcı menüde 1 yeni yanıt görür, öneriyi uygular ve bitkinin sulama planı "Her 10 günde bir" olur |
-| `RoleAccessE2ETest` | 3 | Giriş yapmamış ziyaretçinin giriş sayfasına yönlendirilmesi; kullanıcının yönetim paneline girememesi; yöneticinin kullanıcıyı bahçıvan yapması ve kullanıcının sonraki girişte bahçıvan paneline düşmesi |
+| `RoleAccessE2ETest` | 3 | Giriş yapmamış ziyaretçinin giriş sayfasına yönlendirilmesi ve sayfada yalnızca Kullanıcı/Bahçıvan sekmelerinin bulunması; kullanıcının yönetim paneline girememesi; yöneticinin kullanıcıyı bahçıvan yapması ve kullanıcının sonraki girişte bahçıvan paneline düşmesi |
 
 ## Test tasarım teknikleri
 
