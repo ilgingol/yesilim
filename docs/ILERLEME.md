@@ -891,3 +891,39 @@ uçtan uca sınamaya ayrıldı.
 | İki ayrı PR yorumu | Hata analizi, ajanın senaryo/eksik test yorumunun üstüne yazmasın; her yorumun altında hangi commit'e ait olduğu yazıyor |
 | Yerelde yalnızca LLM'siz denendi | Groq anahtarı yalnızca GitHub Secrets'ta; LLM'li deneme Ollama kurulunca yerelde, CI işi ilk push'ta doğrulanacak. `hata_kanitlari.sh` GitHub API'si gerektirdiği için yalnızca sözdizimi denetlendi |
 
+## 27 Aralık 2026 – Gün 15: Belgeler
+
+Gün 14 (deploy) Gün 15'ten sonraya alındı: Ollama modeli inerken Docker imajlarının indirilmesi bağlantıyı bölüşüp
+ikisini de yavaşlatacaktı; belge yazmak internet gerektirmiyor.
+
+### Yapılanlar
+
+- **`docs/AI_AJAN.md`**: ajanın mimarisi. Duyurudaki altı görevin karşılığı, temel ilke ("LLM önerir, kod karar
+  verir"), pipeline'daki yeri, paketler ve talimat dosyaları, üç görevin akış şemaları (Mermaid), LLM ile iletişim
+  kararları, güvenlik ve güvenilirlik önlemleri (risk → önlem), beklenmeyen durumlarda davranış, ajanın kendi testleri,
+  bulduğu gerçek hata ve sınırları.
+- **`docs/ARAC_SECIMLERI.md`**: 14 alanda seçilen araç, alternatifleri ve gerekçesi (GitHub Actions / Jenkins,
+  Selenium / Playwright, Testcontainers / H2, Groq + Ollama / Gemini / OpenAI, sade Java / LangChain4j, Render /
+  Railway / Heroku …). Ölçütler her başlıkta aynı: duyurunun gereği, ücretsizlik, kurulum gerektirmeme, testlerin
+  güvenilirliği, Java ekosistemiyle uyum.
+- **`GEREKSINIMLER.md`**: eskimiş satırlar düzeltildi (deploy Gün 14, LLM durumu, Build aşaması); Issue kullanılmadığı
+  dürüstçe yazıldı.
+- **`SUNUM_NOTLARI.md`**: kaldırılan yönetici sekmesine dair eskimiş soru yenilendi; AI ajanı için dört yeni soru
+  (LLM uydurursa, LLM'e ulaşılamazsa, gizli bilgiler, araç seçimleri); demo akışı güncel pipeline'a göre.
+- README ve CLAUDE.md yeni belgelere bağlandı; belgelerdeki bütün göreli bağlantılar ve başlık çapaları bir betikle
+  denetlendi.
+
+### Kararlar
+
+| Karar | Gerekçe |
+|---|---|
+| Kullanım ve mimari ayrı belgelerde | `ai-agent/README.md` nasıl çalıştırılır sorusunu cevaplıyor (komutlar, ortam değişkenleri); `AI_AJAN.md` neden böyle tasarlandı sorusunu. Okuyucu (hoca) ikincisini okur, geliştirici birincisini |
+| Belgelerde yalnızca doğrulanmış rakamlar | Test sayıları, kapsam oranları ve sınırlar koddan ve son çalıştırmalardan alındı; örnek kod satırları gerçek testlerden. Henüz yapılmamış işler (deploy, Ollama denemesi) açıkça "Gün 14" ya da "bekliyor" diye yazıldı |
+| Ajanın sınırları da yazıldı | "Test kodu yazmaz, yalnızca API'yi sınar, hata analizi bir öneridir" gibi sınırları bilmek, ne yaptığını bilmek kadar önemli; bir değerlendirmede sorulacak ilk sorular bunlar |
+| Issue kayıtları push sırasında | Issue açmak GitHub'da yapılan bir iş; her günün PR'ı açılırken onunla birlikte açılacak |
+
+### Bekleyenler
+
+- Ollama denemesinden sonra gerçek sonuçlar (örnek çıktı, hız, kalite) `AI_AJAN.md` ve `ARAC_SECIMLERI.md`'ye eklenecek.
+- Gün 14 (deploy) bitince `ARAC_SECIMLERI.md`'nin Render bölümü ve `GEREKSINIMLER.md`'nin deploy satırları güncellenecek.
+

@@ -11,11 +11,11 @@ CI/CD hattı ve bu hatta çalışan yapay zekâ destekli bir test ajanıdır.
 | # | Bölüm | Gösterilen |
 |---|---|---|
 | 1 | Uygulama | Bitki ekleme; yağmurlu günde sulamanın ertelenmesi; "Bugün" paneli |
-| 2 | Pipeline | Altı aşamalı akış ([CI_CD.md](CI_CD.md)) |
+| 2 | Pipeline | Build → Unit → Integration → E2E → AI Agent Test → Deploy; kırılırsa Hata Analizi ([CI_CD.md](CI_CD.md)) |
 | 3 | Başarılı çalıştırma | Küçük bir değişikliğin push edilmesi; GitHub Actions'ta aşamaların sırayla tamamlanması |
 | 4 | Hata senaryosu | Sulama kuralına kasıtlı hata eklenmesi; unit testin hatayı yakalaması ve deploy'un **yapılmaması** |
-| 5 | AI test ajanı | Ajanın ürettiği senaryolar ve test raporu |
-| 6 | Süreç | Issues panosu, Pull Request'ler, commit geçmişi, canlı uygulama |
+| 5 | AI test ajanı | Ürettiği senaryolar ve raporu, eksik test önerileri, kırılan aşamanın hata analizi ([AI_AJAN.md](AI_AJAN.md)) |
+| 6 | Süreç | Pull Request'ler ve PR'daki ajan yorumu, commit geçmişi, canlı uygulama |
 
 ## Sık sorulan sorular
 
@@ -35,9 +35,11 @@ yani her çalıştırmada aynı sonucu vermesi gerekir.
 Uygulama çalışmaya devam eder: OpenWeatherMap'e ulaşılamazsa Open-Meteo'ya geçilir; o da yanıt vermezse
 hata loglanır ve takvim hava durumu olmadan, temel kurala göre hesaplanır.
 
-**Girişte "Yönetici"yi seçen herkes yönetici mi oluyor?**
-Hayır. Seçim yalnızca hangi sayfanın açılacağını belirler ve sunucuya gönderilmez. Yetkiyi sunucu, her istekte hesabın
-veritabanındaki rolüne bakarak verir; yetkisiz istek `403` alır.
+**Biri kendini yönetici yapabilir mi?**
+Hayır. Giriş sayfasında yönetici sekmesi yok; yeni hesaplar her zaman "Kullanıcı" olarak açılır. Yöneticiler sunucu
+ayarında (`YESILIM_ADMIN_EMAILS`) tanımlanır, bahçıvan rolünü yalnızca yönetici verir. Yetkiyi sunucu, her istekte
+hesabın veritabanındaki rolüne bakarak verir; yetkisiz istek `403` alır. AI ajanının sabit senaryolarından biri (R08)
+kullanıcının kendine yönetici rolü verememesini her çalıştırmada sınar.
 
 **Yönetici kullanıcıların bitkilerini görebilir mi?**
 Hayır. Roller tamamen ayrıdır: yönetici ve bahçıvan kullanıcı uçlarına istek atarsa `403` alır; yönetici yalnızca
@@ -54,3 +56,20 @@ Sonraki aşamalar `needs:` bağımlılığı nedeniyle çalışmaz, deploy yapı
 **AI test ajanını geleneksel testlerden ayıran nedir?**
 Geleneksel testler önceden yazılmış senaryoları çalıştırır. Ajan ise senaryoları gereksinimlerden kendisi
 üretir, uç durumları dener, eksik testleri tespit eder ve hata loglarını yorumlar.
+
+**LLM yanlış bir şey söylerse ya da uydurursa ne olur?**
+Pipeline'ın kararını LLM vermez. Senaryoları LLM önerir, ama geçti/kaldı kararını koddaki 8 değişmez kural verir.
+Eksik test ve hata analizinde LLM'in her önerisi verilen bir kanıta (testsiz bir koda ya da kırılan bir teste) bağlı
+olmak zorunda; bağlı değilse atılır ve raporda kaç önerinin atıldığı yazar.
+
+**LLM'e ulaşılamazsa ne olur?**
+Repodaki 16 sabit senaryo yine çalışır, eksik testler ve kırılan testler LLM'siz listelenir. Yalnızca `main`'de (deploy
+öncesi) LLM'den senaryo alınamazsa aşama kırılır; böylece AI testi sessizce atlanıp deploy yapılamaz.
+
+**Şifreler ya da anahtarlar LLM'e gidiyor mu?**
+Hayır. Anahtarlar yalnızca GitHub Secrets'tan ortam değişkeni olarak gelir ve hiçbir yere yazılmaz. Hata analizinde
+günlükler LLM'e gitmeden önce taranır; şifre, anahtar ve belirteçler `***` ile maskelenir.
+
+**Neden Jenkins değil de GitHub Actions, neden Playwright değil de Selenium?**
+Kısaca: GitHub Actions kurulum ve sunucu gerektirmiyor, kodla aynı yerde; Selenium duyurunun gereği ve Java'da
+standart. Bütün araçların karşılaştırması: [ARAC_SECIMLERI.md](ARAC_SECIMLERI.md).

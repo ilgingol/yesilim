@@ -37,7 +37,7 @@ Duyurudaki her maddenin projede nerede karşılandığı: [GEREKSINIMLER.md](GER
 | 12 | 26 Ara | 4c. Eksik test analizi | Ajan JaCoCo raporunu ve test adlarını okuyup eksik test durumlarını listeler; rapor PR'a yorum olarak da yazılır | 🔄 26 Ara: kod ve testler hazır, yerelde gerçek raporlarla denendi; LLM ile ve PR yorumuyla ilk deneme push ile |
 | 13 | 27 Ara | 4d. Hata günlüğü analizi | Bir aşama kırıldığında ayrı bir iş, o aşamanın test raporlarını ve günlüğünü LLM'e verip olası nedeni özet sayfasına yazar; "bilerek hata" ile denenir | 🔄 27 Ara: kod, testler ve CI işi hazır; yerelde bilerek kırılan testle denendi (LLM'siz); LLM ile Ollama/Groq'ta, CI işi push ile |
 | 14 | 28 Ara | 5. Deploy | Dockerfile, Render'a otomatik deploy (yalnızca `main`'de ve tüm aşamalar yeşilse), deploy sonrası sağlık kontrolü, branch korumasında zorunlu kontroller | ⏳ |
-| 15 | 29 Ara | 6. Belgeler | `docs/AI_AJAN.md` (ajan mimarisi), "Araç seçimleri ve alternatifler" (GitHub Actions/Jenkins, Selenium/Playwright, Groq/Gemini/Ollama …), GEREKSINIMLER.md'nin son hâli, kalan işlerin Issue kayıtları | ⏳ |
+| 15 | 29 Ara | 6. Belgeler | `docs/AI_AJAN.md` (ajan mimarisi), "Araç seçimleri ve alternatifler" (GitHub Actions/Jenkins, Selenium/Playwright, Groq/Gemini/Ollama …), GEREKSINIMLER.md'nin son hâli, kalan işlerin Issue kayıtları | 🔄 27 Ara: AI_AJAN.md, ARAC_SECIMLERI.md, GEREKSINIMLER.md ve sunum notları güncel; Ollama sonuçları denemeden sonra, Issue kayıtları push sırasında |
 | 16 | 30 Ara | 7. Vitrin | README rozetleri, şemalar, demo GIF, "bilerek hata" provası | ⏳ |
 | — | 31 Ara–5 Oca | Yedek | Duyuruya karşı son kontrol, sunum provası, son düzeltmeler | ⏳ |
 | — | 6 Oca | Teslim | | |
