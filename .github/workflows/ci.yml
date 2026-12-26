@@ -9,7 +9,8 @@
 #        < %80 ya da AI ajan modülünün kapsamı < %80 olursa ilgili iş başarısız olur ve pipeline durur.
 # AI Agent Test: ajan LLM'e senaryo ürettirir, repodaki sabit senaryolarla birlikte çalışan uygulamada yürütür;
 #        kritik bulgu (sunucu hatası, yetkisiz erişim, başkasının verisi vb.) pipeline'ı durdurur.
-#        main'de (deploy öncesi) LLM'den senaryo alınamaması da durdurur.
+#        main'de (deploy öncesi) LLM'den senaryo alınamaması da durdurur. Ardından kapsam raporunu ve mevcut
+#        testleri inceleyip eksik test durumlarını önerir (tavsiye; durdurmaz). PR'larda iki rapor PR'a yorum olur.
 # Her aşama sonuçlarını çalıştırmanın özet sayfasına tablo olarak yazar (.github/scripts/test_ozeti.py).
 # Sıradaki adımda eklenecek: Deploy.
 # Ayrıntılar: docs/CI_CD.md
@@ -317,6 +318,9 @@ jobs:
     needs: e2e-test
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write   # yalnızca ajanın PR yorumu için
     env:
       APP_BASE_URL: http://localhost:8080
       AGENT_ADMIN_EMAIL: ai-yonetici@ornek.com
@@ -333,6 +337,22 @@ jobs:
         with:
           name: app-jar
           path: backend/target
+      # Eksik test analizinin girdileri: birleşik kapsam raporu ve mevcut testlerin adları (önceki aşamalardan).
+      - name: Kapsam raporunu al
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage-report
+          path: backend/target/site
+      - name: Unit test raporlarını al
+        uses: actions/download-artifact@v4
+        with:
+          name: unit-test-reports
+          path: backend/target/surefire-reports
+      - name: Entegrasyon test raporlarını al
+        uses: actions/download-artifact@v4
+        with:
+          name: integration-test-reports
+          path: backend/target/failsafe-reports
       # E2E ile aynı yalıtılmış ortam: her çalıştırmada boş veritabanı, dış servisler yerine WireMock.
       - name: Test ortamını başlat (PostgreSQL + WireMock)
         working-directory: .
@@ -364,6 +384,25 @@ jobs:
           LLM_MODEL: ${{ vars.LLM_MODEL }}
           AGENT_REQUIRE_LLM: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         run: mvn -B -q compile exec:java -Dexec.args="senaryo"
+      # Kapsam raporunda testsiz kalan metotlar, kodları ve ilgili testlerin adlarıyla LLM'e verilir; LLM'in önerileri
+      # gerçekten testsiz bir koda dayanmıyorsa atılır. Senaryo adımı kırılsa da çalışır; sonucu pipeline'ı durdurmaz.
+      - name: Eksik test analizi (kapsam raporu + mevcut testler)
+        if: ${{ !cancelled() }}
+        working-directory: ai-agent
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+        run: mvn -B -q compile exec:java -Dexec.args="eksik-test"
+      # Fork'tan gelen PR'larda token yalnızca okuma yetkili olduğu için yorum yazılmaz.
+      - name: Raporları PR'a yorum olarak yaz
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          bash .github/scripts/pr_yorumu.sh "${{ github.event.pull_request.number }}"
+          ai-agent/target/ai-agent/rapor.md ai-agent/target/ai-agent/eksik-testler.md
       - name: Ajan raporunu sakla
         if: always()
         uses: actions/upload-artifact@v4
