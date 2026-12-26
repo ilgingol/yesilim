@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # AI ajanının raporlarını Pull Request'e tek bir yorum olarak yazar. Aynı PR'a yeni commit gelince yeni yorum
-# açılmaz, ajanın önceki yorumu güncellenir (yorum, başındaki gizli işaretle tanınır).
+# açılmaz, ajanın önceki yorumu güncellenir (yorum, başındaki gizli işaretle tanınır). Ajanın senaryo/eksik test
+# yorumu ile hata analizi yorumu ayrı işaretler taşır; biri diğerinin üstüne yazmaz.
 #
 # Kullanım: pr_yorumu.sh <pr-numarası> <rapor.md> [<rapor.md> ...]
-# Gerekenler: gh (GitHub CLI), GH_TOKEN (pull-requests: write), GITHUB_REPOSITORY, isteğe bağlı GITHUB_RUN_ID.
+# Gerekenler: gh (GitHub CLI), GH_TOKEN (pull-requests: write), GITHUB_REPOSITORY.
+# İsteğe bağlı: YORUM_ISARETI (varsayılan yesilim-ai-ajan), YORUM_COMMIT (yorumun ait olduğu commit), GITHUB_RUN_ID.
 set -euo pipefail
 
 pr="$1"; shift
-marker="<!-- yesilim-ai-ajan -->"
+marker="<!-- ${YORUM_ISARETI:-yesilim-ai-ajan} -->"
 body="$(mktemp)"
 
 {
@@ -20,7 +22,8 @@ body="$(mktemp)"
   done
   if [ -n "${GITHUB_RUN_ID:-}" ]; then
     echo "---"
-    echo "_AI ajanı · [çalıştırmanın ayrıntıları](${GITHUB_SERVER_URL:-https://github.com}/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · her yeni commit'te güncellenir_"
+    commit="${YORUM_COMMIT:+ · commit ${YORUM_COMMIT:0:7}}"
+    echo "_AI ajanı${commit} · [çalıştırmanın ayrıntıları](${GITHUB_SERVER_URL:-https://github.com}/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · her yeni çalıştırmada güncellenir_"
   fi
 } > "$body"
 
