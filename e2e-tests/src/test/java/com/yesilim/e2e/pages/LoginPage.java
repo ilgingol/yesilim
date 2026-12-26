@@ -4,13 +4,14 @@ import com.yesilim.e2e.support.E2EConfig;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
+import java.util.List;
 import java.util.Locale;
 
-/** Giriş sayfası ({@code /giris}): rol sekmesi, e-posta, şifre. */
+/** Giriş sayfası ({@code /giris}): rol sekmesi, e-posta, şifre. Yönetici sekmesi yoktur; yönetici her sekmeden girer. */
 public class LoginPage extends BasePage {
 
     /** Giriş sayfasındaki rol sekmeleri. */
-    public enum Role { USER, GARDENER, ADMIN }
+    public enum Role { USER, GARDENER }
 
     public LoginPage(WebDriver driver) {
         super(driver);
@@ -28,6 +29,13 @@ public class LoginPage extends BasePage {
         String id = "login-role-" + role.name().toLowerCase(Locale.ROOT);
         click(By.xpath("//input[@data-testid='" + id + "']/parent::label"));
         return this;
+    }
+
+    /** Sekmelerin ziyaretçinin gördüğü adları, soldan sağa. */
+    public List<String> roleTabs() {
+        return all(By.cssSelector("[data-testid='login-form'] .role-tabs label")).stream()
+                .map(label -> label.getText().trim())
+                .toList();
     }
 
     public LoginPage fill(String email, String password) {

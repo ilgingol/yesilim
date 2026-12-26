@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LoginPage } from './LoginPage';
-import { demoUser, gardenerUser, mockApi, renderApp, renderPage } from '../test/utils';
+import { adminUser, demoUser, gardenerUser, mockApi, renderApp, renderPage } from '../test/utils';
 import { tokenStore } from '../api';
 
 const token = { body: { accessToken: 'yeni-token', tokenType: 'Bearer', expiresAt: '2099-01-01T00:00:00Z' } };
 
-async function signInAs(role: 'user' | 'gardener' | 'admin') {
+async function signInAs(role: 'user' | 'gardener') {
   await userEvent.click(await screen.findByTestId(`login-role-${role}`));
   await userEvent.type(screen.getByLabelText('E-posta'), 'demo@ornek.com');
   await userEvent.type(screen.getByLabelText('Şifre'), 'gizli-sifre-123');
@@ -19,24 +19,37 @@ describe('LoginPage', () => {
     renderPage(<LoginPage />, { path: '/giris', route: '/giris' });
 
     expect(await screen.findByTestId('login-role-user')).toBeChecked();
-    await userEvent.click(screen.getByTestId('login-role-admin'));
-    expect(screen.getByTestId('login-submit')).toHaveTextContent('Yönetici olarak giriş yap');
-    expect(screen.getByText('Kullanıcıları ve rolleri yönetmek için giriş yapın.')).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('login-role-gardener'));
+    expect(screen.getByTestId('login-submit')).toHaveTextContent('Bahçıvan olarak giriş yap');
+    expect(screen.getByText('Gelen soruları yanıtlamak ve kataloğu düzenlemek için giriş yapın.')).toBeInTheDocument();
   });
 
-  it('yönetici seçmek yetki vermez: kullanıcı kendi sayfasına alınır ve bilgilendirilir', async () => {
-    const fetchMock = mockApi({
-      'POST /api/auth/login': token, 'GET /api/auth/me': { body: demoUser }, 'GET /api/questions': { body: [] },
-      'GET /api/today': { status: 503, body: { status: 503, detail: 'Hava yok' } }, 'GET /api/species': { body: [] },
-      'GET /api/plants': { body: [] },
+  it('ziyaretçiye yönetici seçeneği gösterilmez: yalnızca Kullanıcı ve Bahçıvan sekmeleri vardır', async () => {
+    renderPage(<LoginPage />, { path: '/giris', route: '/giris' });
+
+    const tabs = within(await screen.findByRole('group', { name: 'Hangi rolle giriyorsunuz?' })).getAllByRole('radio');
+    expect(tabs.map((tab) => tab.closest('label')?.textContent)).toEqual(['Kullanıcı', 'Bahçıvan']);
+    expect(screen.queryByTestId('login-role-admin')).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('auth-roles')).queryByText('Yönetici')).not.toBeInTheDocument();
+  });
+
+  it('yönetici paneline gitmek isteyen ziyaretçi girişe alınır; sekme yine Kullanıcı gelir', async () => {
+    mockApi({});
+    renderApp('/yonetim');
+
+    expect(await screen.findByTestId('login-role-user')).toBeChecked();
+  });
+
+  it('yönetici sekme seçmeden giriş yapar ve uyarı almadan kendi paneline alınır', async () => {
+    mockApi({
+      'POST /api/auth/login': token, 'GET /api/auth/me': { body: adminUser },
+      'GET /api/admin/overview': { status: 503, body: { status: 503, detail: 'Geçici sorun' } },
     });
     renderApp('/giris');
-    await signInAs('admin');
+    await signInAs('user');
 
-    expect(await screen.findByText('Bu hesap yönetici hesabı değil; kullanıcı sayfanız açıldı')).toBeInTheDocument();
-    expect(await screen.findByTestId('nav-today')).toBeInTheDocument();
-    expect(screen.queryByTestId('panel-admin')).not.toBeInTheDocument();
-    expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/api/admin'))).toBe(false);
+    expect(await screen.findByTestId('panel-admin')).toBeInTheDocument();
+    expect(screen.queryByText(/hesabı değil/)).not.toBeInTheDocument();
   });
 
   it('roller ayrıdır: bahçıvan "Kullanıcı"yı seçse de kendi panelinde başlar ve uyarılır', async () => {
