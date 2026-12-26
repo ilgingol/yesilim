@@ -817,3 +817,39 @@ uçtan uca sınamaya ayrıldı.
 - `LLM_API_KEY` secret'ı eklendikten sonra Groq ile gerçek deneme ve model adının doğrulanması.
 - Ollama ile yerel deneme (sunumda internetsiz gösterim için).
 
+## 26 Aralık 2026 – Gün 12: Eksik test analizi
+
+### Yapılanlar
+
+- Ajana `eksik-test` komutu eklendi (`ai-agent/.../gap/`). Duyurudaki "mevcut testleri inceleyip eksik test
+  durumlarını belirlemek" görevinin karşılığı:
+  1. JaCoCo XML raporundan (unit + entegrasyon birleşik) testlerin hiç çalıştırmadığı satırlar ve hiç denemediği
+     dallar metot metot çıkarılıyor; en önemli 8 metot seçiliyor.
+  2. Surefire/Failsafe raporlarından mevcut testlerin adları okunuyor, her metot için ilgili test sınıfları bulunuyor.
+  3. Metodun kodu (testsiz satırlar işaretli), ilgili testlerin adları ve belgedeki iş kuralları LLM'e veriliyor;
+     talimat diğerleriyle aynı yapıda (`prompts/eksik-test.md`).
+  4. LLM'in önerileri denetleniyor: verilen bir eksiğe dayanmayan, boş ya da sınırı aşan öneri atılıyor.
+  5. Rapor: öncelik, yer, eksik durum, neden önemli, önerilen test adı ve test tasarım tekniği.
+- CI: AI Agent Test aşaması kapsam ve test raporlarını önceki aşamalardan indiriyor, senaryo adımından sonra analizi
+  çalıştırıyor. PR'larda iki rapor tek bir PR yorumu olarak yazılıyor (`.github/scripts/pr_yorumu.sh`); aynı PR'a yeni
+  commit gelince yeni yorum açılmıyor, ajanın yorumu güncelleniyor.
+- Ajanın testleri 103 → 143 (kapsam raporu okuma, lambda'ların metoda bağlanması, dışarıda bırakılanlar, XXE'ye karşı
+  güvenli XML okuma, LLM önerilerinin denetimi, rapor, komut satırı). Yeni paketin kapsamı satırda %99, dalda %93.
+- Gerçek raporlarla (backend `mvn verify` ile tazelendi, 393 test) LLM'siz çalıştırıldı: 23 testsiz metottan en
+  önemli 8'i listelendi; başta `CalendarService.planned` (8 denenmemiş dal), `ResilientWeatherService` önbelleğinin
+  dolma durumu ve `TodayService.isOverdue` geliyor.
+- Testler bir hatayı yakaladı: get/set'leri önemsiz saymak için metodun satır aralığına bakılıyordu; aralık bir sonraki
+  metodun açıklama satırlarını da içerebildiği için getter'lar listeye giriyordu. Artık yalnızca kod içeren satırlar
+  sayılıyor.
+
+### Kararlar
+
+| Karar | Gerekçe |
+|---|---|
+| Öneriler kapsam raporuna bağlı | LLM serbest bırakılırsa makul görünen ama projede karşılığı olmayan testler uydurabilir. Her önerinin bir `G` kimliği taşıması ve o kimliğin gerçekten testsiz bir koda karşılık gelmesi zorunlu; tutmayan atılıyor ve sayısı raporda yazıyor |
+| LLM'e test kodu değil test adları veriliyor | Adlar neyin sınandığını gösteriyor; bütün test kodu Groq'un ücretsiz katmanının dakikalık token sınırını aşardı. Mesaj yaklaşık 16 bin karakterle sınırlı (en fazla 8 metot, metot başına 30 satır kod, 4 test sınıfı, sınıf başına 15 ad) |
+| Analiz pipeline'ı durdurmaz | Kapsam kapısı (%80) zaten zorunlu; bu analiz kapının üstündeki eksikleri insana gösteren bir tavsiye. Yalnızca kapsam raporu hiç yoksa (pipeline yanlış kurulmuş) hata verir |
+| Veri paketleri ve get/set dışarıda | Bunlara test önermek gürültü olur; backend'in kapsam kapısıyla aynı mantık: iş mantığına odaklan |
+| PR yorumu tek ve güncellenen | Her commit'te yeni yorum PR'ı kalabalıklaştırırdı. Fork'tan gelen PR'larda yorum yazılmaz (token salt okunur) |
+| Yerelde yalnızca LLM'siz denendi | Groq anahtarı yalnızca GitHub Secrets'ta; LLM'li ilk çalışma ve PR yorumu GitHub'daki ilk PR'da doğrulanacak. PR yorumu betiğini sahte bir `gh` ile yerelde deneme girişimi otomatik izin denetiminde durduruldu; betiğin sözdizimi denetlendi |
+

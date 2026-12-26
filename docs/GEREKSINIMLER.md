@@ -22,7 +22,7 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 |---|---|---|
 | Akış: Code Commit → Build → Unit → Integration → E2E → AI Agent → Deploy | Pipeline'da her aşama ayrı job; sıra `needs:` ile zorunlu; paket Build'de bir kez üretilir, sonraki aşamalar aynı jar'ı sınar | 🔄 Deploy Gün 14 |
 | Herhangi bir aşamada hata → süreç durur, deploy edilmez | `needs:` zinciri: önceki job kırılırsa sonrakiler çalışmaz; deploy en sonda | 🔄 Gün 14'te uçtan uca |
-| Hatanın raporlanması | GitHub Actions'ta kırmızı aşama + test raporu artifact'ları + PR'a AI ajanı yorumu | 🔄 |
+| Hatanın raporlanması | GitHub Actions'ta kırmızı aşama + her aşamanın sonuç tablosu + test raporu artifact'ları + PR'a AI ajanı yorumu | ✅ (GitHub'da ilk çalışma bekliyor) |
 
 ### 2.1 Code Commit
 
@@ -65,10 +65,10 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 | Duyurudaki örnek görev | Ajanın karşılığı | Durum |
 |---|---|---|
 | Gereksinimleri analiz edip senaryo oluşturmak | `docs/MIMARI.md`'deki API, roller ve iş kurallarını LLM'e verir; LLM uç durum senaryolarını JSON olarak üretir, ajan geçersiz olanları eler | ✅ Gün 10 |
-| Mevcut testleri inceleyip eksikleri bulmak | Test dosyalarını ve JaCoCo raporunu okuyup test edilmemiş durumları listeler | ⏳ Gün 12 |
+| Mevcut testleri inceleyip eksikleri bulmak | JaCoCo raporundan testsiz kalan metotları, JUnit raporlarından mevcut testlerin adlarını okur; kodu ve ilgili testleri LLM'e verip eksik test durumlarını önerttirir, kanıta (testsiz koda) dayanmayan önerileri atar | ✅ Gün 12 |
 | Senaryoları uygulama üzerinde çalıştırmak | LLM'in senaryolarını ve 16 sabit senaryoyu çalışan uygulamanın API'sinde, her senaryo için yeni hesaplarla yürütür | ✅ Gün 10–11 |
 | Beklenmeyen davranış / potansiyel hata tespiti | 8 değişmez kural (5 kritik: 500, iç hata ayrıntısı, girişsiz erişim, rol ihlali, başkasının verisi); sapmaları LLM yorumlar. İlk çalıştırmada gerçek bir hata buldu (boş 401/403 yanıtları), düzeltildi | ✅ Gün 10 |
-| Sonuçları analiz edip anlamlı rapor üretmek | Markdown rapor: çalıştırmanın özet sayfasında + artifact; PR yorumu Gün 12 | ✅ Gün 11 (PR yorumu ⏳) |
+| Sonuçları analiz edip anlamlı rapor üretmek | Markdown raporlar: çalıştırmanın özet sayfası, artifact ve PR yorumu (her commit'te güncellenir) | ✅ Gün 11–12 |
 | Hata durumunda logları inceleyip nedeni değerlendirmek | Önceki aşama kırıldığında test loglarını LLM'e verip olası nedeni açıklar | ⏳ Gün 13 |
 | Ücretsiz LLM API veya yerel model | Groq (CI'da, ücretsiz) + Ollama (yerelde, anahtarsız); OpenAI uyumlu tek istemci, sağlayıcı ayarla değişir | 🔄 Kod hazır; Groq ve Ollama ile gerçek deneme bekliyor |
 | "Kod üretim aracı değil, aktif test ajanı" | Ajan pipeline'ın bir aşaması: kendisi senaryo üretir, çalıştırır, karar verir; kritik bulguda pipeline durur ve deploy yapılmaz | ✅ |
