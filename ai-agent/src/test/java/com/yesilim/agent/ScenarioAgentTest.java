@@ -7,6 +7,8 @@ import com.yesilim.agent.llm.LlmClient;
 import com.yesilim.agent.report.AgentReport;
 import com.yesilim.agent.report.Verdict;
 import com.yesilim.agent.run.FakeApp;
+import com.yesilim.agent.scenario.ScenarioParser;
+import com.yesilim.agent.scenario.ScenarioSet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -47,6 +49,10 @@ class ScenarioAgentTest {
              {"id":"S02","title":"Dışarı çıkan yol","category":"GUVENLIK",
              "steps":[{"actor":"USER","method":"GET","path":"/actuator/env","expectStatus":403}]}]}""";
 
+    private static final String FIXED = """
+            {"scenarios":[{"id":"R01","title":"Sabit: başkasının bitkisi","category":"GUVENLIK",
+             "steps":[{"actor":"USER","method":"GET","path":"/api/plants/{otherPlantId}","expectStatus":404}]}]}""";
+
     @TempDir
     Path output;
 
@@ -59,7 +65,8 @@ class ScenarioAgentTest {
         Map<String, String> values = new HashMap<>(Map.of(
                 "APP_BASE_URL", APP.baseUrl(),
                 "LLM_BASE_URL", LLM.baseUrl() + "/v1",
-                "AGENT_OUTPUT_DIR", output.toString()));
+                "AGENT_OUTPUT_DIR", output.toString(),
+                "AGENT_FIXED_SCENARIOS", ""));
         values.putAll(extra);
         return AgentConfig.from(values);
     }
@@ -178,6 +185,91 @@ class ScenarioAgentTest {
         assertThat(report.verdict()).isEqualTo(Verdict.ERROR);
         assertThat(report.verdict().exitCode()).isEqualTo(2);
         assertThat(report.reason()).contains("ulaşılamadı");
+    }
+
+    private Map<String, String> fixedFile() throws Exception {
+        return Map.of("AGENT_FIXED_SCENARIOS", Files.writeString(output.resolve("sabit.json"), FIXED).toString());
+    }
+
+    private Map<String, String> with(Map<String, String> first, String key, String value) {
+        Map<String, String> all = new HashMap<>(first);
+        all.put(key, value);
+        return all;
+    }
+
+    @Test
+    void runsFixedScenariosTogetherWithGeneratedOnes() throws Exception {
+        llmGenerates(SCENARIOS);
+        APP.stubFor(get("/api/plants/42").willReturn(FakeApp.problem(404)));
+
+        AgentReport report = run(config(fixedFile()), null);
+
+        assertThat(report.verdict()).isEqualTo(Verdict.PASSED);
+        assertThat(report.results()).extracting(r -> r.scenario().id()).containsExactly("R01", "S01");
+        assertThat(report.source()).isEqualTo("localhost · " + AgentConfig.DEFAULT_LLM_MODEL + " + 1 sabit senaryo");
+        assertThat(report.notes()).isEmpty();
+    }
+
+    @Test
+    void withoutLlmFixedScenariosStillTestTheApplication() throws Exception {
+        APP.stubFor(get("/api/plants/42").willReturn(FakeApp.problem(404)));
+
+        AgentReport report = run(config(with(fixedFile(), "LLM_BASE_URL", AgentConfig.DEFAULT_LLM_BASE_URL)), null);
+
+        assertThat(report.verdict()).isEqualTo(Verdict.PASSED);
+        assertThat(report.results()).singleElement().extracting(r -> r.scenario().id()).isEqualTo("R01");
+        assertThat(report.source()).isEqualTo("LLM yok + 1 sabit senaryo");
+        assertThat(report.notes()).singleElement().asString().contains("LLM_API_KEY").contains("yalnızca sabit");
+    }
+
+    @Test
+    void whereLlmIsRequiredMissingLlmStopsThePipelineAfterRunningFixedScenarios() throws Exception {
+        APP.stubFor(get("/api/plants/42").willReturn(FakeApp.problem(404)));
+        Map<String, String> values = with(with(fixedFile(), "LLM_BASE_URL", AgentConfig.DEFAULT_LLM_BASE_URL),
+                "AGENT_REQUIRE_LLM", "true");
+
+        AgentReport report = run(config(values), null);
+
+        assertThat(report.verdict()).isEqualTo(Verdict.INCOMPLETE);
+        assertThat(report.verdict().exitCode()).isEqualTo(3);
+        assertThat(report.reason()).contains("LLM zorunlu").contains("LLM_API_KEY");
+        assertThat(report.results()).hasSize(1);
+    }
+
+    @Test
+    void whereLlmIsRequiredAndLlmFailsWithoutFixedScenariosNothingIsTested() {
+        LLM.stubFor(post("/v1/chat/completions").willReturn(aResponse().withStatus(503)));
+
+        AgentReport report = run(config(Map.of("AGENT_REQUIRE_LLM", "true")), null);
+
+        assertThat(report.verdict()).isEqualTo(Verdict.INCOMPLETE);
+        assertThat(report.reason()).contains("HTTP 503");
+        APP.verify(0, postRequestedFor(urlEqualTo("/api/auth/register")));
+    }
+
+    @Test
+    void criticalFindingOutweighsMissingLlm() throws Exception {
+        APP.stubFor(get("/api/plants/42").willReturn(okJson("{\"id\":42}")));
+        Map<String, String> values = with(with(fixedFile(), "LLM_BASE_URL", AgentConfig.DEFAULT_LLM_BASE_URL),
+                "AGENT_REQUIRE_LLM", "true");
+
+        AgentReport report = run(config(values), null);
+
+        assertThat(report.verdict()).isEqualTo(Verdict.FAILED);
+        assertThat(report.reason()).isEmpty();
+    }
+
+    @Test
+    void committedFixedScenariosAreAllRunnable() throws Exception {
+        Path committed = Path.of(AgentConfig.DEFAULT_FIXED_SCENARIOS);
+
+        ScenarioSet set = ScenarioParser.parse(JSON.readTree(committed.toFile()),
+                ScenarioAgent.MAX_FIXED_SCENARIOS);
+
+        assertThat(set.rejected()).isEmpty();
+        assertThat(set.accepted()).hasSizeGreaterThanOrEqualTo(8)
+                .allSatisfy(s -> assertThat(s.id()).startsWith("R"))
+                .extracting(s -> s.id()).doesNotHaveDuplicates();
     }
 
     @Test

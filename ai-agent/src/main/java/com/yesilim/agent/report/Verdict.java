@@ -9,7 +9,12 @@ public enum Verdict {
     /** LLM'e ulaşılamadı ya da kullanılabilir senaryo üretilmedi; uygulama sınanmadı. */
     SKIPPED(0, "⏭️ Atlandı"),
     /** Uygulamaya ulaşılamadı ya da test ortamı kurulamadı. */
-    ERROR(2, "⚠️ Test ortamı hatası");
+    ERROR(2, "⚠️ Test ortamı hatası"),
+    /**
+     * LLM'den senaryo alınamadı ve bu çalıştırmada LLM zorunlu ({@code AGENT_REQUIRE_LLM}, CI'da {@code main}).
+     * Sabit senaryolar yine çalışır ve raporlanır, ama aşama eksik kaldığı için pipeline durur ve deploy yapılmaz.
+     */
+    INCOMPLETE(3, "⛔ Eksik: LLM'den senaryo alınamadı, pipeline durduruldu");
 
     private final int exitCode;
     private final String label;

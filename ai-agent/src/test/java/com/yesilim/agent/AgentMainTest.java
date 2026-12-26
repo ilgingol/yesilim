@@ -22,7 +22,7 @@ class AgentMainTest {
     private final PrintStream out = new PrintStream(console, true, StandardCharsets.UTF_8);
 
     private AgentConfig config() {
-        return AgentConfig.from(Map.of("AGENT_OUTPUT_DIR", dir.resolve("cikti").toString()));
+        return AgentConfig.from(Map.of("AGENT_OUTPUT_DIR", dir.resolve("cikti").toString(), "AGENT_FIXED_SCENARIOS", ""));
     }
 
     @Test
