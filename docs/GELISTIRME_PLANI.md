@@ -38,7 +38,7 @@ Duyurudaki her maddenin projede nerede karşılandığı: [GEREKSINIMLER.md](GER
 | 13 | 27 Ara | 4d. Hata günlüğü analizi | Bir aşama kırıldığında ayrı bir iş, o aşamanın test raporlarını ve günlüğünü LLM'e verip olası nedeni özet sayfasına yazar; "bilerek hata" ile denenir | 🔄 27 Ara: kod, testler ve CI işi hazır; yerelde bilerek kırılan testle LLM'siz ve Ollama ile denendi; Groq ve CI işi push ile |
 | 14 | 28 Ara | 5. Deploy | Dockerfile, Render'a otomatik deploy (yalnızca `main`'de ve tüm aşamalar yeşilse), deploy sonrası sağlık kontrolü, branch korumasında zorunlu kontroller | 🔄 27 Ara: Dockerfile, sağlık uçları, Deploy aşaması ve sağlık kontrolü hazır, yerelde konteynerle denendi; Render bağlantısı, secret'lar ve branch koruma push günü |
 | 15 | 29 Ara | 6. Belgeler | `docs/AI_AJAN.md` (ajan mimarisi), "Araç seçimleri ve alternatifler" (GitHub Actions/Jenkins, Selenium/Playwright, Groq/Gemini/Ollama …), GEREKSINIMLER.md'nin son hâli, kalan işlerin Issue kayıtları | 🔄 27 Ara: AI_AJAN.md, ARAC_SECIMLERI.md, GEREKSINIMLER.md ve sunum notları güncel; Ollama denemesi yapıldı ve belgelendi; Issue kayıtları push sırasında |
-| 16 | 30 Ara | 7. Vitrin | README rozetleri, şemalar, demo GIF, "bilerek hata" provası | ⏳ |
+| 16 | 30 Ara | 7. Vitrin | README rozetleri, şemalar, demo GIF, "bilerek hata" provası | 🔄 27 Ara: README yenilendi (rozetler, pipeline şeması, AI ajanı özeti, 6 ekran görüntüsü); duyuruya karşı kontrol yapıldı; "bilerek hata" provası GitHub'da push günü |
 | — | 31 Ara–5 Oca | Yedek | Duyuruya karşı son kontrol, sunum provası, son düzeltmeler | ⏳ |
 | — | 6 Oca | Teslim | | |
 

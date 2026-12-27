@@ -14,8 +14,8 @@ Araçların neden seçildiği ve alternatifleri: [ARAC_SECIMLERI.md](ARAC_SECIML
 | Web uygulaması | Spring Boot REST API + React arayüzü, tek jar; Render'da canlı | 🔄 Uygulama ve Docker imajı hazır · canlı yayın Render bağlantısından sonra |
 | JUnit | JUnit 5 + Mockito + AssertJ | ✅ |
 | Selenium | `e2e-tests/` – Selenium WebDriver, Page Object deseni | ✅ |
-| CI/CD platformu ve otomasyon aracı | GitHub Actions (`.github/workflows/ci.yml`), Maven, Docker Compose; gerekçe ve alternatifler [ARAC_SECIMLERI.md](ARAC_SECIMLERI.md#cicd-platformu-github-actions) | 🔄 Build → AI Agent Test hazır · Deploy Gün 14 |
-| Ücretsiz / yerel LLM | CI'da ücretsiz Groq API, yerelde Ollama; OpenAI uyumlu tek istemci, sağlayıcı ayarla değişir | 🔄 Kod hazır; Groq ve Ollama ile gerçek deneme bekliyor |
+| CI/CD platformu ve otomasyon aracı | GitHub Actions (`.github/workflows/ci.yml`), Maven, Docker Compose; gerekçe ve alternatifler [ARAC_SECIMLERI.md](ARAC_SECIMLERI.md#cicd-platformu-github-actions) | 🔄 Bütün aşamalar hazır ve yerelde denendi · GitHub'da ilk tam çalışma push günü |
+| Ücretsiz / yerel LLM | CI'da ücretsiz Groq API, yerelde Ollama; OpenAI uyumlu tek istemci, sağlayıcı ayarla değişir | 🔄 Ollama ile üç görev yerelde denendi ([sonuçlar](AI_AJAN.md#yerel-modelle-deneme-ollama)) · Groq CI'da ilk çalışmada |
 
 ## 2. CI/CD aşamaları
 
@@ -48,7 +48,7 @@ Araçların neden seçildiği ve alternatifleri: [ARAC_SECIMLERI.md](ARAC_SECIML
 
 | Madde | Karşılığı | Durum |
 |---|---|---|
-| Katmanlar arası etkileşim | `*IT.java`: Güvenlik → Controller → Service → Repository → DB gerçek Spring bağlamında | ✅ 154 test |
+| Katmanlar arası etkileşim | `*IT.java`: Güvenlik → Controller → Service → Repository → DB gerçek Spring bağlamında | ✅ 163 test |
 | Veritabanı entegrasyonu | Testcontainers ile **gerçek PostgreSQL** | ✅ Tüm entegrasyon testleri PostgreSQL 17'de; `DatabaseSchemaIT` migration'ları ve veritabanı kurallarını sınar |
 | Servis entegrasyonu | Hava ve şehir arama istemcilerinin HTTP seviyesinde testi: unit testlerde MockRestServiceServer, uygulamanın tamamında WireMock (`ExternalServicesIT`); ana servis çökünce, yavaşlayınca, anahtar reddedilince ve bozuk yanıt verince yedeğe geçiş; önbellek | ✅ |
 | API çağrıları ve veri akışı | MockMvc ile REST uçları: kayıt, giriş, JWT doğrulama, ekle, listele, güncelle, sula, sil, doğrulama hataları, 401/404/409 | ✅ |
@@ -72,8 +72,8 @@ Araçların neden seçildiği ve alternatifleri: [ARAC_SECIMLERI.md](ARAC_SECIML
 | Senaryoları uygulama üzerinde çalıştırmak | LLM'in senaryolarını ve 16 sabit senaryoyu çalışan uygulamanın API'sinde, her senaryo için yeni hesaplarla yürütür | ✅ Gün 10–11 |
 | Beklenmeyen davranış / potansiyel hata tespiti | 8 değişmez kural (5 kritik: 500, iç hata ayrıntısı, girişsiz erişim, rol ihlali, başkasının verisi); sapmaları LLM yorumlar. İlk çalıştırmada gerçek bir hata buldu (boş 401/403 yanıtları), düzeltildi | ✅ Gün 10 |
 | Sonuçları analiz edip anlamlı rapor üretmek | Markdown raporlar: çalıştırmanın özet sayfası, artifact ve PR yorumu (her commit'te güncellenir) | ✅ Gün 11–12 |
-| Hata durumunda logları inceleyip nedeni değerlendirmek | Bir aşama kırılınca ayrı iş: kırılan testleri, uygulama ve iş günlüklerini toplar, gizli değerleri maskeler, LLM'e olası nedenleri ve düzeltmeleri sordurur; kanıta dayanmayan öneriyi atar | ✅ Gün 13 (GitHub'da ilk çalışma bekliyor) |
-| Ücretsiz LLM API veya yerel model | Groq (CI'da, ücretsiz) + Ollama (yerelde, anahtarsız); OpenAI uyumlu tek istemci, sağlayıcı ayarla değişir | 🔄 Kod hazır; Groq ve Ollama ile gerçek deneme bekliyor |
+| Hata durumunda logları inceleyip nedeni değerlendirmek | Bir aşama kırılınca ayrı iş: kırılan testleri, uygulama ve iş günlüklerini toplar, gizli değerleri maskeler, LLM'e olası nedenleri ve düzeltmeleri sordurur; kanıta dayanmayan öneriyi atar | ✅ Gün 13; yerelde LLM'siz ve Ollama ile denendi (GitHub'da ilk çalışma bekliyor) |
+| Ücretsiz LLM API veya yerel model | Groq (CI'da, ücretsiz) + Ollama (yerelde, anahtarsız); OpenAI uyumlu tek istemci, sağlayıcı ayarla değişir | 🔄 Ollama ile denendi, denemede bulunan 5 sorun düzeltildi · Groq CI'da ilk çalışmada |
 | "Kod üretim aracı değil, aktif test ajanı" | Ajan pipeline'ın bir aşaması: kendisi senaryo üretir, çalıştırır, karar verir; kritik bulguda pipeline durur ve deploy yapılmaz | ✅ |
 
 ### 2.6 Deploy

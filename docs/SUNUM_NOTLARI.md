@@ -73,3 +73,18 @@ günlükler LLM'e gitmeden önce taranır; şifre, anahtar ve belirteçler `***`
 **Neden Jenkins değil de GitHub Actions, neden Playwright değil de Selenium?**
 Kısaca: GitHub Actions kurulum ve sunucu gerektirmiyor, kodla aynı yerde; Selenium duyurunun gereği ve Java'da
 standart. Bütün araçların karşılaştırması: [ARAC_SECIMLERI.md](ARAC_SECIMLERI.md).
+
+**Deploy'un başarılı olduğunu nasıl anlıyorsunuz?**
+Deploy aşaması Render'a "yayına al" deyip bitmiyor. Uygulamanın `/actuator/info` ucundaki commit kimliği yeni commit
+olana ve `/actuator/health` "UP" diyene kadar bekliyor, sonra arayüzün açıldığını ve API'nin giriş istediğini
+deniyor. Render yeni sürüm sağlıklı olana kadar eskisini sunduğu için yalnızca "UP" görmek yetmez; eski sürüm hâlâ
+yayındaysa aşama kırılır ([CI_CD.md](CI_CD.md#deploy)).
+
+**Yayına çıkan paket, test edilen paketin aynısı mı?**
+Evet. Jar Build aşamasında bir kez üretiliyor; E2E ve AI ajanı bu jar'ı sınıyor, Docker imajı da bu jar'dan,
+yeniden derlenmeden üretiliyor. Render imajı kendisi derlemiyor, pipeline'ın gönderdiği imajı çekiyor.
+
+**İnternet olmadan AI ajanı çalışır mı?**
+Evet, yerel modelle (Ollama, Qwen 2.5 7B). Ajan sağlayıcıyı yalnızca ayarla değiştiriyor. Yerel modelle yapılan
+denemede küçük modelin hataları ajanın beş yeni denetimine dönüştü; ayrıntı:
+[AI_AJAN.md](AI_AJAN.md#yerel-modelle-deneme-ollama).

@@ -1028,6 +1028,41 @@ zorunlu kontrolleri push günü birlikte yapılacak. Gün 14 kendi branch'inde (
 - GitHub: `RENDER_DEPLOY_HOOK_URL` secret'ı, `APP_URL` değişkeni, branch korumasında zorunlu kontroller.
 - Canlıda ilk deploy ve sağlık kontrolünün çıktısı belgelere eklenecek.
 
+## 27 Aralık 2026 – Gün 16: Vitrin ve son kontrol
+
+Kendi branch'inde (`feature/vitrin`).
+
+### Yapılanlar
+
+- **README:** ilk ekranda projenin ne olduğu görünsün diye baştan düzenlendi: rozetler (pipeline durumu, test
+  sayıları, kapsam, sürümler), "Bir bakışta" tablosu, GitHub'ın çizdiği pipeline şeması (Mermaid), AI ajanının üç
+  görevi ve bulduğu gerçek hata, ekran görüntüleri. Eskimiş "Mevcut durum" bölümü (AI ve Deploy "planlandı"
+  diyordu) kaldırıldı.
+- **Ekran görüntüleri** (`docs/gorseller/`): Bugün paneli (masaüstü ve telefon), bitkiler, bitki detayı, takvim,
+  istatistik. Uygulama E2E ortamında (PostgreSQL + sahte hava servisi) açıldı, demo hesabı ve bitkileri API ile
+  oluşturuldu, Rize'nin yağmurlu tahmini seçildi ki yağmurda erteleme ve kış dönemi ekranda görünsün; takvim ve
+  istatistik dolu görünsün diye geçici veritabanına geçmiş bakım kayıtları eklendi. Görüntüler başsız Chrome'la
+  (Selenium) alındı. Gerçek kişi ya da hesap bilgisi yok.
+- **Duyuruya karşı kontrol:** `GEREKSINIMLER.md` baştan sona gözden geçirildi; eskimiş satırlar (entegrasyon test
+  sayısı, LLM denemesi, pipeline durumu) güncellendi. Kalan bütün 🔄 maddeler yalnızca push gününe bağlı: canlı yayın,
+  Groq ile ilk çalışma, GitHub'da ilk tam çalışma.
+- **Sunum notları:** deploy doğrulaması, yayına çıkan paketin sınanan paketle aynı olması ve internetsiz (Ollama)
+  çalışma için üç soru eklendi.
+
+### Kararlar
+
+| Karar | Gerekçe |
+|---|---|
+| Ekran görüntüleri sabit dosya, üretme betiği repoda değil | Görüntüler nadiren değişir; betik test kodu gibi bakım ister ama bir gereksinimi karşılamaz. Nasıl üretildikleri burada yazılı |
+| Demo GIF'i yerine ekran görüntüleri | Hareketli görüntü README'yi ağırlaştırır; asıl hareketli gösterim sunumdaki canlı demo ve GitHub Actions'taki "bilerek hata" provası |
+| Test sayısı ve kapsam rozetleri sabit | Ücretsiz dinamik rozet servisi ek hesap ya da token ister; sayılar her aşama sonunda belgelerle birlikte güncelleniyor. Pipeline rozeti GitHub'dan canlı geliyor |
+
+### Bekleyenler (push günü)
+
+- Günlerin ayrı branch ve PR'larla gönderilmesi, Issue kayıtları; Render kurulumu, secret'lar, branch koruma.
+- Pipeline'ın GitHub'da ilk tam çalışması (Groq, PR yorumları, Deploy) ve "bilerek hata" provası; sonuçların
+  belgelere eklenmesi.
+
 ## 29 Aralık 2026 – Push günü: Günler GitHub'a
 
 Bekleyen günler gün gün ayrı branch, Issue ve Pull Request'le gönderildi; her PR'ı CI yeşil olunca kullanıcı birleştirdi
