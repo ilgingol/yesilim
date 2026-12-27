@@ -1,0 +1,9 @@
+# Yeşilim AI ajanı için yerel model: Qwen 2.5 7B, geniş bağlam penceresiyle.
+#
+# Ollama modeli varsayılan olarak 4096 token'lık bir pencereyle açar ve sığmayan mesajın baş tarafını keser. Ajanın en
+# uzun mesajı (eksik test analizi) yaklaşık 5 bin token; kesilen kısım talimatın kendisi olunca model ne istendiğini
+# bilmeden cevap verir. 16 bin token, 7B modelle birlikte 8 GB ekran kartı belleğine sığar.
+#
+# Kurulum (bir kez):  ollama create yesilim-qwen -f ollama/Modelfile
+FROM qwen2.5:7b
+PARAMETER num_ctx 16384
