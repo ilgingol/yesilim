@@ -80,6 +80,16 @@ class FailureAgentTest {
     }
 
     @Test
+    void anAnswerThatIgnoresTheInstructionIsReportedNotSilentlyEmpty() {
+        LLM.stubFor(post("/v1/chat/completions").willReturn(okJson(FailureFixtures.completion("{\"ozet\":\"testler\"}"))));
+
+        FailureReport report = run(Map.of("LLM_API_KEY", "test"), FailureFixtures.evidence(dir));
+
+        assertThat(report.causes()).isEmpty();
+        assertThat(report.note()).contains("'causes' listesi yok", "gelen alanlar: ozet");
+    }
+
+    @Test
     void withoutEvidenceTheLlmIsNotAsked() {
         FailureReport report = run(Map.of("LLM_API_KEY", "test"), dir.resolve("bos"));
 

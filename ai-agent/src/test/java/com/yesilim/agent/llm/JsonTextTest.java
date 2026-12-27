@@ -28,6 +28,26 @@ class JsonTextTest {
     }
 
     @Test
+    void requireArrayReturnsTheListTheInstructionAskedFor() {
+        assertThat(JsonText.requireArray(JsonText.parseObject("{\"causes\": [1, 2]}"), "causes")).hasSize(2);
+        assertThat(JsonText.requireArray(JsonText.parseObject("{\"causes\": []}"), "causes")).isEmpty();
+    }
+
+    @Test
+    void requireArrayReportsAnAnswerThatIgnoredTheInstruction() {
+        // Ollama'nın küçük bağlam penceresinde talimat kesilince model mesajı özetledi: istenen liste yoktu.
+        assertThatThrownBy(() -> JsonText.requireArray(JsonText.parseObject(
+                "{\"gaps\": [], \"securityRules\": {}, \"irrigationRules\": {}}"), "missingTests"))
+                .isInstanceOf(LlmException.class)
+                .hasMessage("LLM yanıtı beklenen biçimde değil: 'missingTests' listesi yok "
+                        + "(gelen alanlar: gaps, securityRules, irrigationRules)");
+        assertThatThrownBy(() -> JsonText.requireArray(JsonText.parseObject("{\"causes\": \"yok\"}"), "causes"))
+                .hasMessageContaining("'causes' listesi yok");
+        assertThatThrownBy(() -> JsonText.requireArray(JsonText.parseObject("{}"), "reviews"))
+                .hasMessage("LLM yanıtı beklenen biçimde değil: 'reviews' listesi yok");
+    }
+
+    @Test
     void rejectsBrokenJson() {
         assertThatThrownBy(() -> JsonText.parseObject("{\"a\": [1, 2}"))
                 .isInstanceOf(LlmException.class).hasMessageContaining("bozuk");

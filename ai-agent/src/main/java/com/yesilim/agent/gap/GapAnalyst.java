@@ -1,6 +1,7 @@
 package com.yesilim.agent.gap;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.yesilim.agent.llm.JsonText;
 import com.yesilim.agent.llm.LlmClient;
 import com.yesilim.agent.prompt.PromptLibrary;
 
@@ -48,7 +49,7 @@ public class GapAnalyst {
         Map<String, Integer> perGap = new HashMap<>();
         List<GapFinding> findings = new ArrayList<>();
         int rejected = 0;
-        for (JsonNode node : root.path("missingTests")) {
+        for (JsonNode node : JsonText.requireArray(root, "missingTests")) {
             String ref = node.path("ref").asText("").trim();
             String missingCase = node.path("case").asText("").trim();
             boolean grounded = refs.contains(ref) && !missingCase.isEmpty();
