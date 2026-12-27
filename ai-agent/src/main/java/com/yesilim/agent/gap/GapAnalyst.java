@@ -16,8 +16,10 @@ import java.util.stream.Collectors;
 
 /**
  * Testsiz kalan metotları, kodlarını ve ilgili mevcut testlerin adlarını LLM'e verip eksik test durumlarını
- * önerttirir. LLM'in her önerisi denetlenir: mesajda verilmiş bir eksiğe dayanmayan, boş ya da sınırı aşan öneriler
- * atılır ve sayısı raporlanır. Böylece rapor yalnızca kapsam raporunda kanıtı olan önerileri içerir.
+ * önerttirir. LLM'in her önerisi denetlenir: mesajda verilmiş bir eksiğe dayanmayan, boş, sınırı aşan ya da önerdiği
+ * test o eksiğin sınıfına ait olmayan öneriler atılır ve sayısı raporlanır. Böylece rapor yalnızca kapsam raporunda
+ * kanıtı olan önerileri içerir. (Küçük yerel modellerle yapılan denemede bir öneri doğru kimliği taşıyıp başka bir
+ * sınıfın testini önerdi; son kural bunun için var.)
  */
 public class GapAnalyst {
 
@@ -45,14 +47,15 @@ public class GapAnalyst {
         String message = message(gaps, tests, sourceRoot, rules);
         JsonNode root = llm.completeJson(
                 PromptLibrary.load("eksik-test", Map.of("maxFindings", String.valueOf(MAX_FINDINGS))), message);
-        Set<String> refs = gaps.stream().map(CoverageGap::ref).collect(Collectors.toSet());
+        Map<String, CoverageGap> byRef = gaps.stream().collect(Collectors.toMap(CoverageGap::ref, g -> g));
         Map<String, Integer> perGap = new HashMap<>();
         List<GapFinding> findings = new ArrayList<>();
         int rejected = 0;
         for (JsonNode node : JsonText.requireArray(root, "missingTests")) {
             String ref = node.path("ref").asText("").trim();
             String missingCase = node.path("case").asText("").trim();
-            boolean grounded = refs.contains(ref) && !missingCase.isEmpty();
+            String test = node.path("test").asText("").trim();
+            boolean grounded = byRef.containsKey(ref) && !missingCase.isEmpty() && belongsTo(test, byRef.get(ref));
             if (!grounded || findings.size() >= MAX_FINDINGS || perGap.getOrDefault(ref, 0) >= MAX_PER_GAP) {
                 rejected++;
                 continue;
@@ -61,11 +64,20 @@ public class GapAnalyst {
             String priority = node.path("priority").asText("").trim();
             String technique = node.path("technique").asText("").trim();
             findings.add(new GapFinding(ref, PRIORITIES.contains(priority) ? priority : "ORTA", missingCase,
-                    node.path("why").asText("").trim(), node.path("test").asText("").trim(),
+                    node.path("why").asText("").trim(), test,
                     TECHNIQUES.contains(technique) ? technique : "DIGER"));
         }
         findings.sort(Comparator.comparingInt(GapFinding::rank).thenComparing(GapFinding::ref));
         return new Result(findings, root.path("summary").asText("").trim(), rejected);
+    }
+
+    /** Önerilen test (ör. {@code CalendarServiceTest.x}) eksiği olan sınıfa mı ait? Test adı verilmediyse sorun yok. */
+    static boolean belongsTo(String test, CoverageGap gap) {
+        if (test.isEmpty()) {
+            return true;
+        }
+        String testClass = test.contains(".") ? test.substring(0, test.indexOf('.')) : test;
+        return testClass.contains(TestCatalog.stem(gap.outerClass()));
     }
 
     static String message(List<CoverageGap> gaps, TestCatalog tests, Path sourceRoot, String rules) {

@@ -61,9 +61,14 @@ public record TestCatalog(Map<String, List<String>> testsByClass) {
      * {@code Calendar}'dır; {@code CalendarServiceTest} ve {@code CalendarApiIT} ikisi de gelir. Sınıfın kendi adıyla
      * başlayanlar önce gelir; LLM'in bağlamı sınırlı olduğu için en fazla {@value #MAX_RELATED} sınıf döner.
      */
-    public Map<String, List<String>> relatedTo(String className) {
+    /** Sınıf adının kökü: rol eki atılır ({@code CalendarService} → {@code Calendar}). */
+    public static String stem(String className) {
         String stem = ROLE_SUFFIX.matcher(className).replaceAll("");
-        String key = stem.isEmpty() ? className : stem;
+        return stem.isEmpty() ? className : stem;
+    }
+
+    public Map<String, List<String>> relatedTo(String className) {
+        String key = stem(className);
         Map<String, List<String>> related = new LinkedHashMap<>();
         testsByClass.keySet().stream()
                 .filter(cls -> cls.contains(key))

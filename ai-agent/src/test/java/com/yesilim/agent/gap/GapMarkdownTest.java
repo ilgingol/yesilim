@@ -32,7 +32,8 @@ class GapMarkdownTest {
                         + "`CalendarServiceTest.past` | Sınır değer |")
                 .contains("| ⚪ Düşük | G02 `ResilientWeatherService.TtlCache.put` | Dolu önbellek | Savunma |  | Diğer |")
                 .contains("> Takvim riskli.")
-                .contains("_LLM'in 1 önerisi, verilen eksiklerden birine dayanmadığı ya da sınırı aştığı için atıldı._")
+                .contains("_LLM'in 1 önerisi, verilen eksiklerden birine dayanmadığı, başka bir sınıfın testini önerdiği ya da "
+                        + "sınırı aştığı için atıldı._")
                 .contains("| G02 | `ResilientWeatherService.TtlCache.put` | 121–130 | 3 | 5 |");
     }
 

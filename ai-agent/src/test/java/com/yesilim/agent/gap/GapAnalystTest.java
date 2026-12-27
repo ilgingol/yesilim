@@ -51,7 +51,7 @@ class GapAnalystTest {
         GapAnalyst.Result result = analyze("""
                 {"missingTests":[
                   {"ref":"G02","priority":"ORTA","case":"Önbellek doluyken yeni kayıt","why":"Satır 26 hiç çalışmadı",
-                   "test":"ResilientWeatherServiceTest.fullCacheEvictsOldest","technique":"SINIR_DEGER"},
+                   "test":"CalendarServiceTest.fullCacheEvictsOldest","technique":"SINIR_DEGER"},
                   {"ref":"G01","priority":"YUKSEK","case":"Geçmiş tarihli sulama atlanır","why":"Satır 11 dalı",
                    "test":"CalendarServiceTest.pastWateringIsSkipped","technique":"KARAR_TABLOSU"}],
                  "summary":"En riskli eksik takvimde."}""");
@@ -74,6 +74,33 @@ class GapAnalystTest {
 
         assertThat(result.findings()).extracting(GapFinding::missingCase).containsExactly("Gerçek eksik");
         assertThat(result.rejected()).isEqualTo(3);
+    }
+
+    @Test
+    void dropsSuggestionsThatProposeAnotherClassesTest() throws Exception {
+        // Ollama (Qwen 2.5 7B) denemesinde görüldü: doğru kimlik, ama başka bir sınıfın testi.
+        GapAnalyst.Result result = analyze("""
+                {"missingTests":[
+                  {"ref":"G02","case":"Boylam -180 ile 180 arasında olmalı","test":"AccountApiControllerTest.checkLongitude"},
+                  {"ref":"G01","case":"Geçmiş tarih atlanır","test":"CalendarApiIT.pastDatesAreSkipped"},
+                  {"ref":"G01","case":"Adı verilmemiş test"}]}""");
+
+        assertThat(result.findings()).extracting(GapFinding::missingCase)
+                .containsExactly("Geçmiş tarih atlanır", "Adı verilmemiş test");
+        assertThat(result.rejected()).isEqualTo(1);
+    }
+
+    @Test
+    void aTestBelongsToTheClassWhoseNameStemItCarries() throws Exception {
+        CoverageGap calendar = CoverageReport.parse(GapFixtures.coverage(dir)).top(1).get(0);
+
+        assertThat(GapAnalyst.belongsTo("CalendarServiceTest.x", calendar)).isTrue();
+        assertThat(GapAnalyst.belongsTo("CalendarApiIT.x", calendar)).isTrue();
+        assertThat(GapAnalyst.belongsTo("CalendarServiceTest", calendar)).isTrue();
+        assertThat(GapAnalyst.belongsTo("", calendar)).isTrue();
+        assertThat(GapAnalyst.belongsTo("TodayServiceTest.x", calendar)).isFalse();
+        assertThat(TestCatalog.stem("AccountApiController")).isEqualTo("Account");
+        assertThat(TestCatalog.stem("Service")).isEqualTo("Service");
     }
 
     @Test

@@ -44,8 +44,8 @@ public final class GapMarkdown {
             md.append("> ").append(report.note()).append("\n\n");
         }
         if (report.rejected() > 0) {
-            md.append("_LLM'in ").append(report.rejected())
-                    .append(" önerisi, verilen eksiklerden birine dayanmadığı ya da sınırı aştığı için atıldı._\n\n");
+            md.append("_LLM'in ").append(report.rejected()).append(" önerisi, verilen eksiklerden birine dayanmadığı, ")
+                    .append("başka bir sınıfın testini önerdiği ya da sınırı aştığı için atıldı._\n\n");
         }
         if (!report.gaps().isEmpty()) {
             md.append("<details><summary>Testsiz kalan metotlar (kapsam raporundan)</summary>\n\n")

@@ -33,7 +33,8 @@ Kullanıcı mesajında, pipeline'da kırılan testler (JUnit raporlarından) ve 
 4. Güven: kanıt nedeni doğrudan gösteriyorsa `YUKSEK`; güçlü bir ipucu varsa `ORTA`; tahminse `DUSUK`.
 5. Düzeltme somut olsun: hangi dosyada, hangi ayarda, ne değişmeli. Kanıt yetmiyorsa önce neye bakılacağını yaz.
 6. En fazla {{maxCauses}} neden; en olası olan önce.
-7. Türkçe yaz; kod, sınıf ve dosya adlarını olduğu gibi bırak.
+7. Aşağıdaki örnek yalnızca **biçimi** gösterir; içeriğini kopyalama. Her neden mesajdaki kanıttan çıkmalı.
+8. Türkçe yaz; kod, sınıf ve dosya adlarını olduğu gibi bırak.
 
 # Çıktı biçimi
 
