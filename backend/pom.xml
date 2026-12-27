@@ -49,6 +49,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
+        <!-- Deploy sonrası sağlık kontrolü: yalnızca /actuator/health ve /actuator/info açılır (actuator.properties) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
         <!-- Güvenlik: Spring Security; API için JWT (OAuth2 Resource Server, Nimbus), web için oturum -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
