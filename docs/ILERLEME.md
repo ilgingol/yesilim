@@ -924,6 +924,50 @@ ikisini de yavaşlatacaktı; belge yazmak internet gerektirmiyor.
 
 ### Bekleyenler
 
-- Ollama denemesinden sonra gerçek sonuçlar (örnek çıktı, hız, kalite) `AI_AJAN.md` ve `ARAC_SECIMLERI.md`'ye eklenecek.
 - Gün 14 (deploy) bitince `ARAC_SECIMLERI.md`'nin Render bölümü ve `GEREKSINIMLER.md`'nin deploy satırları güncellenecek.
 
+## 27 Aralık 2026 – Ollama ile yerel model denemesi
+
+Gün 12 ve 13 yerelde yalnızca LLM'siz denenmişti (Groq anahtarı yalnızca GitHub Secrets'ta). Ollama ve Qwen 2.5 7B
+kurulunca ajanın üç görevi de yerel modelle, gerçek uygulamaya ve gerçek raporlara karşı çalıştırıldı.
+
+### Sonuçlar
+
+| Görev | Süre | Sonuç |
+|---|---|---|
+| Hata analizi (bilerek kırılan 2 test; deneme sonrası silindi) | 27 sn | İkisinde de doğru neden türü ve doğru satır |
+| Eksik test analizi (393 testlik gerçek kapsam raporu) | ~110 sn | 5 öneri rapora girdi, 3'ü denetimde atıldı |
+| Senaryo testi (E2E ortamı + uygulama) | 93–339 sn | 12 üretilen + 16 sabit senaryo; her çalıştırmada 0 kritik bulgu |
+
+### Bulunan sorunlar ve düzeltmeler
+
+- **Bağlam kesilmesi:** Ollama varsayılan 4096 token'lık pencereye sığmayan 4699 token'lık mesajın başını kesti
+  (Ollama günlüğü: `truncating input prompt limit=2050`). Talimatı görmeyen model özet döndürdü; ajan bunu sessizce
+  "0 öneri" saydı. → `ai-agent/ollama/Modelfile` (16384 token) ve `JsonText.requireArray`: istenen liste yoksa
+  "LLM yanıtı beklenen biçimde değil (gelen alanlar: …)" notu.
+- **Örneği kopyalama:** Model talimattaki örnek öneriyi aynen yazdı. → Örnek başka bir alandan alındı; üç talimata
+  "örnek yalnızca biçimi gösterir" kuralı.
+- **Başka sınıfın testi:** Doğru kimlikle yanlış sınıfın testi önerildi. → `GapAnalyst.belongsTo`: önerilen test
+  sınıfının adı, eksiği olan sınıfın kökünü (`CalendarService` → `Calendar`) içermeli.
+- **Gövdeli GET:** "Geçersiz tarih" GET gövdesine yazıldı; sunucu okumadığı için 8 boş uyarı. → Gövdeli `GET`/`DELETE`
+  reddediliyor; talimata benzer senaryoları birleştirme kuralı.
+- **Uydurma yer tutucu:** `/api/questions/{id}` ajanı rapor yazamadan düşürdü (`URI` hatası). En ciddi bulgu: CI'da
+  aşama nedeni görünmeden kırılırdı. → Bilinmeyen yer tutucu, ilk adımda `{prev.id}` ve geçersiz karakterli yol
+  çalıştırılmadan reddediliyor.
+
+Ajan testleri 212'den 227'ye çıktı; kapsam %96,9 satır, %91,9 dal.
+
+### Kararlar
+
+| Karar | Gerekçe |
+|---|---|
+| Bağlam ayarı repoda (`Modelfile`) | Herkes ve sunum aynı ayarla çalışsın; varsayılanla ajan sessizce kötü sonuç veriyordu |
+| Küçük modelin hataları koda denetim olarak eklendi, talimata da kural olarak | Talimat modeli yönlendirir ama garanti vermez; garantiyi denetim verir. Büyük model bu hataları daha seyrek yapar, ama bir gün yapabilir |
+| CI'da Groq kalıyor | 7B model çalışıyor ama daha yavaş ve daha yüzeysel; Ollama internetsiz gösterim ve yedek için |
+| Yavaşlık "test ortamı hatası" olarak kaldı | Bellek dolunca bir çalıştırmada uygulamaya ulaşılamadı; ajan bunu doğru sınıflandırdı (çıkış kodu 2), kod değişikliği gerekmedi |
+
+### Ders
+
+Bir çalıştırmanın sonucu eski raporla karıştı: çöken çalıştırma yeni rapor yazmadığı için bir önceki "zaman aşımı"
+raporu okundu. Denemelerde rapor klasörü her çalıştırmadan önce temizlendi; ajanın artık bu yüzden çökmemesi de
+sorunun kaynağını kapattı.
