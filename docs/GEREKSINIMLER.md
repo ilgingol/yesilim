@@ -11,7 +11,7 @@ Araçların neden seçildiği ve alternatifleri: [ARAC_SECIMLERI.md](ARAC_SECIML
 | Duyurudaki madde | Projede karşılığı | Durum |
 |---|---|---|
 | Java | Java 21, Spring Boot 3.5 (`backend/`, `e2e-tests/`, `ai-agent/`) | ✅ |
-| Web uygulaması | Spring Boot REST API + React arayüzü, tek jar; Render'da canlı | 🔄 Uygulama hazır · canlı yayın Gün 14 |
+| Web uygulaması | Spring Boot REST API + React arayüzü, tek jar; Render'da canlı | 🔄 Uygulama ve Docker imajı hazır · canlı yayın Render bağlantısından sonra |
 | JUnit | JUnit 5 + Mockito + AssertJ | ✅ |
 | Selenium | `e2e-tests/` – Selenium WebDriver, Page Object deseni | ✅ |
 | CI/CD platformu ve otomasyon aracı | GitHub Actions (`.github/workflows/ci.yml`), Maven, Docker Compose; gerekçe ve alternatifler [ARAC_SECIMLERI.md](ARAC_SECIMLERI.md#cicd-platformu-github-actions) | 🔄 Build → AI Agent Test hazır · Deploy Gün 14 |
@@ -23,8 +23,8 @@ Araçların neden seçildiği ve alternatifleri: [ARAC_SECIMLERI.md](ARAC_SECIML
 
 | Madde | Karşılığı | Durum |
 |---|---|---|
-| Akış: Code Commit → Build → Unit → Integration → E2E → AI Agent → Deploy | Pipeline'da her aşama ayrı job; sıra `needs:` ile zorunlu; paket Build'de bir kez üretilir, sonraki aşamalar aynı jar'ı sınar | 🔄 Deploy Gün 14 |
-| Herhangi bir aşamada hata → süreç durur, deploy edilmez | `needs:` zinciri: önceki job kırılırsa sonrakiler çalışmaz; deploy en sonda | 🔄 Gün 14'te uçtan uca |
+| Akış: Code Commit → Build → Unit → Integration → E2E → AI Agent → Deploy | Pipeline'da her aşama ayrı job; sıra `needs:` ile zorunlu; paket Build'de bir kez üretilir, sonraki aşamalar aynı jar'ı sınar | 🔄 Deploy aşaması hazır, Render bağlantısı bekliyor |
+| Herhangi bir aşamada hata → süreç durur, deploy edilmez | `needs:` zinciri: önceki job kırılırsa sonrakiler çalışmaz; deploy en sonda ve yalnızca `main`'de | 🔄 Zincir hazır · uçtan uca GitHub'da ilk çalışmada |
 | Hatanın raporlanması | GitHub Actions'ta kırmızı aşama + her aşamanın sonuç tablosu + test raporu artifact'ları + PR'a AI ajanı yorumu | ✅ (GitHub'da ilk çalışma bekliyor) |
 
 ### 2.1 Code Commit
@@ -80,10 +80,10 @@ Araçların neden seçildiği ve alternatifleri: [ARAC_SECIMLERI.md](ARAC_SECIML
 
 | Madde | Karşılığı | Durum |
 |---|---|---|
-| Otomatik build | Ayrı **Build** aşaması: Maven ile tek jar (React derlemesi içinde), bir kez üretilir; sonraki aşamalar aynısını sınar | 🔄 Build aşaması hazır · Docker imajı Gün 14 |
-| Paketleme ve dağıtım | Dockerfile → Docker imajı | ⏳ Gün 14 |
-| Test/canlı ortama deploy | Render'a otomatik deploy (yalnızca tüm aşamalar yeşilse, yalnızca `main`'de) | ⏳ Gün 14 |
-| Deploy'un başarılı olduğunun doğrulanması | Deploy sonrası sağlık kontrolü: `/actuator/health` ve ana sayfa yanıt veriyor mu | ⏳ Gün 14 |
+| Otomatik build | Ayrı **Build** aşaması: Maven ile tek jar (React derlemesi içinde), bir kez üretilir; sonraki aşamalar aynısını sınar | ✅ |
+| Paketleme ve dağıtım | `Dockerfile`: sınanan jar'ı yeniden derlemeden paketler (JRE, root olmayan kullanıcı, katmanlı); imaj `ghcr.io`'ya commit etiketiyle gönderilir | ✅ yerelde denendi (E2E ve ajan konteynere karşı geçti) |
+| Test/canlı ortama deploy | Render'a otomatik deploy: yalnızca `main`'de ve tüm aşamalar yeşilse; deploy hook'una commit'e sabitlenmiş imaj verilir | 🔄 Pipeline hazır · Render hesabı bağlanacak |
+| Deploy'un başarılı olduğunun doğrulanması | `saglik_kontrolu.sh`: yayındaki commit yeni commit mi, `/actuator/health` `UP` mı; duman testi (arayüz, API korumalı, iç bilgi kapalı). Doğrulanamazsa aşama kırılır | 🔄 Betik yerelde denendi · canlıda ilk deploy'da |
 
 ## 3. Kazanılması hedeflenen yetkinlikler
 

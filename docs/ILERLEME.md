@@ -972,6 +972,62 @@ Bir çalıştırmanın sonucu eski raporla karıştı: çöken çalıştırma ye
 raporu okundu. Denemelerde rapor klasörü her çalıştırmadan önce temizlendi; ajanın artık bu yüzden çökmemesi de
 sorunun kaynağını kapattı.
 
+## 27 Aralık 2026 – Gün 14: Deploy (yerelde)
+
+Kararlaştırıldığı gibi her şey önce yerelde bitiriliyor; Render hesabının bağlanması, secret'lar ve branch korumanın
+zorunlu kontrolleri push günü birlikte yapılacak. Gün 14 kendi branch'inde (`feature/deploy`), sonda ayrı bir PR.
+
+### Yapılanlar
+
+- **Sağlık uçları:** Spring Boot Actuator eklendi; yalnızca `/actuator/health` (veritabanı dahil, ayrıntısız
+  `{"status":"UP"}`) ve `/actuator/info` (uygulamanın adı ve yayındaki commit) açık. Ayar ayrı bir dosyada
+  (`actuator.properties`); testler de aynı dosyayı yüklüyor. `ActuatorIT` (9 test): sağlık ucu girişsiz ve gerçek
+  PostgreSQL'le `UP`, ayrıntı yok; sürüm ucu commit'i gösteriyor; `env`, `configprops`, `beans`, `metrics`,
+  `loggers`, `heapdump` ve bileşen ayrıntısı `404`.
+- **`Dockerfile`:** derleme yapmıyor, Build aşamasının sınanan jar'ını paketliyor. İki aşamalı: jar Spring Boot
+  katmanlarına ayrılıyor (bağımlılıklar ayrı katmanda, uygulama katmanı ~2,5 MB), çalışma imajı yalnızca JRE
+  (`eclipse-temurin:21-jre-alpine`), root olmayan kullanıcı, bellek sınırına uyan JVM ayarı, Docker sağlık denetimi.
+  Commit kimliği `APP_COMMIT` olarak imaja yazılıyor. `.dockerignore` yalnızca jar'ı gönderiyor.
+- **Deploy aşaması (`ci.yml`):** yalnızca `main`'e push'ta ve AI Agent Test'e kadar her şey yeşilse. Ayar
+  denetimi → jar'ı al → imajı oluştur, `ghcr.io/ilgingol/yesilim:<commit>` ve `latest` olarak gönder → Render deploy
+  hook'una `imgURL` ile tam olarak bu imajı ver → sağlık kontrolü. Deploy'lar sırayla (`concurrency`); Hata Analizi
+  Deploy kırılınca da çalışıyor.
+- **`saglik_kontrolu.sh`:** yayındaki commit yeni commit olana ve sağlık `UP` olana kadar bekliyor (15 dk), sonra duman
+  testi (arayüz açılıyor, `/api/plants` giriş istemeden `401` ve RFC 7807 gövdesi, `/actuator/env` `404`). Sonuç
+  özet sayfasına tablo olarak.
+- Belgeler: `CI_CD.md`'ye Deploy bölümü ve bir kerelik kurulum listesi, `MIMARI.md` API tablosu, `TEST_STRATEJISI.md`,
+  `GEREKSINIMLER.md` deploy satırları, `ARAC_SECIMLERI.md`, README'de Docker ile çalıştırma.
+
+### Nasıl denendi
+
+| Deneme | Sonuç |
+|---|---|
+| İmaj E2E ortamına (PostgreSQL + WireMock) bağlanıp konteynerde çalıştırıldı | 16 sn'de açıldı; sağlık `UP`, sürüm doğru commit, `/actuator/env` `404`, süreç `yesilim` kullanıcısıyla; Docker durumu `healthy` |
+| 11 Selenium senaryosu konteynere karşı | 11/11 geçti |
+| AI ajanının 16 sabit senaryosu konteynere karşı | 54/54 adım, kritik bulgu yok |
+| `saglik_kontrolu.sh`: doğru sürüm / eski sürüm yayında / sunucu kapalı | geçti / kırıldı / kırıldı (beklendiği gibi) |
+| Backend `mvn verify` (Actuator eklendikten sonra) | 239 unit + 163 entegrasyon testi geçti, kapsam kapıları tamam (birleşik satır kapsamı %98,7) |
+| Deploy isteği adımı, CI'daki hâliyle sahte bir deploy hook'una karşı | İstek `?key=…&imgURL=ghcr.io%2filgingol%2fyesilim%3a<commit>`; Render belgesindeki biçimle aynı |
+
+### Kararlar
+
+| Karar | Gerekçe |
+|---|---|
+| İmajı pipeline üretir, Render değil | Render Dockerfile'dan kendisi de derleyebilir; o zaman yayına çıkan paket testlerden geçen paket olmazdı. Hazır imaj + `imgURL` ile yayına çıkan şey tam olarak sınanan jar |
+| Sağlık kontrolü commit'i de karşılaştırır | Render yeni sürüm sağlıklı olana kadar eskisini sunar; yalnızca `UP` görmek, deploy başarısız olsa da "geçti" dedirtebilirdi. Yerelde "eski sürüm yayında" durumu bu yüzden ayrıca denendi |
+| Actuator yalnızca iki uçla | Sağlık kontrolü için yeterli; `env`, `heapdump` gibi uçlar gizli bilgi sızdırabilir. Kapalı oldukları testle güvence altında |
+| Ayar eksikse Deploy kırılır, atlanmaz | AI aşamasındaki ilkeyle aynı: "deploy yapılmadı" sessizce yeşil görünmemeli. Render bağlanmadan `main`'e merge edilmeyecek |
+| Canlı ortamın gizli bilgileri GitHub'a girmez | Veritabanı şifresi, `JWT_SECRET`, OpenWeatherMap anahtarı doğrudan Render'ın ortam değişkenlerinde; pipeline yalnızca deploy hook'unu bilir |
+| Registry olarak ghcr.io | Açık repolar için ücretsiz, ayrı hesap ve anahtar gerektirmiyor (`GITHUB_TOKEN` yetiyor) |
+| `jq` yerine `curl -G --data-urlencode` | Adım hem GitHub'ın sunucusunda hem yerelde aynı çalışsın; ek araç bağımlılığı yok |
+
+### Bekleyenler (push günü)
+
+- Render: PostgreSQL ve web servisi ("Existing Image", Health Check Path `/actuator/health`, Auto-Deploy kapalı,
+  ortam değişkenleri). İlk deploy'dan sonra ghcr.io paketini açık yapmak.
+- GitHub: `RENDER_DEPLOY_HOOK_URL` secret'ı, `APP_URL` değişkeni, branch korumasında zorunlu kontroller.
+- Canlıda ilk deploy ve sağlık kontrolünün çıktısı belgelere eklenecek.
+
 ## 29 Aralık 2026 – Push günü: Günler GitHub'a
 
 Bekleyen günler gün gün ayrı branch, Issue ve Pull Request'le gönderildi; her PR'ı CI yeşil olunca kullanıcı birleştirdi

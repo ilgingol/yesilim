@@ -75,6 +75,14 @@ java -jar target/yesilim-0.1.0.jar   # şema ilk açılışta Flyway ile oluştu
 
 Tarayıcıda: http://localhost:8080
 
+Docker ile (canlı ortamdaki imajın aynısı; yukarıdaki jar'ı paketler):
+
+```bash
+docker build -t yesilim .
+docker run -p 8080:8080 -e DB_URL=jdbc:postgresql://host.docker.internal:5433/yesilim \
+  -e DB_USERNAME=yesilim -e DB_PASSWORD=yesilim -e JWT_SECRET=<en-az-32-karakter> yesilim
+```
+
 Arayüz üzerinde çalışırken: backend `mvn spring-boot:run` ile açıkken `cd frontend && npm install && npm run dev`
 (http://localhost:5173, değişiklikler anında görünür).
 
@@ -109,13 +117,13 @@ Ayrıntılar: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md)
 
 ## Mevcut durum
 
-- **Testler:** 540 otomatik test (239 backend unit, 154 entegrasyon, 136 arayüz, 11 Selenium E2E senaryosu), hepsi geçiyor. Entegrasyon testleri gerçek PostgreSQL'de (Testcontainers) ve sahte hava servisleriyle (WireMock) çalışıyor. Kod kapsamı %98,7 (unit + entegrasyon), pipeline %80'in altını kabul etmiyor.
+- **Testler:** 549 otomatik test (239 backend unit, 163 entegrasyon, 136 arayüz, 11 Selenium E2E senaryosu), hepsi geçiyor. Entegrasyon testleri gerçek PostgreSQL'de (Testcontainers) ve sahte hava servisleriyle (WireMock) çalışıyor. Kod kapsamı %98,7 (unit + entegrasyon), pipeline %80'in altını kabul etmiyor.
 - **Kod kalitesi:** Checkstyle; stil ihlali derlemeyi durdurur.
 - **Arayüz:** React; Bugün paneli, takvim, istatistik, bahçıvan ve yönetici panelleri, 119 türlük resimli katalog.
 - **Hava durumu:** OpenWeatherMap + Open-Meteo yedeği, önbellek, şehir seçimi.
 - **Veritabanı:** PostgreSQL 17, şema Flyway migration'larıyla sürümleniyor.
 - **Güvenlik:** Kayıt/giriş, JWT, Content-Security-Policy, kullanıcılar arası veri izolasyonu, tam rol ayrımı, giriş denemesi sınırı (kaba kuvvet koruması).
-- **Pipeline:** Unit Test (backend + frontend, kapsam ve stil kapılarıyla) → Integration Test → E2E Test (Selenium, headless Chrome) çalışıyor; AI Agent ve Deploy aşamaları planlandı.
+- **Pipeline:** Build → Unit Test (backend + arayüz + AI ajanı, kapsam ve stil kapılarıyla) → Integration Test → E2E Test (Selenium, headless Chrome) → AI Agent Test → Deploy (Docker imajı → Render, sağlık kontrolüyle); bir aşama kırılırsa AI ajanı hata analizi yapar. Render bağlantısı push günü yapılacak.
 - Plan ve aşamalar: [docs/GELISTIRME_PLANI.md](docs/GELISTIRME_PLANI.md) · Günlük ilerleme ve kararlar: [docs/ILERLEME.md](docs/ILERLEME.md)
 
 ## Belgeler
