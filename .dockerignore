@@ -1,0 +1,3 @@
+# İmaj yalnızca derlenmiş jar'ı kullanır (bkz. Dockerfile); kaynak kod, testler ve gizli dosyalar gönderilmez.
+*
+!backend/target/yesilim-*.jar
