@@ -1052,4 +1052,5 @@ ayrıntıları ve düzeltmeleri [AI_AJAN.md](AI_AJAN.md#githubdaki-ilk-çalışm
 | Model önce değişkenle, sonra kodda değiştirildi | Değişken koda dokunmadan `main`'i aynı gün yeşile döndürdü; varsayılanın da güncel olması gerekir, yoksa değişken silinince sorun geri gelir |
 | Senaryo talimatı "en az 6" diyor | Yeni model "en fazla 12" deyince bazen tek senaryo üretti; ajanın keşif gücü senaryo çeşitliliğine bağlı |
 | Çalıştırılamayan adım kritik değil, uyarı | Kusur uygulamada değil LLM'in senaryosunda; önceki adımlar her zamanki gibi denetleniyor, uygulama hatası gizlenmiyor |
+| Deploy'da imaj, Render ayarlarının denetiminden önce gönderiliyor | Render'daki servis "Existing Image" ile kurulurken imajın var olması gerekir; eski sırada ayar eksikse imaj hiç üretilmiyordu. Ayar eksikse aşama yine kırılıyor, yalnızca imaj önceden hazır oluyor |
 

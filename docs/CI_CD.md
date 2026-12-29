@@ -77,16 +77,18 @@ app-jar (Build) ──► Docker imajı ──► ghcr.io/ilgingol/yesilim:<comm
 
 ### Deploy kurulumu (bir kez)
 
-1. **Render'da veritabanı:** PostgreSQL oluşturulur; bağlantı bilgileri web servisine ortam değişkeni olarak verilir.
-2. **Render'da web servisi:** "Existing Image" → `ghcr.io/ilgingol/yesilim:latest`. Health Check Path:
+1. **İlk imaj:** Deploy aşaması imajı Render ayarlarından önce oluşturup `ghcr.io/ilgingol/yesilim`'e gönderir. Bu yüzden
+   `main`'e ilk birleştirmede imaj oluşur, aşama ise "RENDER_DEPLOY_HOOK_URL tanımlı değil" diyerek kırılır (beklenen).
+2. **İmajın görünürlüğü:** GitHub → Packages → `yesilim` → Package settings → Public (repo zaten açık). Ya da Render'a
+   `read:packages` yetkili bir erişim anahtarıyla kayıt bilgisi eklenir.
+3. **Render'da veritabanı:** PostgreSQL oluşturulur; bağlantı bilgileri web servisine ortam değişkeni olarak verilir.
+4. **Render'da web servisi:** "Existing Image" → `ghcr.io/ilgingol/yesilim:latest`. Health Check Path:
    `/actuator/health`. Auto-Deploy kapalı (deploy'u pipeline yapar). Ortam değişkenleri: `DB_URL`
    (`jdbc:postgresql://…`), `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` (en az 32 karakter, rastgele),
    `OPENWEATHERMAP_API_KEY`, `YESILIM_ADMIN_EMAILS`.
-3. **İmajın görünürlüğü:** İlk deploy'dan sonra GitHub → Packages → `yesilim` → Package settings → Public (repo
-   zaten açık). Ya da Render'a `read:packages` yetkili bir erişim anahtarıyla kayıt bilgisi eklenir.
-4. **GitHub:** `RENDER_DEPLOY_HOOK_URL` secret'ı (Render → servis → Settings → Deploy Hook) ve `APP_URL` değişkeni
-   (ör. `https://yesilim.onrender.com`).
-5. **Branch koruma:** zorunlu kontrollere bütün aşamalar eklenir.
+5. **GitHub:** `RENDER_DEPLOY_HOOK_URL` secret'ı (Render → servis → Settings → Deploy Hook) ve `APP_URL` değişkeni
+   (ör. `https://yesilim.onrender.com`). Ardından kırılan Deploy aşaması yeniden çalıştırılır.
+6. **Branch koruma:** zorunlu kontrollere bütün aşamalar eklenir.
 
 Bu ayarlar yapılmadan `main`'e gelen push'ta Deploy aşaması sessizce atlanmaz; neyin eksik olduğunu yazarak kırılır.
 

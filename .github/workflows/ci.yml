@@ -451,22 +451,6 @@ jobs:
         working-directory: .
     steps:
       - uses: actions/checkout@v4
-      # Yapılandırma eksikse deploy sessizce atlanmaz; aşama kırılır ve neyin eksik olduğu yazılır.
-      - name: Deploy ayarlarını denetle
-        env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-          APP_URL: ${{ vars.APP_URL }}
-        run: |
-          missing=0
-          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
-            echo "::error::RENDER_DEPLOY_HOOK_URL secret'ı tanımlı değil (Render > servis > Settings > Deploy Hook)"
-            missing=1
-          fi
-          if [ -z "$APP_URL" ]; then
-            echo "::error::APP_URL değişkeni tanımlı değil (ör. https://yesilim.onrender.com)"
-            missing=1
-          fi
-          exit $missing
       - name: Paketi al
         uses: actions/download-artifact@v4
         with:
@@ -486,6 +470,23 @@ jobs:
           docker push "$image:$GITHUB_SHA"
           docker push "$image:latest"
           echo "ref=$image:$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      # İmaj yukarıda her durumda gönderilir: Render'daki servis ilk kurulumda bu imajdan oluşturulur. Render ayarları
+      # eksikse deploy sessizce atlanmaz; aşama kırılır ve neyin eksik olduğu yazılır.
+      - name: Deploy ayarlarını denetle
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          missing=0
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "::error::RENDER_DEPLOY_HOOK_URL secret'ı tanımlı değil (Render > servis > Settings > Deploy Hook)"
+            missing=1
+          fi
+          if [ -z "$APP_URL" ]; then
+            echo "::error::APP_URL değişkeni tanımlı değil (ör. https://yesilim.onrender.com)"
+            missing=1
+          fi
+          exit $missing
       - name: Render'a deploy et
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
