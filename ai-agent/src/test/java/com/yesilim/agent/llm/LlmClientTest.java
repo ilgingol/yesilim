@@ -89,6 +89,39 @@ class LlmClientTest {
     }
 
     @Test
+    void retriesWhenModelProducedInvalidJson() {
+        String invalid = "{\"error\":{\"message\":\"Failed to validate JSON\",\"code\":\"json_validate_failed\"}}";
+        LLM.stubFor(post("/v1/chat/completions").inScenario("json").whenScenarioStateIs(Scenario.STARTED)
+                .willReturn(aResponse().withStatus(400).withBody(invalid)).willSetStateTo("ikinci"));
+        LLM.stubFor(post("/v1/chat/completions").inScenario("json").whenScenarioStateIs("ikinci")
+                .willReturn(okJson(completion("{\"deneme\": 2}"))));
+
+        assertThat(client(KEY).completeJson("s", "u").path("deneme").asInt()).isEqualTo(2);
+        LLM.verify(2, postRequestedFor(urlEqualTo("/v1/chat/completions")));
+    }
+
+    @Test
+    void otherBadRequestFailsAtOnceWithItsCodeButNotItsText() {
+        LLM.stubFor(post("/v1/chat/completions").willReturn(aResponse().withStatus(400)
+                .withBody("{\"error\":{\"message\":\"" + KEY + "\",\"code\":\"context_length_exceeded\"}}")));
+
+        assertThatThrownBy(() -> client(KEY).completeJson("s", "u"))
+                .isInstanceOf(LlmException.class)
+                .hasMessageContaining("HTTP 400").hasMessageContaining("context_length_exceeded")
+                .hasMessageNotContaining(KEY);
+        LLM.verify(1, postRequestedFor(urlEqualTo("/v1/chat/completions")));
+    }
+
+    @Test
+    void errorCodeIsTakenOnlyWhenShortAndPlain() {
+        assertThat(LlmClient.errorCode("{\"error\":{\"code\":\"json_validate_failed\"}}")).isEqualTo("json_validate_failed");
+        assertThat(LlmClient.errorCode("{\"error\":{\"code\":\"Bir Metin <script>\"}}")).isEmpty();
+        assertThat(LlmClient.errorCode("{\"error\":\"düz metin\"}")).isEmpty();
+        assertThat(LlmClient.errorCode("json değil")).isEmpty();
+        assertThat(LlmClient.errorCode(null)).isEmpty();
+    }
+
+    @Test
     void givesUpAfterThreeServerErrors() {
         LLM.stubFor(post("/v1/chat/completions").willReturn(aResponse().withStatus(503)));
 

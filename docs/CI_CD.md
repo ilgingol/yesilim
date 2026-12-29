@@ -63,7 +63,7 @@ pipeline'a ortam değişkeni olarak verilir. Uygulamalar anahtarları günlüğe
 | Ad | Tür | Kullanan | Not |
 |---|---|---|---|
 | `LLM_API_KEY` | Secret | AI Agent Test, Hata Analizi | Groq anahtarı. Fork'tan gelen PR'lara verilmez; o zaman yalnızca sabit senaryolar çalışır |
-| `LLM_BASE_URL`, `LLM_MODEL` | Variable (isteğe bağlı) | AI Agent Test, Hata Analizi | Sağlayıcıyı ve modeli koda dokunmadan değiştirmek için (ör. Gemini); boşsa Groq ve `llama-3.3-70b-versatile` |
+| `LLM_BASE_URL`, `LLM_MODEL` | Variable (isteğe bağlı) | AI Agent Test, Hata Analizi | Sağlayıcıyı ve modeli koda dokunmadan değiştirmek için (ör. Gemini); boşsa Groq ve `openai/gpt-oss-120b` |
 
 Test aşamaları gerçek hava servisine bağlanmaz (WireMock), bu yüzden OpenWeatherMap anahtarı yalnızca Deploy'da
 gerekir.

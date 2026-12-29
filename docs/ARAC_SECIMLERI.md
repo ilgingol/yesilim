@@ -132,7 +132,7 @@ pipeline'ın sonuç tablosu ve AI ajanının hata analizi arayüz testlerini de 
 |---|---|---|---|---|
 | Ücret | Ücretsiz katman | Ücretsiz katman | Ücretli | Ücretsiz |
 | Anahtar | Gerekir | Gerekir | Gerekir | Gerekmez |
-| Model | Açık modeller (ör. Llama 3.3 70B) | Gemini | GPT | Açık modeller (ör. Qwen 2.5 7B) |
+| Model | Açık modeller (ör. GPT-OSS 120B) | Gemini | GPT | Açık modeller (ör. Qwen 2.5 7B) |
 | Hız | Çok hızlı | Hızlı | Hızlı | Donanıma bağlı |
 | CI'da kullanım | Kolay | Kolay | Kolay | Zor (model indirme, GPU yok) |
 | Veri bilgisayardan çıkar mı | Evet | Evet | Evet | Hayır |
