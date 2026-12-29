@@ -1,6 +1,7 @@
 package com.yesilim.agent.analysis;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.yesilim.agent.llm.JsonText;
 import com.yesilim.agent.llm.LlmClient;
 import com.yesilim.agent.prompt.PromptLibrary;
 import com.yesilim.agent.run.ScenarioResult;
@@ -47,7 +48,7 @@ public class ResultAnalyst {
         message.append("\n# Uygulamanın belgesi\n\n").append(documentation);
         JsonNode root = llm.completeJson(PromptLibrary.load("sonuc-analiz", Map.of()), message.toString());
         List<Review> reviews = new ArrayList<>();
-        for (JsonNode review : root.path("reviews")) {
+        for (JsonNode review : JsonText.requireArray(root, "reviews")) {
             String verdict = review.path("verdict").asText("BELIRSIZ");
             reviews.add(new Review(review.path("ref").asText(), VERDICTS.contains(verdict) ? verdict : "BELIRSIZ",
                     review.path("explanation").asText("")));

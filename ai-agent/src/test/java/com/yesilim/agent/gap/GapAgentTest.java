@@ -83,6 +83,18 @@ class GapAgentTest {
     }
 
     @Test
+    void anAnswerThatIgnoresTheInstructionIsReportedNotSilentlyEmpty() throws Exception {
+        LLM.stubFor(post("/v1/chat/completions").willReturn(okJson(GapAnalystTest.completion(
+                "{\"gaps\":[{\"file\":\"CalendarService.java\"}],\"securityRules\":{}}"))));
+
+        GapReport report = run(Map.of("LLM_API_KEY", "test"), GapFixtures.coverage(dir));
+
+        assertThat(report.findings()).isEmpty();
+        assertThat(report.source()).isEqualTo("LLM yok");
+        assertThat(report.note()).contains("beklenen biçimde değil", "'missingTests' listesi yok", "gaps, securityRules");
+    }
+
+    @Test
     void fullyCoveredCodeNeedsNoLlm() throws Exception {
         GapReport report = run(Map.of("LLM_API_KEY", "test"),
                 GapFixtures.write(dir.resolve("tam.xml"), GapFixtures.FULLY_COVERED));

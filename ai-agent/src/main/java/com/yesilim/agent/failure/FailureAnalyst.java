@@ -1,6 +1,7 @@
 package com.yesilim.agent.failure;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.yesilim.agent.llm.JsonText;
 import com.yesilim.agent.llm.LlmClient;
 import com.yesilim.agent.prompt.PromptLibrary;
 
@@ -47,7 +48,7 @@ public class FailureAnalyst {
                 evidence.logs().stream().map(LogExcerpt::ref)).collect(Collectors.toSet());
         List<FailureCause> causes = new ArrayList<>();
         int rejected = 0;
-        for (JsonNode node : root.path("causes")) {
+        for (JsonNode node : JsonText.requireArray(root, "causes")) {
             Set<String> refs = new LinkedHashSet<>();
             node.path("refs").forEach(r -> {
                 String ref = r.asText("").trim();

@@ -22,6 +22,7 @@ karar verir. Kullanım ayrıntıları ve ortam değişkenleri: [ai-agent/README.
 - [Beklenmeyen durumlarda davranış](#beklenmeyen-durumlarda-davranış)
 - [Ajanın kendi testleri](#ajanın-kendi-testleri)
 - [Ajanın bulduğu gerçek hata](#ajanın-bulduğu-gerçek-hata)
+- [Yerel modelle deneme (Ollama)](#yerel-modelle-deneme-ollama)
 - [Sınırlar](#sınırlar)
 
 ## Duyurudaki görevler
@@ -64,7 +65,7 @@ flowchart LR
 
 | Aşama | Ajan ne yapar | Pipeline'ı durdurur mu? |
 |---|---|---|
-| AI Agent Unit Test | Ajanın kendi 212 testi (Unit Test ile paralel) | Evet, test kırılır ya da kapsam < %80 olursa |
+| AI Agent Unit Test | Ajanın kendi 227 testi (Unit Test ile paralel) | Evet, test kırılır ya da kapsam < %80 olursa |
 | AI Agent Test | Senaryo testi (Build'in ürettiği jar'ın aynısına karşı, E2E ile aynı yalıtılmış ortamda), ardından eksik test analizi | Kritik bulguda evet; `main`'de LLM'den senaryo alınamazsa da evet. Eksik test analizi hayır (tavsiye) |
 | Hata Analizi (AI) | Yalnızca bir aşama kırılınca: nedenini yorumlar | Hayır; pipeline zaten kırılmıştır, deploy yapılmaz |
 
@@ -121,7 +122,7 @@ flowchart TD
    güvenlik ve iş kurallarını okur. Belge değişince senaryolar da yeni belgeye göre üretilir.
 2. **Üretim:** LLM'den dört kategoride senaryo istenir: güvenlik, doğrulama, iş kuralı, sağlamlık.
 3. **Denetim:** LLM'in çıktısı körü körüne çalıştırılmaz. Bilinmeyen rol, desteklenmeyen HTTP metodu, `/api/` dışına ya
-   da başka bir sunucuya giden yol, 5'ten fazla adım reddedilir.
+   da başka bir sunucuya giden yol, bilinmeyen yer tutucu, gövdeli `GET`/`DELETE` isteği, 5'ten fazla adım reddedilir.
 4. **Sabit senaryolar:** Repodaki 16 senaryo (54 adım) her çalıştırmada LLM'in ürettiklerine ek olarak yürütülür. LLM her
    seferinde farklı senaryolar üretir; sabit set en önemli kuralların her seferinde sınanmasını garanti eder.
 5. **Çalıştırma:** Her senaryo kendi yeni iki kullanıcısıyla başlar (birbirlerinin verisine erişmeyi denemek için);
@@ -175,8 +176,8 @@ flowchart LR
 - LLM'e her metodun **kodu** (çalışmayan satırlar `✗`, denenmemiş dalı olan satırlar `◐` işaretli), o sınıfla ilgili
   **mevcut testlerin adları** ve belgedeki iş kuralları verilir. Test kodunun tamamı değil, adları verilir: adlar neyin
   sınandığını gösterir ve mesaj ücretsiz katmanın sınırına sığar.
-- Her öneri bir eksik kimliği (`G01` …) taşımak zorundadır; taşımayan ya da sınırı aşan öneri atılır. Rapordaki her
-  önerinin arkasında kapsam raporunda gerçekten testsiz bir kod vardır.
+- Her öneri bir eksik kimliği (`G01` …) taşımak zorundadır; taşımayan, başka bir sınıfın testini öneren ya da sınırı
+  aşan öneri atılır. Rapordaki her önerinin arkasında kapsam raporunda gerçekten testsiz bir kod vardır.
 - Öneriler test tasarım tekniğiyle etiketlenir (sınır değer, denklik sınıfı, karar tablosu, durum geçişi, hata durumu):
   projenin unit testlerinde kullanılan tekniklerin aynısı ([TEST_STRATEJISI.md](TEST_STRATEJISI.md#test-tasarım-teknikleri)).
 - Ajan testi **yazmaz**, neyin eksik olduğunu söyler. Testi insan yazar ve gözden geçirir.
@@ -227,9 +228,10 @@ flowchart LR
 
 | Risk | Önlem |
 |---|---|
-| LLM'in ürettiği istek zararlı ya da kapsam dışı | Yalnızca `/api/` altı, yalnızca test edilen sunucu, bilinen roller ve metotlar, en fazla 5 adım; gerisi reddedilir |
+| LLM'in ürettiği istek zararlı ya da kapsam dışı | Yalnızca `/api/` altı, yalnızca test edilen sunucu, bilinen roller, metotlar ve yer tutucular, en fazla 5 adım; gerisi reddedilir |
+| LLM çalıştırılamayan ya da anlamsız istek üretir | Uydurma yer tutucu (`{id}`), ilk adımda `{prev.id}`, geçersiz karakterli yol ve gövdeli `GET`/`DELETE` çalıştırılmadan reddedilir; ajan çökmez |
 | LLM yanlış beklenti yazar, yanlış karar çıkar | Kararı değişmez kurallar verir; LLM'in beklentisi yalnızca uyarı üretir |
-| LLM uydurur (olmayan eksik, olmayan neden) | Her öneri mesajda verilen bir kanıt kimliğine (`G..`, `F..`, `L..`) bağlı olmak zorunda; değilse atılır ve sayısı raporda yazar |
+| LLM uydurur (olmayan eksik, olmayan neden) | Her öneri mesajda verilen bir kanıt kimliğine (`G..`, `F..`, `L..`) bağlı olmak zorunda, önerilen test de o eksiğin sınıfına ait olmalı; değilse atılır ve sayısı raporda yazar |
 | LLM her seferinde farklı sonuç verir | 16 sabit senaryo her çalıştırmada aynı; üretilen senaryolar dosyaya yazılır ve birebir yeniden oynatılabilir |
 | Gizli bilgi LLM'e ya da rapora sızar | Anahtarlar yalnızca ortam değişkeninden okunur, hiçbir yere yazılmaz; hata analizinde kanıt okunurken maskelenir |
 | Fork'tan gelen PR anahtarı ele geçirmeye çalışır | GitHub fork PR'larına secret vermez; ajan o zaman sabit senaryolarla çalışır ve PR'a yorum yazmaz (token salt okunur) |
@@ -244,6 +246,7 @@ flowchart LR
 | LLM anahtarı yok | Sabit senaryolar çalışır, not düşülür (`main`'de aşama kırılır) | Testsiz metotlar listelenir | Kanıt ve ilk bakış listelenir |
 | LLM'e ulaşılamıyor / kullanım sınırı | Yeniden dener; olmazsa yukarıdaki gibi | Yukarıdaki gibi, not düşülür | Yukarıdaki gibi, not düşülür |
 | LLM bozuk JSON döndürür | Senaryo alınamadı sayılır | Yukarıdaki gibi | Yukarıdaki gibi |
+| LLM talimatı görmezden gelir (istenen liste yerine özet) | Senaryo alınamadı sayılır, nedeni raporda | "Beklenen biçimde değil" notu; eksikler yine listelenir | "Beklenen biçimde değil" notu; kanıt yine listelenir |
 | Uygulama açılmamış | ⚠️ Hata, çıkış kodu 2 | – | – |
 | Kapsam raporu yok | – | Çıkış kodu 2 (pipeline yanlış kurulmuş) | – |
 | Hiç kanıt yok | – | – | Not: kırılan aşamanın günlüğüne bakın |
@@ -253,7 +256,7 @@ flowchart LR
 Ajan da bir yazılımdır ve aynı kurallarla test edilir: pipeline'da ayrı bir iş (**AI Agent Unit Test**), Checkstyle ve
 %80 kapsam kapısı.
 
-- **212 test**, 27 test sınıfı; satır kapsamı %96,8, dal kapsamı %91,7.
+- **227 test**, 27 test sınıfı; satır kapsamı %96,9, dal kapsamı %91,9.
 - LLM ve uygulama yerine **WireMock** sahte sunucuları kullanılır: testler ağa çıkmaz, her seferinde aynı sonucu verir.
   LLM'in geçerli, bozuk, uydurma ve sınırı aşan cevapları ile 429/5xx hataları taklit edilir.
 - Sabit senaryo dosyasındaki her senaryonun geçerli olduğu bir testle denetlenir; senaryolar ayrıca gerçek uygulamaya
@@ -271,6 +274,46 @@ testler de yalnızca durum kodunu denetliyordu.
 Hata düzeltildi, testlere gövde denetimi eklendi, ajan yeniden çalıştırıldı: 0 kritik, 0 uyarı. Bu durum artık sabit
 senaryolarda (R02, R03) her çalıştırmada sınanıyor. Ayrıntı: [ILERLEME.md](ILERLEME.md#ajanın-ilk-bulgusu-ve-düzeltmesi).
 
+## Yerel modelle deneme (Ollama)
+
+Duyuru "ücretsiz LLM API veya yerel model" diyor. CI'da Groq kullanılıyor; ajanın yerel bir modelle de gerçekten
+çalıştığı 27 Aralık'ta denendi. Küçük bir model, büyük bir modelin örtbas ettiği zayıflıkları ortaya çıkardığı için
+deneme ajanın denetimlerini de sınamış oldu.
+
+**Ortam:** Ollama, Qwen 2.5 7B ([`ai-agent/ollama/Modelfile`](../ai-agent/ollama/Modelfile) ile 16 bin token'lık
+bağlam), 8 GB ekran kartı, 15 GB bellek. Uygulama, PostgreSQL ve sahte hava servisi aynı bilgisayarda.
+
+| Görev | Süre | Sonuç |
+|---|---|---|
+| Hata analizi | 27 sn | Bilerek kırılan 2 testin ikisinde de doğru tür (kod hatası / beklenen sonuç tutmadı) ve doğru dosya satırı |
+| Eksik test analizi | ~110 sn | 8 öneriden 5'i rapora girdi, 3'ü denetimde atıldı |
+| Senaryo testi | 93–339 sn | Her çalıştırmada 12 senaryo üretildi (0–2'si denetimde reddedildi); hepsinde 0 kritik bulgu |
+
+### Denemenin ortaya çıkardıkları
+
+| Görülen | Etkisi | Düzeltme |
+|---|---|---|
+| Ollama, varsayılan 4 bin token'lık pencereye sığmayan mesajın başını kesti; talimatı görmeyen model öneri listesi yerine bir özet döndürdü | Eksik test raporu sessizce "0 öneri" çıktı | `Modelfile` ile 16 bin token; istenen biçimde olmayan cevap artık raporda not olarak görünüyor |
+| Model, talimattaki örnek öneriyi kelimesi kelimesine kopyaladı | Koda dayanmayan bir öneri | Örnek başka bir alandan (indirim hesabı) alındı; "örnek yalnızca biçimi gösterir" kuralı eklendi |
+| Doğru eksik kimliğiyle başka bir sınıfın testini önerdi (`ResilientWeatherService` eksiği için `AccountApiControllerTest`) | Geliştiriciyi yanlış yere yönlendiren öneri | Önerilen test, eksiği olan sınıfa ait değilse atılıyor |
+| `GET` isteğine gövde koyup "geçersiz tarih" denedi; aynı senaryoyu yalnızca tarihi değiştirerek 8 kez yazdı | Sunucu `GET` gövdesini okumadığı için 8 boş uyarı | Gövdeli `GET`/`DELETE` reddediliyor; talimata "benzer senaryoları birleştir" kuralı eklendi |
+| Yolda uydurma bir yer tutucu kullandı (`/api/questions/{id}`) | **Ajan rapor yazamadan çöktü**; CI'da aşama nedeni görünmeden kırılırdı | Bilinmeyen yer tutucu, ilk adımda `{prev.id}` ve geçersiz karakterli yol çalıştırılmadan reddediliyor |
+
+Her düzeltme bir testle geldi; denemede görülen cevaplar testlerde sahte LLM cevabı olarak tekrar ediliyor.
+
+**Değişmez kurallar işini yaptı.** Küçük modelin yanlış beklentileri (ör. giriş kilidinin bir deneme erken gelmesini
+beklemesi) yalnızca uyarı üretti. Uygulamada hata yokken hiçbir çalıştırma kritik bulgu bildirmedi, pipeline
+durmadı. LLM'in kapanış yorumu ("uygulama kurallara uymuyor") abartılıydı; yorum kararı etkilemediği için zararsız
+kaldı. "LLM önerir, kod karar verir" ilkesinin pratikteki karşılığı bu.
+
+**Bellek.** Uygulama, veritabanı, model ve geliştirme araçları 15 GB'lık bilgisayarda birlikte çalışınca bellek doldu;
+bazı yanıtlar 10 saniyeye uzadı (`SLOW_RESPONSE` uyarısı), bir çalıştırmada da uygulamaya ulaşılamadı. Ajan bunu
+"test ortamı hatası" (çıkış kodu 2) olarak raporladı; yanlışlıkla "geçti" ya da "hata buldu" demedi. Yerel model
+sunumda gösterilecekse önce gereksiz programlar kapatılmalı.
+
+**Groq ile karşılaştırma.** Groq anahtarı yalnızca GitHub Secrets'ta durduğu için iki model yan yana CI'daki ilk
+çalıştırmada karşılaştırılacak.
+
 ## Sınırlar
 
 Ajanın neyi yapmadığını bilmek, ne yaptığını bilmek kadar önemlidir:
@@ -280,7 +323,8 @@ Ajanın neyi yapmadığını bilmek, ne yaptığını bilmek kadar önemlidir:
   duyuru bir test ajanı istiyor ve LLM'in yazdığı testin gözden geçirilmeden repoya girmesi güvenilir değil.
 - **Hata analizi bir öneridir.** Kök nedeni kesin olarak bilemez; güven derecesi ve kanıtı gösterir, düzeltmeyi insan
   yapar.
-- **LLM'e bağlı kalite.** Yerel 7B'lik bir model (Ollama), 70B'lik bir modele (Groq) göre daha az ve daha yüzeysel öneri
-  verir; değişmez kurallar ve denetimler her iki durumda da aynı çalışır.
+- **LLM'e bağlı kalite.** Yerel 7B'lik model denemede yüzeysel ve tekrarlı senaryolar üretti, adım sınırını zaman
+  zaman aştı ([yukarıda](#yerel-modelle-deneme-ollama)). Denetimler kötü öneriyi ayıklar ama yerine daha iyisini
+  koyamaz; değişmez kurallar her modelde aynı çalışır.
 - **Ücretsiz katman sınırları.** Groq'un dakikalık istek ve token sınırları var; ajan bu yüzden bağlamı kısa tutar ve
   yeniden dener. Sınır aşılırsa PR'larda pipeline durmaz, `main`'de durur.

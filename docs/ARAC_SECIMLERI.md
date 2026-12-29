@@ -142,6 +142,13 @@ açık model sunuyor; GitHub Actions sunucusunda yerel model çalıştırmak (GP
 Yerelde **Ollama**: anahtar ve internet gerektirmiyor, veri bilgisayardan çıkmıyor, sunumda bağlantıdan bağımsız
 çalışıyor.
 
+**Denemede görülen:** Qwen 2.5 7B, 8 GB ekran kartında üç görevi de tamamladı (hata analizi ~30 sn, eksik test
+analizi ~2 dk, senaryo testi 1,5–6 dk). İki ayar gerekti: Ollama'nın varsayılan 4 bin token'lık bağlamı talimatı
+kesiyordu, 16 bin token'a çıkarıldı (`ai-agent/ollama/Modelfile`). Küçük model büyük bir modelin yapmayacağı hatalar
+yaptı (uydurma yer tutucu, başka sınıfın testi); bunlar ajana yeni denetimler olarak eklendi. Ayrıntı:
+[AI_AJAN.md](AI_AJAN.md#yerel-modelle-deneme-ollama). Kalite ve hız açısından CI için büyük model (Groq) doğru seçim;
+Ollama yedek ve internetsiz gösterim için.
+
 Ajan **OpenAI uyumlu** tek bir istemci kullanıyor; Groq, Ollama, Gemini'nin uyumlu ucu ve benzerleri aynı biçimi
 konuştuğu için sağlayıcı koda dokunmadan, yalnızca `LLM_BASE_URL` ve `LLM_MODEL` ayarıyla değişiyor. Bir sağlayıcının
 ücretsiz katmanı değişirse ya da kapanırsa projeyi etkilemiyor. OpenAI ücretli olduğu için seçilmedi.

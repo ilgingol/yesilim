@@ -20,6 +20,8 @@ yerleri hedefle.
   - `GARDENER`: bahçıvan, `ADMIN`: yönetici, `ANONYMOUS`: giriş yapmamış ziyaretçi.
 - Yolda ve gövdede şu yer tutucular kullanılabilir: `{myPlantId}`, `{otherPlantId}`, `{myUserId}`, `{otherUserId}`,
   `{myEmail}`, `{otherEmail}`, `{password}` (iki kullanıcının da şifresi), `{prev.id}` (bir önceki adımın yanıtındaki `id`).
+  Bunların dışında yer tutucu uydurma (`{id}`, `{questionId}` gibi); bir önceki adımda oluşan kaydın kimliği için
+  `{prev.id}` kullan. Bilinmeyen yer tutucu içeren senaryo çalıştırılmadan reddedilir.
 - Bugünün tarihi: {{today}}.
 
 # Kurallar
@@ -32,7 +34,9 @@ yerleri hedefle.
 4. `expectStatus`: belgeye göre beklediğin HTTP durum kodu. Belgede açıkça yazmıyorsa en olası kodu yaz.
 5. Uygulamayı kalıcı olarak bozacak işlemler tasarlama (yönetici hesabını silmek gibi); şifre değiştirme ve giriş
    denemeleri yalnızca `USER` ve `OTHER` için yapılabilir.
-6. Aynı şeyi sınayan iki senaryo yazma.
+6. Aynı şeyi sınayan iki senaryo yazma; yalnızca bir değeri değişen benzer senaryoları tek senaryoda topla.
+7. `GET` ve `DELETE` isteklerine gövde (`body`) koyma; sunucu okumaz. Sorgu parametresini yola yaz
+   (ör. `/api/calendar?month=2026-13`). Bu kurala uymayan senaryo çalıştırılmadan reddedilir.
 
 # Çıktı biçimi
 

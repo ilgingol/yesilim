@@ -120,6 +120,20 @@ class ScenarioAgentTest {
     }
 
     @Test
+    void analysisThatIgnoresTheInstructionIsANoteAndDoesNotChangeTheVerdict() {
+        llmGenerates(SCENARIOS);
+        LLM.stubFor(post("/v1/chat/completions").withRequestBody(containing("Beklenmeyen sonuçlar")).atPriority(1)
+                .willReturn(okJson(completion("{\"ozet\":\"senaryolar çalıştı\"}"))));
+        APP.stubFor(get("/api/plants/42").willReturn(FakeApp.problem(400)));
+
+        AgentReport report = run(config(Map.of()), null);
+
+        assertThat(report.verdict()).isEqualTo(Verdict.PASSED);
+        assertThat(report.analysis().reviews()).isEmpty();
+        assertThat(report.notes()).anySatisfy(note -> assertThat(note).contains("yorumlatılamadı", "'reviews' listesi yok"));
+    }
+
+    @Test
     void unknownVerdictFromLlmBecomesUncertain() {
         llmGenerates(SCENARIOS);
         LLM.stubFor(post("/v1/chat/completions").withRequestBody(containing("Beklenmeyen sonuçlar")).atPriority(1)

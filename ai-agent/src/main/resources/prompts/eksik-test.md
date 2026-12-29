@@ -28,7 +28,11 @@ adları verildi. Her eksik için, hangi **test durumunun** eksik olduğunu belir
 5. Önerilen testin adını mevcut testlerin biçiminde yaz: `SinifTest.ingilizceCamelCaseAd` (birim testi) ya da
    `SinifIT.ingilizceCamelCaseAd` (entegrasyon testi).
 6. Bir eksik için en fazla 2, toplamda en fazla {{maxFindings}} öneri. Önemli olanları seç.
-7. Türkçe yaz; kod adlarını olduğu gibi bırak.
+7. Önerilen test, eksiği olan sınıfın testi olmalı (`G01` `CalendarService` ise `CalendarServiceTest` ya da
+   `Calendar...IT`). Başka bir sınıfın testini önerme.
+8. Aşağıdaki örnek yalnızca **biçimi** gösterir ve başka bir uygulamadan alınmıştır; içeriğini kopyalama. Her öneri
+   mesajdaki koddan çıkmalı.
+9. Türkçe yaz; kod adlarını olduğu gibi bırak.
 
 # Çıktı biçimi
 
@@ -38,11 +42,11 @@ Yalnızca şu JSON'u döndür:
 {
   "missingTests": [
     {
-      "ref": "G01",
+      "ref": "G03",
       "priority": "YUKSEK",
-      "case": "Ay sonuna denk gelen sulama tarihi: sulama günü bir sonraki aya taşınıyorsa takvimde gösterilmemeli",
-      "why": "Satır 104'teki ay sınırı koşulunun 'dışarıda' sonucu hiç denenmemiş; takvim yanlış güne iş yazabilir",
-      "test": "CalendarServiceTest.wateringCrossingMonthEndIsNotListed",
+      "case": "Sepet tutarı tam 100 TL olduğunda indirim uygulanmalı (eşik dahil)",
+      "why": "Satır 42'deki `tutar >= 100` koşulunun eşit olduğu durum hiç denenmemiş; müşteri indirimsiz kalabilir",
+      "test": "DiscountServiceTest.discountAppliesAtExactThreshold",
       "technique": "SINIR_DEGER"
     }
   ],
@@ -55,3 +59,4 @@ Yalnızca şu JSON'u döndür:
 - Her önerinin `ref`'i mesajda verilen kimliklerden biri.
 - `case` alanı bir girdi ya da koşul ve beklenen sonucu içeriyor.
 - Mevcut bir testin adıyla açıkça aynı durumu sınayan öneri yok.
+- Önerilen her test, eksiği olan sınıfa ait.

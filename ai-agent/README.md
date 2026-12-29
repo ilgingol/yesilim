@@ -21,7 +21,8 @@ docs/MIMARI.md ──► LLM: senaryo üret ──► denetle ──► uygulama
    Belge güncellendikçe senaryolar da güncel belgeye göre üretilir.
 2. **Senaryo üretimi:** LLM'den dört kategoride senaryo istenir: `GUVENLIK`, `DOGRULAMA`, `IS_KURALI`, `SAGLAMLIK`.
 3. **Denetim:** LLM'in ürettiği şey körü körüne çalıştırılmaz. Bilinmeyen rol, desteklenmeyen metot, `/api/` dışına ya
-   da başka sunucuya giden yol, 5'ten fazla adım reddedilir ve raporda nedeniyle gösterilir.
+   da başka sunucuya giden yol, bilinmeyen yer tutucu, gövdeli `GET`/`DELETE` isteği, 5'ten fazla adım reddedilir ve
+   raporda nedeniyle gösterilir.
 4. **Çalıştırma:** Her senaryo kendi yeni iki kullanıcısıyla (her birinin bir bitkisi) başlar; bahçıvan ve yönetici
    paylaşılır. Yer tutucular (`{myPlantId}`, `{otherPlantId}`, `{prev.id}` …) çalışırken doldurulur.
 5. **Yargı – değişmez kurallar:** Kararı LLM değil kod verir. LLM yanlış bir beklenti yazsa bile karar güvenilirdir.
@@ -56,13 +57,37 @@ OpenAI uyumlu her sohbet API'siyle çalışır; sağlayıcı yalnızca ayarla de
 | | `LLM_BASE_URL` | `LLM_MODEL` | `LLM_API_KEY` |
 |---|---|---|---|
 | Groq (varsayılan, CI) | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` | GitHub Secrets'ta |
-| Ollama (yerel) | `http://localhost:11434/v1` | ör. `qwen2.5:7b` | gerekmez |
+| Ollama (yerel) | `http://localhost:11434/v1` | `yesilim-qwen` (aşağıda) | gerekmez |
 
 Anahtar yalnızca ortam değişkeninden okunur; hiçbir dosyaya, günlüğe ya da rapora yazılmaz.
 Anahtar yoksa veya LLM'e ulaşılamazsa ajan **yalnızca sabit senaryoları** çalıştırır ve bunu raporda not olarak
 yazar; aşama yine gerçekten test yapmış olur. `AGENT_REQUIRE_LLM=true` ise (CI'da `main`, yani deploy öncesi) LLM'den
 senaryo alınamaması aşamayı **eksik** sayar: sabit senaryolar çalışır ve raporlanır, ama pipeline durur ve deploy
 yapılmaz. Pull request'lerde LLM'e ulaşılamaması (ör. kullanım sınırı) pipeline'ı durdurmaz.
+
+LLM'in cevabı istenen biçimde değilse (ör. öneri listesi yerine yalnızca bir özet) bu sessizce "bulgu yok" sayılmaz;
+raporda "LLM yanıtı beklenen biçimde değil" diye not düşülür.
+
+### Yerel model (Ollama)
+
+Anahtar ve internet gerektirmez; veri bilgisayardan çıkmaz. Kurulum bir kez yapılır:
+
+```powershell
+ollama pull qwen2.5:7b
+ollama create yesilim-qwen -f ollama/Modelfile
+```
+
+[`ollama/Modelfile`](ollama/Modelfile) aynı modeli 16 bin token'lık bağlam penceresiyle açar. Ollama'nın varsayılanı
+4 bin token'dır ve sığmayan mesajın **baş tarafını keser**; kesilen kısım talimatın kendisi olduğu için model ne
+istendiğini bilmeden cevap verir. Ajanın en uzun mesajı (eksik test analizi) yaklaşık 5 bin token.
+
+```powershell
+$env:LLM_BASE_URL='http://localhost:11434/v1'; $env:LLM_MODEL='yesilim-qwen'
+mvn -q compile exec:java -Dexec.args="eksik-test"
+```
+
+Ölçülen süreler (Qwen 2.5 7B, 8 GB ekran kartı): hata analizi ~30 sn, eksik test analizi ~2 dk, senaryo testi 1,5–6 dk.
+Ayrıntılı sonuçlar: [docs/AI_AJAN.md](../docs/AI_AJAN.md#yerel-modelle-deneme-ollama).
 
 ## Sabit senaryolar
 
@@ -99,8 +124,8 @@ Duyurudaki "mevcut testleri inceleyip eksik test durumlarını belirlemek" göre
    bulur (`CalendarService` → `CalendarServiceTest`, `CalendarApiIT`).
 3. **LLM'e verir:** her metodun kodu (`✗` hiç çalışmayan satır, `◐` denenmemiş dalı olan satır), ilgili testlerin
    adları ve belgedeki iş kuralları. Talimat: [`eksik-test.md`](src/main/resources/prompts/eksik-test.md).
-4. **Önerileri denetler:** verilen bir eksiğe (`G01` …) dayanmayan, boş ya da sınırı aşan öneriler atılır ve sayısı
-   raporlanır. Rapordaki her önerinin arkasında kapsam raporunda gerçekten testsiz bir kod vardır.
+4. **Önerileri denetler:** verilen bir eksiğe (`G01` …) dayanmayan, boş, başka bir sınıfın testini öneren ya da sınırı
+   aşan öneriler atılır ve sayısı raporlanır. Rapordaki her önerinin arkasında kapsam raporunda gerçekten testsiz bir kod vardır.
 5. **Raporlar:** öncelik (🔴 yüksek, 🟠 orta, ⚪ düşük), nerede, eksik durum, neden önemli, önerilen test adı ve
    test tasarım tekniği. `target/ai-agent/eksik-testler.md`; CI'da özet sayfası ve PR yorumu.
 
@@ -183,5 +208,5 @@ mvn -q compile exec:java -Dexec.args="senaryo --senaryolar target/ai-agent/senar
 mvn test
 ```
 
-212 test; LLM servisi ve uygulama yerine WireMock sahte sunucuları kullanılır, testler ağa çıkmaz. Checkstyle ve
+227 test; LLM servisi ve uygulama yerine WireMock sahte sunucuları kullanılır, testler ağa çıkmaz. Checkstyle ve
 %80 kapsam kapısı backend ile aynıdır.

@@ -47,6 +47,24 @@ class ScenarioParserTest {
                 .accepted().getFirst().steps().getFirst().body()).isNull();
     }
 
+    @Test
+    void knownPlaceholdersAndPrevIdAfterTheFirstStepAreAccepted() throws Exception {
+        String steps = "{'actor':'USER','method':'POST','path':'/api/plants/{myPlantId}/questions','expectStatus':201},"
+                + "{'actor':'USER','method':'DELETE','path':'/api/questions/{prev.id}','expectStatus':204}";
+
+        ScenarioSet set = ScenarioParser.parse(json("{'scenarios':[{'id':'S01','steps':[" + steps + "]}]}"), 10);
+
+        assertThat(set.rejected()).isEmpty();
+        assertThat(set.accepted().getFirst().steps()).hasSize(2);
+    }
+
+    @Test
+    void anEmptyBodyOnGetIsHarmless() throws Exception {
+        String step = "{'actor':'USER','method':'GET','path':'/api/plants','body':{},'expectStatus':200}";
+
+        assertThat(ScenarioParser.parse(json("{'scenarios':[" + scenario("S01", step) + "]}"), 10).accepted()).hasSize(1);
+    }
+
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = ';', value = {
         "bilinmeyen rol;{'actor':'HACKER','method':'GET','path':'/api/plants','expectStatus':200};bilinmeyen rol",
@@ -55,6 +73,11 @@ class ScenarioParserTest {
         "api dışı yol;{'actor':'USER','method':'GET','path':'/actuator/env','expectStatus':200};/api/ ile başlamalı",
         "üst klasöre çıkma;{'actor':'USER','method':'GET','path':'/api/../giris','expectStatus':200};/api/ ile başlamalı",
         "metin gövde;{'actor':'USER','method':'POST','path':'/api/plants','body':'x','expectStatus':400};JSON nesnesi",
+        "GET gövdesi;{'actor':'USER','method':'GET','path':'/api/plants/1','body':{'d':'x'},'expectStatus':400};GET isteği gövde",
+        "DELETE gövdesi;{'actor':'USER','method':'DELETE','path':'/api/plants/1','body':{'f':1},'expectStatus':204};DELETE",
+        "uydurma yer tutucu;{'actor':'USER','method':'DELETE','path':'/api/questions/{id}','expectStatus':204};'{id}'",
+        "ilk adımda prev.id;{'actor':'USER','method':'GET','path':'/api/questions/{prev.id}','expectStatus':200};önceki adım",
+        "geçersiz karakter;{'actor':'USER','method':'GET','path':'/api/plants/<1>','expectStatus':404};geçerli bir adres",
         "geçersiz kod;{'actor':'USER','method':'GET','path':'/api/plants','expectStatus':999};durum kodu",
         "kod yok;{'actor':'USER','method':'GET','path':'/api/plants'};durum kodu"
     })
