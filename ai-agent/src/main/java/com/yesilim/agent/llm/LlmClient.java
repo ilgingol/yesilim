@@ -12,20 +12,24 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.regex.Pattern;
 
 /**
  * OpenAI uyumlu sohbet API'si ({@code POST /chat/completions}) istemcisi. Groq, Ollama ve benzerleri aynı biçimi
  * kullandığı için sağlayıcı yalnızca adres ve model ayarıyla değişir.
  * <p>
  * Yanıtın JSON olması istenir ({@code response_format: json_object}) ve sıcaklık düşük tutulur: ajan yaratıcı metin değil,
- * makinenin okuyacağı yapılandırılmış çıktı bekler. Geçici hatalarda (429, 5xx, zaman aşımı) birkaç kez yeniden dener.
+ * makinenin okuyacağı yapılandırılmış çıktı bekler. Geçici hatalarda (429, 5xx, zaman aşımı) ve model geçerli JSON
+ * üretemediğinde (Groq: HTTP 400 {@code json_validate_failed}) birkaç kez yeniden dener.
  */
 public class LlmClient {
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final int MAX_ATTEMPTS = 3;
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(90);
-    private static final long MAX_WAIT_SECONDS = 30;
+    private static final long MAX_WAIT_SECONDS = 60;
+    private static final String INVALID_JSON = "json_validate_failed";
+    private static final Pattern ERROR_CODE = Pattern.compile("[a-z0-9_]{1,40}");
 
     private final AgentConfig config;
     private final Duration retryBackoff;
@@ -58,8 +62,9 @@ public class LlmClient {
                 if (status == 200) {
                     return JsonText.parseObject(content(response.body()));
                 }
-                last = new LlmException("LLM servisi HTTP " + status + " döndürdü" + reason(status));
-                if (status != 429 && status < 500) {
+                String code = errorCode(response.body());
+                last = new LlmException("LLM servisi HTTP " + status + " döndürdü" + reason(status, code));
+                if (!retryable(status, code)) {
                     throw last;
                 }
                 pause(response.headers().firstValue("retry-after").orElse(null), attempt);
@@ -108,16 +113,36 @@ public class LlmClient {
         }
     }
 
-    private static String reason(int status) {
+    private static boolean retryable(int status, String code) {
+        return status == 429 || status >= 500 || status == 400 && INVALID_JSON.equals(code);
+    }
+
+    /**
+     * Hata yanıtındaki makine kodu (ör. {@code json_validate_failed}). Yalnızca kısa, küçük harfli bir kod alınır; hata
+     * metninin kendisi mesaja konmaz, çünkü servis gönderilen değerleri (anahtar dahil) geri yansıtabilir.
+     */
+    static String errorCode(String body) {
+        try {
+            JsonNode code = JSON.readTree(body == null ? "" : body).path("error").path("code");
+            return code.isTextual() && ERROR_CODE.matcher(code.asText()).matches() ? code.asText() : "";
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    private static String reason(int status, String code) {
+        if (INVALID_JSON.equals(code)) {
+            return " (model geçerli JSON üretemedi)";
+        }
         return switch (status) {
             case 401, 403 -> " (API anahtarı geçersiz ya da yetkisiz)";
             case 404 -> " (adres ya da model bulunamadı)";
             case 429 -> " (kullanım sınırı aşıldı)";
-            default -> "";
+            default -> code.isEmpty() ? "" : " (" + code + ")";
         };
     }
 
-    /** Yeniden denemeden önce bekler: servis {@code Retry-After} verdiyse o kadar (en çok 30 sn), yoksa giderek artan süre. */
+    /** Yeniden denemeden önce bekler: servis {@code Retry-After} verdiyse o kadar (en çok 60 sn), yoksa giderek artan süre. */
     private void pause(String retryAfter, int attempt) {
         if (attempt == MAX_ATTEMPTS || retryBackoff.isZero()) {
             return;
