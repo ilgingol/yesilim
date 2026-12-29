@@ -656,3 +656,90 @@ uçtan uca sınamaya ayrıldı.
 | Bahçıvan hesabı API'yle hazırlanıyor | Yöneticinin rol vermesi `RoleAccessE2ETest`'te arayüzden sınanıyor; burada yalnızca ön koşul. Aynı adımı iki senaryoda tıklamak süreyi uzatır, kırıldığında da iki senaryoyu birden kırar |
 | Soru, gelen kutusunda kimliğiyle bulunuyor | Yerelde ortam açık kaldıkça önceki çalıştırmaların soruları da gelen kutusunda duruyor. Soru metniyle aramak yanlış satırı seçebilirdi; soru kimliği (bağlantı adresindeki numara) her zaman tek |
 
+---
+
+## 24 Aralık 2026 – Gün 10: AI test ajanı (senaryo üretme, çalıştırma, yargılama)
+
+### Yapılanlar
+
+- **`ai-agent/` modülü:** Ayrı bir Maven projesi; Java 21, JDK'nın HTTP istemcisi ve Jackson. Ek çerçeve yok.
+- **LLM istemcisi:** OpenAI uyumlu sohbet API'si. Groq (CI) ve Ollama (yerel) aynı kodla, yalnızca ayarla değişiyor.
+  JSON yanıt isteniyor, sıcaklık düşük; 429/5xx/zaman aşımında üç kez deneniyor. API anahtarı hiçbir çıktıda görünmüyor.
+- **Senaryo üretimi:** Ajan `docs/MIMARI.md`'den API tablosunu, rolleri, güvenlik ve iş kurallarını okuyup LLM'e veriyor;
+  LLM dört kategoride (güvenlik, doğrulama, iş kuralı, sağlamlık) senaryo üretiyor.
+- **LLM talimatları ayrı dosyalarda** (`ai-agent/src/main/resources/prompts/`): Rol, Görev, Bağlam, Kurallar, Çıktı
+  biçimi, Kabul kriterleri. Hocanın örnek projesindeki talimat dosyası yapısı esas alındı.
+- **Denetim:** LLM çıktısı çalıştırılmadan önce denetleniyor; başka sunucuya giden yol, bilinmeyen rol, desteklenmeyen
+  metot gibi senaryolar reddedilip raporda nedeniyle gösteriliyor.
+- **Yargı – 8 değişmez kural:** 5 kritik (5xx, iç ayrıntı sızması, girişsiz erişim, rol ihlali, başkasının verisi) ve
+  3 uyarı (hata biçimi, beklenmeyen kod, yavaş yanıt). Kritik bulgu → çıkış kodu 1 → pipeline durur.
+- **Sonuç yorumu:** Beklenen kodu almayan adımlar LLM'e geri veriliyor ("gerçek hata mı, yanlış beklenti mi?").
+- **Rapor:** Markdown; önce karar ve kritik bulgular, sonra incelenecekler, en sonda bütün adımlar. Üretilen senaryolar
+  `senaryolar.json`'a yazılıyor ve LLM'siz yeniden çalıştırılabiliyor.
+- **Ajanın kendi testleri:** 97 test (WireMock ile sahte LLM ve sahte uygulama). Kapsam satırda %95, dalda %89;
+  backend ile aynı Checkstyle ve %80 kapısı.
+- **Gerçek uygulamada deneme:** Anahtar henüz olmadığı için elle yazılmış 6 senaryo (14 adım) yeniden çalıştırma
+  kipinde verildi. Veri yalıtımı, rol ayrımı, sulama aralığı sınırı, tek açık soru kuralı ve Türkçe karakterler
+  beklendiği gibi; kritik bulgu yok.
+
+### Ajanın ilk bulgusu ve düzeltmesi
+
+- **Bulgu:** `401` (giriş yapılmamış) ve `403` (yetkisiz rol) yanıtlarının **gövdesi boştu**. Belgede "hatalar RFC 7807
+  biçiminde, Türkçe döner" yazıyor; bu iki durumda ise Spring Security'nin varsayılan yanıtı dönüyordu. Güvenlik açığı
+  değildi (istekler doğru reddediliyordu), ama istemci bu durumlarda Türkçe bir mesaj gösteremiyordu. Ajan bunu
+  `ERROR_FORMAT` uyarısı olarak raporladı; `curl` ile elle de doğrulandı.
+- **Neden kaçmıştı:** Bu iki hata controller'a ulaşmadan, güvenlik filtrelerinde oluşur; `ApiExceptionHandler` onları
+  hiç görmez. Var olan testler yalnızca durum kodunu (`401`/`403`) denetliyordu, gövdeyi değil.
+- **Düzeltme:** `SecurityProblemHandler` hem "giriş gerekli" (401) hem "yetki yok" (403) durumunda diğer hatalarla aynı
+  biçimde Türkçe yanıt yazıyor. Süresi dolmuş/bozuk token için "Oturum geçersiz" deniyor; token'ın neden geçersiz
+  sayıldığı gövdeye yazılmıyor. RFC 6750'nin `WWW-Authenticate: Bearer` başlığı korunuyor.
+- **Testler:** 3 yeni unit testi; `AuthApiIT` ve `RoleSeparationIT` artık gövdeyi de denetliyor (+1 entegrasyon testi).
+  Backend 213 unit + 154 entegrasyon testi geçti, kapsam kapıları tamam; Selenium E2E 11/11.
+- **Sonuç:** Aynı senaryolar düzeltmeden sonra yeniden çalıştırıldı: 6 senaryo, 14 adım, **0 kritik, 0 uyarı**. Bu,
+  "AI ajanı belge ile uygulama arasındaki bir tutarsızlığı buldu, düzeltildi, yeniden doğrulandı" döngüsünün ilk örneği.
+
+### Kararlar
+
+| Karar | Gerekçe |
+|---|---|
+| Kararı LLM değil, kodda yazılı değişmez kurallar veriyor | LLM aynı soruya her seferinde aynı yanıtı vermez ve yanılabilir. Pipeline'ı durduran karar belirlenimci olmalı: "başkasının bitkisine erişildi mi" sorusunun yanıtı modelin yorumuna bırakılamaz. LLM'in gücü, insanın aklına gelmeyecek girdileri bulmakta |
+| LLM'in beklediği durum kodu yalnızca uyarı | Senaryoyu yazan LLM, belgeyi yanlış anlayıp yanlış kod bekleyebilir. Bu kırmızıya yol açarsa pipeline her gün başka bir sebepten kırılır ve kimse güvenmez |
+| Rol erişim tablosu kodda (`AccessRules`) | Güvenlik kuralı LLM'den değil belgenin kural olarak yazılmış hâlinden gelir; ajanın kendi testleri bu tabloyu satır satır sınar |
+| Her senaryoya yeni kullanıcılar | Bir senaryo bitkiyi silebilir, şifreyi değiştirebilir ya da hatalı girişle hesabı kilitleyebilir. Yeni hesaplar, senaryoların birbirini etkilemesini önler |
+| Bağlam `docs/MIMARI.md`'den okunuyor | Ayrı bir API özeti tutmak ikinci bir doğruluk kaynağı yaratır ve eskir. Belge değişince ajan da güncel kalır; bölüm adı değişirse ajanın testi kırılır |
+| LLM'e ulaşılamazsa "atlandı", pipeline durmaz | Dış servisin geçici kesintisi ya da kullanım sınırı, uygulamadaki bir hatayla aynı şey değil. Atlanma raporda açıkça görünür. Uygulamaya ulaşılamaması ise hata sayılır (çıkış kodu 2) |
+| Üretilen senaryolar dosyaya yazılıyor | LLM bir dahaki sefere başka senaryolar üretir; CI'da bulunan bir hata `--senaryolar` ile yerelde birebir tekrarlanabilmeli |
+| OpenAI uyumlu tek istemci | Groq, Ollama ve diğerleri aynı API biçimini kullanıyor. Sağlayıcıya bağlı kalmadan duyurudaki iki seçenek (ücretsiz API ve yerel model) de destekleniyor |
+| Ajanın kendi yönetici hesabı var (`ai-yonetici@ornek.com`) | İlk denemede ajan, E2E testlerinin yönetici adresini kendi şifresiyle açtı; aynı veritabanında sonra çalışan E2E testleri giriş yapamadı. İki test aracı birbirinin hesabına dokunmamalı: uygulama iki adresle başlatılıyor. Adres uygulamada yönetici değilse ya da başka şifreyle açılmışsa ajan ne yapılacağını söyleyen bir hata veriyor |
+| Spring gibi bir çerçeve kullanılmadı | Ajan kısa ömürlü bir komut satırı aracı; JDK'nın HTTP istemcisi ve Jackson yeterli. Açılışı hızlı, bağımlılığı az |
+
+### Açık konular
+
+- Gerçek LLM (Groq) ile deneme, API anahtarı GitHub Secrets'a eklendikten sonra yapılacak.
+- CI aşaması, eksik test analizi ve hata günlüğü analizi Gün 11–12'de.
+
+---
+
+## 25 Aralık 2026 – Test tasarım teknikleri
+
+### Yapılanlar
+
+- `TEST_STRATEJISI.md`'ye **"Test tasarım teknikleri"** bölümü eklendi: sınır değer analizi, denklik sınıfları,
+  karar tablosu, durum geçişi, test ikizleri, dal kapsamı, hata tahmini, entegrasyon, kullanıcı senaryosu ve keşif
+  testi. Her tekniğin yanında projedeki gerçek testler ve sunumda açılacak birer "vitrin" testi var.
+- Eşleme sırasında iki boşluk görüldü ve kapatıldı:
+  - **Sınır değer:** Eşiklerin yalnızca bir tarafı sınanıyordu. `WateringSchedulerTest`'e yağmur (4,9 / 5,0 mm) ve
+    sıcaklık (29,9 / 30,0°C) eşiklerinin iki tarafı; yeni `PlantValidationTest`'e sulama aralığının 0 / 1 / 60 / 61
+    gün sınırları, ad uzunluğu (100 / 101 karakter) ve boş ad denklik sınıfı eklendi.
+  - **Karar tablosu:** Sulama kuralları ayrı ayrı sınanıyordu, birleşimleri değil. `WateringSchedulerTest.decisionTable`
+    gecikme, iç/dış mekân, önceki gün sıcak ve o gün yağmurlu koşullarının birleşimlerini 7 kurallık tabloyla sınıyor.
+- Backend unit test sayısı 213'ten 239'a çıktı; toplam 538 otomatik test.
+
+### Kararlar
+
+| Karar | Gerekçe |
+|---|---|
+| Testler silinmedi, her teknik için bir "vitrin" testi seçildi | Testlerin sayısı kapsamı korur; anlatım için her teknikte tek, kısa ve okunaklı bir örnek yeterli |
+| Karar tablosu testin açıklamasında da yazılı | Tablo kodla aynı yerde durursa kural değiştiğinde ikisi birlikte güncellenir |
+| Kural önceliği tabloda açıkça yazıldı | Tablo, kodda örtük duran bir önceliği görünür kıldı: dış mekân bitkisinde önceki gün sıcak, sulama günü yağmurluysa sıcak kuralı kazanır ve bitki bir gün erken sulanır. Bu bilinçli bir tercih (sıcak stres önce gelir); artık bir testle sabitlendi |
+

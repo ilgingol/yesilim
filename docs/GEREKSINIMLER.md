@@ -36,8 +36,8 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 
 | Madde | Karşılığı | Durum |
 |---|---|---|
-| Java sınıf/metotları için birim testleri | `*Test.java`: sulama kuralları, servisler, kimlik doğrulama, token, hava servisi okuma | ✅ 210 test, iş mantığında %95 kapsam |
-| JUnit ile senaryolar | JUnit 5, `@DisplayName` ile Türkçe senaryo adları | ✅ |
+| Java sınıf/metotları için birim testleri | `*Test.java`: sulama kuralları, servisler, kimlik doğrulama, token, hava servisi okuma | ✅ 239 test, iş mantığında %95 kapsam |
+| JUnit ile senaryolar | JUnit 5, `@DisplayName` ile Türkçe senaryo adları; test durumları sınır değer analizi, denklik sınıfları, karar tablosu ve durum geçişi ile seçildi ([TEST_STRATEJISI.md](TEST_STRATEJISI.md#test-tasarım-teknikleri)) | ✅ |
 | Başarılı/başarısız sonuçların raporlanması | Surefire raporları artifact olarak saklanır; GitHub'da test özeti; JaCoCo kapsam raporu | ✅ Kapsam özeti çalıştırma sayfasında, raporlar artifact |
 | Hata olursa pipeline'ın durması | `mvn test` başarısız → job kırmızı → sonraki aşamalar çalışmaz; kapsam < %80 ya da Checkstyle ihlali varsa da durur | ✅ |
 
@@ -45,7 +45,7 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 
 | Madde | Karşılığı | Durum |
 |---|---|---|
-| Katmanlar arası etkileşim | `*IT.java`: Güvenlik → Controller → Service → Repository → DB gerçek Spring bağlamında | ✅ 153 test |
+| Katmanlar arası etkileşim | `*IT.java`: Güvenlik → Controller → Service → Repository → DB gerçek Spring bağlamında | ✅ 154 test |
 | Veritabanı entegrasyonu | Testcontainers ile **gerçek PostgreSQL** | ✅ Tüm entegrasyon testleri PostgreSQL 17'de; `DatabaseSchemaIT` migration'ları ve veritabanı kurallarını sınar |
 | Servis entegrasyonu | Hava ve şehir arama istemcilerinin HTTP seviyesinde testi: unit testlerde MockRestServiceServer, uygulamanın tamamında WireMock (`ExternalServicesIT`); ana servis çökünce, yavaşlayınca, anahtar reddedilince ve bozuk yanıt verince yedeğe geçiş; önbellek | ✅ |
 | API çağrıları ve veri akışı | MockMvc ile REST uçları: kayıt, giriş, JWT doğrulama, ekle, listele, güncelle, sula, sil, doğrulama hataları, 401/404/409 | ✅ |

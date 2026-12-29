@@ -57,7 +57,7 @@ Gerekenler: Docker, Java 21, Maven, Chrome. ChromeDriver'ı Selenium Manager ken
    ```
 
    ```powershell
-   $env:PORT='8090'; $env:DB_URL='jdbc:postgresql://localhost:5434/yesilim'; $env:DB_USERNAME='yesilim'; $env:DB_PASSWORD='yesilim'; $env:YESILIM_ADMIN_EMAILS='e2e-yonetici@ornek.com'; $env:OPENWEATHERMAP_API_KEY=''; java -jar target/yesilim-0.1.0.jar --yesilim.weather.open-meteo.base-url=http://localhost:8089 --yesilim.geocoding.base-url=http://localhost:8089
+   $env:PORT='8090'; $env:DB_URL='jdbc:postgresql://localhost:5434/yesilim'; $env:DB_USERNAME='yesilim'; $env:DB_PASSWORD='yesilim'; $env:YESILIM_ADMIN_EMAILS='e2e-yonetici@ornek.com,ai-yonetici@ornek.com'; $env:OPENWEATHERMAP_API_KEY=''; java -jar target/yesilim-0.1.0.jar --yesilim.weather.open-meteo.base-url=http://localhost:8089 --yesilim.geocoding.base-url=http://localhost:8089
    ```
 
    OpenWeatherMap anahtarı boş bırakılır; uygulama yedek servis olan Open-Meteo'yu, yani WireMock'u kullanır.

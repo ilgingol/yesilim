@@ -1,0 +1,46 @@
+package com.yesilim.agent.prompt;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class ProjectDocsTest {
+
+    /** Gerçek belge: bir bölümün adı değişirse ajan bağlamsız kalmasın diye test kırılır. */
+    @Test
+    void realArchitectureDocumentHasEverySectionTheAgentNeeds() {
+        String context = ProjectDocs.forScenarios(Path.of("../docs/MIMARI.md"));
+
+        ProjectDocs.SECTIONS.forEach(title -> assertThat(context).contains("## " + title));
+        assertThat(context).contains("/api/plants/{id}", "RFC 7807").doesNotContain("## Arayüz");
+    }
+
+    @Test
+    void sectionEndsAtTheNextHeading() {
+        String markdown = "# Belge\n\n## Bir\nbirinci\n### Alt\nalt\n\n## İki\nikinci\n";
+
+        assertThat(ProjectDocs.section(markdown, "Bir")).isEqualTo("## Bir\nbirinci\n### Alt\nalt");
+        assertThat(ProjectDocs.section(markdown, "İki")).isEqualTo("## İki\nikinci");
+    }
+
+    @Test
+    void missingSectionIsAnError(@TempDir Path dir) throws IOException {
+        Path docs = Files.writeString(dir.resolve("MIMARI.md"), "## Güvenlik\nmetin\r\n");
+
+        assertThatThrownBy(() -> ProjectDocs.forScenarios(docs))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Roller");
+    }
+
+    @Test
+    void missingFileIsAnError(@TempDir Path dir) {
+        assertThatThrownBy(() -> ProjectDocs.forScenarios(dir.resolve("yok.md")))
+                .isInstanceOf(UncheckedIOException.class).hasMessageContaining("okunamadı");
+    }
+}

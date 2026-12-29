@@ -19,11 +19,11 @@ Altta çok sayıda hızlı test, yukarı çıktıkça daha az ama daha gerçekç
 | Unit (arayüz) | Tek bir bileşen veya modül | API (`fetch`) | Vitest, Testing Library | `*.test.ts(x)` | `npm test` |
 | Integration | Controller → Service → Repository → DB zinciri; dış servislerle HTTP konuşması | Dış servisler (Mockito ya da WireMock) | Spring Boot Test, MockMvc, Testcontainers (PostgreSQL 17), WireMock | `*IT.java` | `mvn verify -DskipUnitTests=true` (Docker açık olmalı) |
 | E2E | Tarayıcıdan kullanıcı akışları, çalışan uygulamanın tamamı | Yalnızca dış hava ve şehir arama servisleri (WireMock) | Selenium WebDriver, JUnit 5, Page Object | `*E2ETest.java` | `mvn test` (`e2e-tests/`; uygulama açık olmalı, [ayrıntı](../e2e-tests/README.md)) |
-| AI Agent | LLM'in ürettiği senaryolar | – | Ücretsiz LLM API / Ollama | `ai-agent/` | _Gün 10_ |
+| AI Agent | LLM'in ürettiği senaryolar, çalışan uygulamaya karşı | Yalnızca LLM (ajanın kendi testlerinde WireMock) | Ücretsiz LLM API (Groq) / Ollama, değişmez kurallar | `ai-agent/` | `mvn compile exec:java -Dexec.args="senaryo"` (`ai-agent/`, [ayrıntı](../ai-agent/README.md)) |
 
-## Mevcut testler (508)
+## Mevcut testler (538)
 
-Backend 210 unit + 153 entegrasyon, arayüz 134 test, 11 uçtan uca (E2E) senaryo.
+Backend 239 unit + 154 entegrasyon, arayüz 134 test, 11 uçtan uca (E2E) senaryo.
 
 Entegrasyon testleri Docker'da çalışan **gerçek bir PostgreSQL 17**'ye bağlanır (Testcontainers, `TestDatabase`).
 İmaj yerel geliştirme veritabanıyla aynıdır (`postgres:17-alpine`); şema üretimdeki Flyway migration'larıyla kurulur.
@@ -121,6 +121,24 @@ kullanıcısıyla başlar. Başarısız senaryonun ekran görüntüsü ve sayfa 
 | `FormValidationE2ETest` | 3 | Boş ad ve 0 günlük aralıkta sunucu mesajlarının alanların altında görünmesi ve sayfanın değişmemesi; yanlış şifre; kayıtlı e-postayla tekrar kayıt |
 | `AskGardenerE2ETest` | 1 | Üç rol tek akışta: kullanıcı bitkisi için soru sorar ("Yanıt bekliyor"); bahçıvan gelen kutusunda soranın adını ve şehrini görür ama e-postasını görmez, bitki dosyasına bakıp teşhis, yanıt ve 10 günlük sulama önerisi gönderir; kullanıcı menüde 1 yeni yanıt görür, öneriyi uygular ve bitkinin sulama planı "Her 10 günde bir" olur |
 | `RoleAccessE2ETest` | 3 | Giriş yapmamış ziyaretçinin giriş sayfasına yönlendirilmesi; kullanıcının yönetim paneline girememesi; yöneticinin kullanıcıyı bahçıvan yapması ve kullanıcının sonraki girişte bahçıvan paneline düşmesi |
+
+## Test tasarım teknikleri
+
+Test durumları rastgele değil, bilinen test tasarım tekniklerine göre seçildi. Her teknik için projedeki örnekler
+aşağıdadır; **kalın** olanlar o tekniği en iyi gösteren, sunumda açılacak "vitrin" testleridir.
+
+| Teknik | Ne zaman kullanılır | Projedeki örnek | Test |
+|---|---|---|---|
+| **Sınır değer analizi** | Kural bir eşikte değişiyorsa hatalar çoğunlukla eşikte çıkar; eşiğin hemen altı, kendisi ve hemen üstü denenir | Sulama aralığı 1–60 gün: 0 ve 61 reddedilir, 1 ve 60 kabul edilir. Yağmur eşiği: 4,9 mm ertelemez, 5,0 mm erteler. Sıcaklık eşiği: 29,9°C öne çekmez, 30,0°C çeker. Ad en fazla 100 karakter. Soru en fazla 1000 karakter. 5. hatalı girişte kilit, 4.'de değil; kilit süresinin bitmesine 1 saniye kala hâlâ kilitli | **`PlantValidationTest.wateringIntervalBoundaries`**, **`WateringSchedulerTest.rainThresholdBoundary`**, `heatThresholdBoundary`, `AdviceServiceTest.tooLongQuestionIsRejectedButTheLimitItselfIsAccepted`, `LoginAttemptGuardTest.lockEndsAfterLockDuration`, `DatabaseSchemaIT.rejectsWateringIntervalOutsideOneToSixtyDays` |
+| **Denklik sınıfları** | Girdiler aynı davranan gruplara ayrılır; her gruptan bir temsilci yeterlidir | Mevsim: her mevsimden bir tarih, iki yarımküre (Güney'de Aralık yazdır). Boş ad: `""`, `" "`, sekme aynı sınıf. Bilinmeyen e-posta ile yanlış şifre aynı sınıf: ikisi de aynı yanıtı alır | **`SeasonTest.seasonDependsOnMonthAndHemisphere`**, `PlantValidationTest.blankNameIsRejected`, `AuthServiceTest.unknownEmailGetsSameErrorAsWrongPassword` |
+| **Karar tablosu** | Sonucu birden fazla koşulun birleşimi belirliyorsa her birleşim bir kural olarak yazılır | Sulama kararı: gecikme × iç/dış mekân × önceki gün sıcak × o gün yağmurlu → 7 kural. Tablo kuralların önceliğini de açıkça gösterir: gecikme her şeyden önce gelir, sıcak hava yağmurdan önce gelir, yağmur yalnızca dış mekânı etkiler | **`WateringSchedulerTest.decisionTable`** (tablo, testin açıklamasında) |
+| **Durum geçişi** | Nesnenin durumları ve aralarındaki izinli/yasak geçişler sınanır | Soru: açık → yanıtlandı → öneri uygulandı; yanıtlanmış soru ikinci kez yanıtlanamaz ve geri çekilemez. Giriş: serbest → (5 hata) kilitli → (15 dk) serbest; başarılı giriş sayacı sıfırlar | **`PlantQuestionTest`**, **`LoginAttemptGuardTest`**, `AdviceServiceTest.onlyUnansweredQuestionsCanBeWithdrawn` |
+| **Test ikizleri: stub, mock, sahte nesne** | Sınanan sınıf, dış servise ya da zamana bağımlıysa bağımlılık kontrol edilen bir ikizle değiştirilir | Sabit saat (`Clock`): testler hangi gün çalışırsa çalışsın aynı sonucu verir. Elle yazılmış sahte hava sağlayıcısı: ana servis çökünce yedeğe geçiş. Mockito: depo katmanı olmadan servis mantığı. `MockRestServiceServer`: hava servisinin HTTP yanıtı | **`ResilientWeatherServiceTest.fallsBackToNextProviderWhenPrimaryFails`**, `LoginAttemptGuardTest` (ileri alınabilen saat), `PlantServiceTest`, `OpenMeteoWeatherProviderTest` |
+| **Dal (karar) kapsamı** | Her `if`'in hem doğru hem yanlış kolu en az bir kez çalışmalı | JaCoCo dal kapsamını ölçer; iş mantığında unit kapsamı %80'in altına düşerse pipeline durur | `mvn test` → `target/site/jacoco/` (aşağıda "Kod kapsamı") |
+| **Hata tahmini** | Deneyime göre hatanın sık çıktığı yerler bilerek denenir | Türkçe büyük/küçük harf (`İ`/`ı`): e-posta karşılaştırması. Aynı gün iki kez sulama tek kayıt. Başkasının bitkisine erişim 404 (varlığı bile belli olmaz). Süresi dolmuş ve bozuk token | `LoginAttemptGuardTest.emailIsComparedCaseInsensitively`, `PlantServiceTest.repeatedCareOnSameDayIsRecordedOnce`, `PlantServiceTest.otherUsersPlantIsTreatedAsMissing`, `AuthApiIT.expiredTokenIsRejected` |
+| **Entegrasyon testi** | Bileşenlerin birlikte, gerçeğe yakın ortamda çalışması | Gerçek PostgreSQL'de veritabanı kuralları; WireMock ile ana hava servisi çöktüğünde, yavaşladığında, anahtarı reddettiğinde yedeğe geçiş; rollerin birbirinin ucuna erişememesi | **`ExternalServicesIT`**, `DatabaseSchemaIT`, `RoleSeparationIT` |
+| **Kullanıcı senaryosu (E2E)** | Uygulama, kullanıcının gözünden baştan sona | Üç rolün birlikte çalıştığı "Bahçıvana sor": kullanıcı sorar → bahçıvan yanıtlar → kullanıcı öneriyi uygular | **`AskGardenerE2ETest`**, `WeatherE2ETest`, `UserJourneyE2ETest` |
+| **Keşif testi (AI ajanı)** | Önceden yazılmamış, insanın aklına gelmeyebilecek girdiler denenir | LLM belgeden uç durum senaryoları üretir; sonucu kodda yazılı kurallar yargılar. İlk çalıştırmada belge ile uygulama arasında gerçek bir tutarsızlık buldu (boş 401/403 yanıtları) | `ai-agent/` ([ayrıntı](../ai-agent/README.md)) |
 
 ## İlkeler
 

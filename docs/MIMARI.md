@@ -15,7 +15,7 @@ Spring Security ─┬─ /api/**   : JWT (Bearer) doğrulaması, durumsuz; role
    ├── Herkese / her role açık  AuthApiController, CatalogApiController
    ├── Bahçıvan uçları          GardenerApiController, CatalogEditApiController
    ├── Yönetici uçları          AdminApiController
-   └── Hatalar                  exception.handler: ApiExceptionHandler, RoutingExceptionHandler (Türkçe RFC 7807)
+   └── Hatalar                  exception.handler: ApiExceptionHandler, RoutingExceptionHandler; security: SecurityProblemHandler (Türkçe RFC 7807)
             │
             ▼
        TodayService ─► PlantService ─► WateringScheduler, FertilizingScheduler (bakım kuralları, saf Java)
@@ -123,7 +123,7 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 | Gizlilik | Yönetici kullanıcıların bitkilerini, notlarını ve fotoğraflarını görmez; yalnızca sayıları görür. Bahçıvan yalnızca hakkında soru sorulan bitkiyi görür; soranın e-postası ve notları paylaşılmaz (soru formunda da yazar) |
 | Girişte rol seçimi | Yalnızca ilk açılacak sayfayı belirler, sunucuya gönderilmez ve yetki vermez. Hesapta olmayan bir rol seçilirse hesabın kendi sayfası açılır ve kullanıcı bilgilendirilir. Başka rolün sayfasına elle gidilirse kişi kendi rolünün sayfasına yönlendirilir |
 | Şifre değiştirme | Mevcut şifre istenir; yanlış denemeler girişle aynı sayaca yazılır ve 5 denemede hesap 15 dakika kilitlenir. Bilinen sınır: önceden verilmiş token'lar süreleri dolana kadar (en fazla 8 saat) geçerli kalır |
-| Yanıtlar | Token'sız istek `401`, yetkisi olmayan kullanıcı `403`. Arayüzdeki rol kontrolü yalnızca kolaylıktır; asıl denetim sunucudadır |
+| Yanıtlar | Token'sız ya da geçersiz token'lı istek `401`, yetkisi olmayan kullanıcı `403`; ikisi de diğer hatalar gibi Türkçe RFC 7807 gövdesiyle döner (`SecurityProblemHandler`). Token'ın neden geçersiz sayıldığı gövdeye yazılmaz. Arayüzdeki rol kontrolü yalnızca kolaylıktır; asıl denetim sunucudadır |
 | Katalog önbelleği | Katalog düzenlenebildiği için 1 saatlik önbellek yerine `ETag` + `no-cache`: değişmediyse `304`, değiştiyse hemen güncel |
 
 ## Hava durumu

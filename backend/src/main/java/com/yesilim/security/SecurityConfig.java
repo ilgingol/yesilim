@@ -1,5 +1,6 @@
 package com.yesilim.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yesilim.model.Role;
 import com.yesilim.repository.UserRepository;
 import org.springframework.context.annotation.Bean;
@@ -29,7 +30,7 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
  * Bitkiler, Bugün paneli, takvim, istatistik, konum ve "Bahçıvana sor" ise yalnızca Kullanıcı rolüne açıktır;
  * yönetici ve bahçıvan hesapları bitki tutmaz. Tüm rollere açık olanlar: oturumdaki kullanıcı bilgisi
  * ({@code /api/auth/me}) ve kataloğu okumak ({@code GET /api/species}). Token'sız istek 401, yetkisi olmayan
- * kullanıcı 403 alır.</p>
+ * kullanıcı 403 alır; ikisi de diğer API hataları gibi Türkçe RFC 7807 gövdesiyle döner ({@link SecurityProblemHandler}).</p>
  */
 @Configuration
 @EnableWebSecurity
@@ -48,7 +49,9 @@ public class SecurityConfig {
 
     @Bean
     @Order(1)
-    SecurityFilterChain apiSecurity(HttpSecurity http, UserRepository userRepository) throws Exception {
+    SecurityFilterChain apiSecurity(HttpSecurity http, UserRepository userRepository, ObjectMapper objectMapper)
+            throws Exception {
+        SecurityProblemHandler problems = new SecurityProblemHandler(objectMapper);
         http.securityMatcher("/api/**")
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -64,7 +67,10 @@ public class SecurityConfig {
                         // Geri kalan her şey (bitkiler, bugün, takvim, istatistik, konum, sorular) yalnızca
                         // Kullanıcı rolü içindir.
                         .anyRequest().access(new RoleAccess(userRepository, Role.USER)))
-                .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()));
+                // 401 ve 403 de diğer API hataları gibi Türkçe RFC 7807 yanıtı alır
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(problems).accessDeniedHandler(problems))
+                .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults())
+                        .authenticationEntryPoint(problems).accessDeniedHandler(problems));
         return http.build();
     }
 
