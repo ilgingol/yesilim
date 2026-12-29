@@ -245,6 +245,8 @@ ulaşmayan istekler (`404`, `405`) `RoutingExceptionHandler` ile aynı biçime �
 | POST | `/api/plants/{id}/water` | Son sulamayı bugüne çek |
 | POST | `/api/plants/{id}/fertilize` | Son gübrelemeyi bugüne çek |
 | GET | `/api/plants/{id}/history` | Bakım geçmişi (en yeni önce, en fazla 50 kayıt) |
+| GET | `/actuator/health` | **Giriş gerektirmez.** `{"status":"UP"}` (veritabanı bağlantısı dahil; ayrıntı verilmez). Deploy sonrası sağlık kontrolü ve Render'ın sağlık denetimi kullanır |
+| GET | `/actuator/info` | **Giriş gerektirmez.** Uygulamanın adı ve yayındaki commit (`APP_COMMIT`); diğer Actuator uçları kapalıdır |
 | GET | `/api/species` | **Her rol.** Bitki kataloğu (119 tür), Türkçe alfabetik sırada; `ETag` ile, değişmediyse `304` |
 | GET / POST | `/api/plants/{id}/notes` | Bakım günlüğü (son 50 not) / not ekleme; sağlık durumu bildirilirse bitkinin durumu güncellenir |
 | DELETE | `/api/plants/{id}/notes/{noteId}` | Notu silme |

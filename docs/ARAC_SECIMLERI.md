@@ -21,7 +21,7 @@ Projede kullanılan her araç, değerlendirilen alternatifler ve seçimin gerek�
 | Arayüz testi | Vitest + Testing Library | Jest |
 | LLM | Groq (CI) + Ollama (yerel) | Gemini, OpenAI, Hugging Face, LM Studio |
 | AI ajan altyapısı | Sade Java (JDK HttpClient + Jackson) | LangChain4j, Spring AI |
-| Paketleme ve yayın | Docker + Render (Gün 14) | Railway, Fly.io, Heroku, AWS/Azure |
+| Paketleme ve yayın | Docker + GitHub Container Registry + Render | Railway, Fly.io, Heroku, AWS/Azure |
 
 ## CI/CD platformu: GitHub Actions
 
@@ -166,7 +166,7 @@ Bunun için JDK'nın `HttpClient`'ı ve Jackson yetti (LLM istemcisi 136 satır)
 Ajan birden çok araç arasında kendi seçim yapması gereken, uzun konuşmalar yürüten bir yapıya dönüşseydi LangChain4j
 gibi bir çatı mantıklı olurdu.
 
-## Paketleme ve yayın: Docker + Render (Gün 14)
+## Paketleme ve yayın: Docker + GitHub Container Registry + Render
 
 Uygulama ve arayüz **tek bir jar** olarak Build aşamasında bir kez üretiliyor; E2E ve AI aşamaları bu jar'ın aynısını
 sınıyor. Docker imajı bu jar'ı her ortamda aynı biçimde çalıştırıyor.
@@ -182,6 +182,12 @@ sınıyor. Docker imajı bu jar'ı her ortamda aynı biçimde çalıştırıyor.
 "deploy kancası" ile pipeline'ın sonunda tetiklenebiliyor. Ücretsiz servisin bir süre boşta kalınca uyuması ve ilk
 istekte yavaş açılması bir ders projesi için kabul edilebilir; pipeline yayından sonra sağlık kontrolünü bu yüzden
 birkaç kez dener.
+
+**Neden imajı pipeline üretiyor, Render değil:** Render repodaki Dockerfile'dan imajı kendisi de üretebilir. Ama o
+zaman yayına çıkan paket, testlerden geçen paket değil, aynı koddan yeniden derlenmiş bir başkası olurdu. Bu yüzden
+imaj CI'da, Build aşamasının sınanan jar'ından üretiliyor, commit kimliğiyle etiketlenip GitHub Container Registry'ye
+(açık repolar için ücretsiz, ayrı hesap gerektirmiyor) gönderiliyor ve Render'a deploy hook'uyla tam olarak hangi
+imajı yayına alacağı söyleniyor. Docker Hub da kullanılabilirdi; ayrı hesap ve anahtar gerektirdiği için seçilmedi.
 
 ## Hava durumu servisleri: OpenWeatherMap + Open-Meteo
 

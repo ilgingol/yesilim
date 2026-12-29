@@ -23,7 +23,7 @@ Altta çok sayıda hızlı test, yukarı çıktıkça daha az ama daha gerçekç
 
 ## Mevcut testler (540)
 
-Backend 239 unit + 154 entegrasyon, arayüz 136 test, 11 uçtan uca (E2E) senaryo.
+Backend 239 unit + 163 entegrasyon, arayüz 136 test, 11 uçtan uca (E2E) senaryo.
 
 Entegrasyon testleri Docker'da çalışan **gerçek bir PostgreSQL 17**'ye bağlanır (Testcontainers, `TestDatabase`).
 İmaj yerel geliştirme veritabanıyla aynıdır (`postgres:17-alpine`); şema üretimdeki Flyway migration'larıyla kurulur.
@@ -80,6 +80,7 @@ Hiçbir test gerçek ağa çıkmaz.
 | `InsightsApiIT` | Integration | 9 | Bu ayın yapılan/planlanan bakımları, geçmiş ay, geçersiz ve uzak ay, 30 ve 7 günlük istatistik (sayılar, zamanında oranı, günlük grafik, bitki bazında), 90 günde haftalık ve 365 günde aylık grafik, geçersiz dönem, kullanıcı ayrımı, token zorunluluğu |
 | `DatabaseSchemaIT` | Integration | 8 | Gerçek PostgreSQL 17'de çalışıldığı, tüm migration dosyalarının eksiksiz ve başarıyla uygulandığı (sürüm dosyalardan okunur), kataloğun 119 türü ve benzersiz kısa adları, bahçıvan türlerinin 1000'den başlaması; veritabanı kurallarının uygulamadan bağımsız olarak doğrudan SQL ile denenmesi: sulama aralığı 60/61 sınırı, aynı e-postayla ikinci hesap, bilinmeyen rol, günde tek bakım kaydı, kullanıcı silinince bitki ve bakım geçmişinin silinmesi |
 | `ExternalServicesIT` | Integration | 11 | WireMock ile: tahminin sağlıklı ana servisten alınması (gönderilen enlem/boylam, birim ve anahtar; 3 saatlik kayıtların güne toplanması), ana servis 500 verince, anahtar reddedilince (401), 5 sn zaman aşımını geçince ve JSON yerine HTML döndürünce Open-Meteo'ya geçiş, iki servis de çökükken uygulamanın boş tahminle çalışmaya devam etmesi, konum başına önbellek (ikinci istekte dış servise gidilmemesi), anlık havanın kaynağıyla birlikte gösterilmesi ve yedeğe geçmesi, şehir aramasında Türkçe sorgu, servis çökünce iç ayrıntı sızdırmayan 503 |
+| `ActuatorIT` | Integration | 9 | Sağlık ucunun girişsiz ve gerçek veritabanıyla `UP` dönmesi, ayrıntı vermemesi; sürüm ucunun commit'i göstermesi; ortam değişkenleri, yapılandırma, metrikler, heap dökümü gibi uçların kapalı olması (`404`) |
 | `FrontendIT` | Integration | 18 | Arayüz adreslerinin index.html'e yönlendirilmesi, güvenlik başlıkları (CSP vb.), API'nin hâlâ token istemesi, olmayan dosyada 404 |
 | `format.test.ts` | Frontend unit | 21 | Şehre göre Türkçe ek ("İstanbul'dayım", "İzmir'deyim", "Muş'tayım"), su seviyesi, gün ekleme ve anlık havanın türü; Ay kaydırma ve pazartesiden başlayan takvim ızgarası; Tür alt başlığının tekrar etmemesi, Göreli tarih ("Yarın", "3 gün önce"), ay/yıl ve yaz saati geçişi, hava eşikleri (don ve rüzgâr dahil) |
 | `api.test.ts` | Frontend unit | 7 | Süresi dolmuş/bozuk token, Bearer başlığı, RFC 7807 hatalarının okunması, 401'de oturum kapatma, ağ hatası, URL kodlama |

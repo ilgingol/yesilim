@@ -17,7 +17,7 @@ herhangi bir aşama başarısız olursa sonrakiler çalışmaz, deploy yapılmaz
 ## Teknoloji
 
 Java 21 · Spring Boot 3.5 · Maven · PostgreSQL 17 · Flyway · Docker Compose · JUnit 5 · Mockito ·
-AssertJ · Spring Security (JWT) · GitHub Actions · OpenWeatherMap (ana) + Open-Meteo (yedek) hava API'leri · React 19 + TypeScript (Vite) · Vitest · JaCoCo (kapsam kapısı %80) · Checkstyle · Testcontainers (testlerde gerçek PostgreSQL) · WireMock · Selenium WebDriver (E2E, Page Object). Planlanan: Render.
+AssertJ · Spring Security (JWT) · GitHub Actions · OpenWeatherMap (ana) + Open-Meteo (yedek) hava API'leri · React 19 + TypeScript (Vite) · Vitest · JaCoCo (kapsam kapısı %80) · Checkstyle · Testcontainers (testlerde gerçek PostgreSQL) · WireMock · Selenium WebDriver (E2E, Page Object) · Docker (imaj, `ghcr.io`) · Spring Boot Actuator (sağlık kontrolü). Canlı ortam: Render (bağlantı bekliyor).
 
 ## Komutlar
 
@@ -29,6 +29,7 @@ AssertJ · Spring Security (JWT) · GitHub Actions · OpenWeatherMap (ana) + Ope
 | Entegrasyon testleri (Docker açık olmalı; PostgreSQL'i Testcontainers açar) | `mvn verify -DskipUnitTests=true` |
 | Hepsi (+ birleşik kapsam kapısı; rapor `target/site/jacoco-merged/`) | `mvn verify` |
 | Arayüzü jar'a gömerek paketle (backend/) | `mvn package -Pfrontend` |
+| Docker imajı (kökte; önce paket) | `docker build --build-arg APP_COMMIT=$(git rev-parse HEAD) -t yesilim .` |
 | Arayüz geliştirme (frontend/) | `npm run dev` (port 5173, `/api` → 8080) |
 | Arayüz testleri (frontend/) | `npm test` |
 | E2E testleri (e2e-tests/; ortam ve uygulama açık olmalı, bkz. `e2e-tests/README.md`) | `mvn test -De2e.baseUrl=http://localhost:8090` |
