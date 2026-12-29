@@ -6,7 +6,7 @@ Bu dosya projenin ana referansıdır: ne yapıldığı, kurallar ve nerede ne ol
 
 Yeşilim: hava durumuna göre bitki sulama/bakım takibi yapan web uygulaması.
 Ders projesi: "CI/CD ve Yapay Zekâ Destekli Yazılım Test Otomasyonu".
-Zorunlu akış: `Code Commit → Unit Test → Integration Test → E2E Test → AI Agent Test → Deploy`;
+Zorunlu akış: `Code Commit → Build → Unit Test → Integration Test → E2E Test → AI Agent Test → Deploy`;
 herhangi bir aşama başarısız olursa sonrakiler çalışmaz, deploy yapılmaz.
 
 - Plan ve durum: [docs/GELISTIRME_PLANI.md](docs/GELISTIRME_PLANI.md)

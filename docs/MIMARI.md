@@ -121,7 +121,7 @@ Yerel geliştirmede veritabanı `docker compose up -d` ile başlatılır.
 | İlk yönetici | `YESILIM_ADMIN_EMAILS` ortam değişkenindeki adresler (virgülle ayrılmış): kayıtta doğrudan, kayıtlıysa açılışta yönetici yapılır. E-postalar repoda değil ortamda durur. Listeden çıkarmak rolü geri almaz; bu bilinçli bir yönetici işlemidir |
 | Yöneticisiz kalmama | Yönetici kendi rolünü değiştiremez; işlemi yapan yönetici her zaman kalır |
 | Gizlilik | Yönetici kullanıcıların bitkilerini, notlarını ve fotoğraflarını görmez; yalnızca sayıları görür. Bahçıvan yalnızca hakkında soru sorulan bitkiyi görür; soranın e-postası ve notları paylaşılmaz (soru formunda da yazar) |
-| Girişte rol seçimi | Yalnızca ilk açılacak sayfayı belirler, sunucuya gönderilmez ve yetki vermez. Hesapta olmayan bir rol seçilirse hesabın kendi sayfası açılır ve kullanıcı bilgilendirilir. Başka rolün sayfasına elle gidilirse kişi kendi rolünün sayfasına yönlendirilir |
+| Girişte rol seçimi (Kullanıcı / Bahçıvan) | Yalnızca ilk açılacak sayfayı belirler, sunucuya gönderilmez ve yetki vermez. Hesapta olmayan bir rol seçilirse hesabın kendi sayfası açılır ve kullanıcı bilgilendirilir. Yönetici sekmesi yoktur: yöneticiyi sunucu ayarı (`YESILIM_ADMIN_EMAILS`) ya da başka bir yönetici belirler, ziyaretçiye gösterilmez; yönetici herhangi bir sekmeden girip uyarı almadan kendi paneline alınır. Başka rolün sayfasına elle gidilirse kişi kendi rolünün sayfasına yönlendirilir |
 | Şifre değiştirme | Mevcut şifre istenir; yanlış denemeler girişle aynı sayaca yazılır ve 5 denemede hesap 15 dakika kilitlenir. Bilinen sınır: önceden verilmiş token'lar süreleri dolana kadar (en fazla 8 saat) geçerli kalır |
 | Yanıtlar | Token'sız ya da geçersiz token'lı istek `401`, yetkisi olmayan kullanıcı `403`; ikisi de diğer hatalar gibi Türkçe RFC 7807 gövdesiyle döner (`SecurityProblemHandler`). Token'ın neden geçersiz sayıldığı gövdeye yazılmaz. Arayüzdeki rol kontrolü yalnızca kolaylıktır; asıl denetim sunucudadır |
 | Katalog önbelleği | Katalog düzenlenebildiği için 1 saatlik önbellek yerine `ETag` + `no-cache`: değişmediyse `304`, değiştiyse hemen güncel |
@@ -275,7 +275,7 @@ ulaşmayan istekler (`404`, `405`) `RoutingExceptionHandler` ile aynı biçime �
 
 React 19 + TypeScript (Vite). Her katalog türü için kendine özgü SVG bitki çizimi (dış görsel yok; aşağıya bakın), açık/karanlık tema
 (seçim tarayıcıda saklanır, yoksa işletim sisteminin tercihi), sade giriş animasyonları (`prefers-reduced-motion`'a uyar). Sayfalar: Bugün, Bitkilerim, bitki ayrıntısı (bakım geçmişi), bitki formu, Takvim, İstatistik, Bahçıvana sor, Ayarlar (hesap ve konum),
-üç sütunlu giriş (tanıtım, rol seçimli form, roller) ve üç adımlı kayıt (hesap, şehir, ilk bitki). Mobilde alt menüye geçen duyarlı tasarım. Önemli öğelerde `data-testid` bulunur (Selenium için).
+üç sütunlu giriş (tanıtım, Kullanıcı/Bahçıvan sekmeli form, roller) ve üç adımlı kayıt (hesap, şehir, ilk bitki). Mobilde alt menüye geçen duyarlı tasarım. Önemli öğelerde `data-testid` bulunur (Selenium için).
 
 Giriş ve kayıt sayfaları ortak `AuthLayout` iskeletini, bahçıvan (`/bahcivan`) ve yönetici (`/yonetim`) panelleri
 `PanelLayout` iskeletini kullanır (ikisi de `components/` altında): yan menü ve role özel renkler

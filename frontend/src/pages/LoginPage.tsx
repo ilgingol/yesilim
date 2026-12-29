@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BookOpen, ShieldCheck, UserRound } from 'lucide-react';
+import { BookOpen, UserRound } from 'lucide-react';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useToast } from '../components/Toast';
@@ -9,15 +9,19 @@ import { areaOf, landingFor } from '../lib/questions';
 import type { Role } from '../types';
 import { AuthLayout } from '../components/AuthLayout';
 
-const entries: { role: Role; icon: typeof UserRound; className: string; subtitle: string }[] = [
+type TabRole = Exclude<Role, 'ADMIN'>;
+
+const entries: { role: TabRole; icon: typeof UserRound; className: string; subtitle: string }[] = [
   { role: 'USER', icon: UserRound, className: '', subtitle: 'Bitkilerinizin bugünkü bakımını görmek için giriş yapın.' },
   { role: 'GARDENER', icon: BookOpen, className: 'panel-gardener', subtitle: 'Gelen soruları yanıtlamak ve kataloğu düzenlemek için giriş yapın.' },
-  { role: 'ADMIN', icon: ShieldCheck, className: 'panel-admin', subtitle: 'Kullanıcıları ve rolleri yönetmek için giriş yapın.' },
 ];
 
 /**
- * Giriş. Üstteki rol seçimi yalnızca hangi sayfanın açılacağını belirler; yetki her zaman hesabın sunucudaki
- * rolünden gelir. Hesapta olmayan bir rol seçilirse kullanıcı kendi sayfasına alınır ve bilgilendirilir.
+ * Giriş. Üstteki sekme yalnızca hangi sayfanın açılacağını belirler; yetki her zaman hesabın sunucudaki rolünden
+ * gelir. Hesapta olmayan bir rol seçilirse kullanıcı kendi sayfasına alınır ve bilgilendirilir.
+ *
+ * Yönetici sekmesi bilerek yok: yöneticiyi sunucu ayarı (YESILIM_ADMIN_EMAILS) ya da başka bir yönetici belirler,
+ * ziyaretçiye gösterilmesi gerekmez. Yönetici herhangi bir sekmeden giriş yapar ve uyarı almadan kendi paneline alınır.
  */
 export function LoginPage() {
   const { login } = useAuth();
@@ -25,7 +29,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const state = location.state as { from?: string; registered?: boolean } | null;
-  const [role, setRole] = useState<Role>(() => areaOf(state?.from));
+  const [role, setRole] = useState<TabRole>(() => (areaOf(state?.from) === 'GARDENER' ? 'GARDENER' : 'USER'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +41,7 @@ export function LoginPage() {
     setError(null);
     try {
       const user = await login(email, password);
-      if (user.role !== role) {
+      if (user.role !== role && user.role !== 'ADMIN') {
         toast.error(`Bu hesap ${roleLabel[role].toLocaleLowerCase('tr-TR')} hesabı değil; ${roleLabel[user.role].toLocaleLowerCase('tr-TR')} sayfanız açıldı`);
       }
       navigate(landingFor(user.role, state?.from), { replace: true });

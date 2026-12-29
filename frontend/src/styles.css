@@ -723,7 +723,7 @@ p { margin: 0; }
 .auth-roles li > span:last-child { display: flex; flex-direction: column; gap: 0.15rem; }
 .auth-roles li { margin: 0 -0.75rem; padding: 0.7rem 0.75rem; border-radius: var(--radius-small); }
 .auth-roles li.active { background: var(--green-50); }
-.role-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 1rem 0 0; padding: 0; border: 0; }
+.role-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 1rem 0 0; padding: 0; border: 0; }
 .role-tabs label {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.7rem 0.3rem;
   border: 2px solid var(--border); border-radius: var(--radius-small); background: var(--surface); color: var(--text-muted);

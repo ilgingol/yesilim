@@ -20,7 +20,8 @@ import java.time.Clock;
  *   senaryo --senaryolar dosya.json Daha önce üretilmiş senaryoları LLM'siz yeniden çalıştırır
  * </pre>
  * Rapor {@code AGENT_OUTPUT_DIR/rapor.md} dosyasına yazılır; {@code GITHUB_STEP_SUMMARY} tanımlıysa (CI) çalıştırmanın
- * özet sayfasına da eklenir. Çıkış kodu: 0 geçti ya da atlandı, 1 kritik bulgu, 2 test ortamı hatası.
+ * özet sayfasına da eklenir. Çıkış kodu: 0 geçti ya da atlandı, 1 kritik bulgu, 2 test ortamı hatası,
+ * 3 LLM zorunluyken senaryo alınamadı.
  */
 public final class AgentMain {
 

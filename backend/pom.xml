@@ -296,7 +296,7 @@
     <profiles>
         <!--
             mvn package -Pfrontend : React arayüzünü derler (Node.js'i kendisi indirir), testlerini çalıştırır
-            ve jar'a gömer. Böylece tek bir jar hem API'yi hem arayüzü sunar (Docker ve canlı ortam için).
+            ve jar'a gömer. -DskipUnitTests=true ile backend ve arayüz unit testleri atlanır (CI'daki Build aşaması). Böylece tek bir jar hem API'yi hem arayüzü sunar (Docker ve canlı ortam için).
         -->
         <profile>
             <id>frontend</id>
@@ -327,7 +327,8 @@
                                 <id>npm-test</id>
                                 <goals><goal>npm</goal></goals>
                                 <phase>generate-resources</phase>
-                                <configuration><arguments>test</arguments></configuration>
+                                <!-- -DskipUnitTests=true arayüz testlerini de atlar (CI'da ayrı aşamada çalışırlar) -->
+                                <configuration><arguments>test</arguments><skip>${skipUnitTests}</skip></configuration>
                             </execution>
                             <execution>
                                 <id>npm-build</id>

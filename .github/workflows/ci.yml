@@ -1,12 +1,17 @@
 # Yeşilim CI/CD pipeline
-# Akış: Code Commit -> Unit Test -> Integration Test -> E2E Test -> AI Agent Test -> Deploy
+# Akış: Code Commit -> Build -> Unit Test -> Integration Test -> E2E Test -> AI Agent Test -> Deploy
 # Her aşama bir öncekine bağlıdır (needs). Biri başarısız olursa sonrakiler çalışmaz.
 #
-# Unit Test aşaması iki paralel işten oluşur: backend (JUnit) ve frontend (Vitest).
-# Kalite kapıları (backend): Checkstyle ihlali, iş mantığında unit kapsamı < %80 ya da unit + entegrasyon
-# birleşik kapsamı < %80 olursa ilgili iş başarısız olur ve pipeline durur.
-# Şu an hazır olan aşamalar: Unit Test, Integration Test, E2E Test.
-# Sıradaki adımlarda eklenecek: AI Agent Test, Deploy.
+# Build: Checkstyle, derleme ve arayüzü içine gömen jar bir kez üretilir; E2E ve AI Agent aşamaları aynı jar'ı
+#        kullanır (yayına çıkacak paketin aynısı sınanır). E2E ve AI ajan modülleri de burada derlenir.
+# Unit Test: üç paralel iş: backend (JUnit), arayüz (Vitest) ve AI ajanın kendi testleri.
+# Kalite kapıları: Checkstyle ihlali, backend iş mantığında unit kapsamı < %80, unit + entegrasyon birleşik kapsamı
+#        < %80 ya da AI ajan modülünün kapsamı < %80 olursa ilgili iş başarısız olur ve pipeline durur.
+# AI Agent Test: ajan LLM'e senaryo ürettirir, repodaki sabit senaryolarla birlikte çalışan uygulamada yürütür;
+#        kritik bulgu (sunucu hatası, yetkisiz erişim, başkasının verisi vb.) pipeline'ı durdurur.
+#        main'de (deploy öncesi) LLM'den senaryo alınamaması da durdurur.
+# Her aşama sonuçlarını çalıştırmanın özet sayfasına tablo olarak yazar (.github/scripts/test_ozeti.py).
+# Sıradaki adımda eklenecek: Deploy.
 # Ayrıntılar: docs/CI_CD.md
 
 name: CI/CD
@@ -17,13 +22,70 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
+# Aynı PR'a yeni commit gelince eski çalıştırma iptal edilir; main'deki çalıştırmalar yarıda kesilmez.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 defaults:
   run:
     working-directory: backend
 
+env:
+  APP_JAR: yesilim-0.1.0.jar
+
 jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: |
+            backend/pom.xml
+            e2e-tests/pom.xml
+            ai-agent/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # Testler sonraki aşamada; burada Checkstyle, derleme, arayüzün tip denetimi ve paketleme yapılır.
+      - name: Checkstyle, derleme ve paketleme (arayüz jar'a gömülür)
+        run: mvn -B package -Pfrontend -DskipUnitTests=true
+      - name: E2E test modülünü derle
+        working-directory: e2e-tests
+        run: mvn -B test-compile
+      - name: AI ajan modülünü derle
+        working-directory: ai-agent
+        run: mvn -B test-compile
+      - name: Paket özeti
+        run: |
+          size=$(du -h "target/$APP_JAR" | cut -f1)
+          {
+            echo "### 📦 Build"
+            echo
+            echo "| Paket | Boyut | Java | Commit |"
+            echo "|---|---|---|---|"
+            echo "| \`$APP_JAR\` (API + React arayüzü) | $size | 21 | \`${GITHUB_SHA::7}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Paketi sonraki aşamalara aktar
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-jar
+          path: backend/target/${{ env.APP_JAR }}
+          retention-days: 7
+
   unit-test:
     name: Unit Test
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +97,10 @@ jobs:
           cache-dependency-path: backend/pom.xml
       - name: Checkstyle, unit testler ve kapsam kapısı (%80)
         run: mvn -B test
+      - name: Test özeti
+        if: always()
+        working-directory: .
+        run: python3 .github/scripts/test_ozeti.py "🧪 Backend unit testleri" "backend/target/surefire-reports/TEST-*.xml" >> "$GITHUB_STEP_SUMMARY"
       - name: Kapsam özeti
         if: always()
         run: |
@@ -66,6 +132,7 @@ jobs:
 
   frontend-test:
     name: Frontend Unit Test
+    needs: build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -82,13 +149,50 @@ jobs:
       - name: Tip denetimi
         run: npm run typecheck
       - name: Unit testler
-        run: npm test
-      - name: Üretim derlemesi
-        run: npm run build
+        run: npx vitest run --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml
+      - name: Test özeti
+        if: always()
+        working-directory: .
+        run: python3 .github/scripts/test_ozeti.py "🧪 Arayüz unit testleri" "frontend/test-results/*.xml" >> "$GITHUB_STEP_SUMMARY"
+      - name: Test raporunu sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-test-reports
+          path: frontend/test-results/
+
+  agent-unit-test:
+    name: AI Agent Unit Test
+    needs: build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: ai-agent/pom.xml
+      # Ajanın kendisi de test edilir: LLM ve uygulama yerine WireMock, ağa çıkılmaz.
+      - name: Checkstyle, unit testler ve kapsam kapısı (%80)
+        run: mvn -B test
+      - name: Test özeti
+        if: always()
+        working-directory: .
+        run: python3 .github/scripts/test_ozeti.py "🧪 AI ajan unit testleri" "ai-agent/target/surefire-reports/TEST-*.xml" >> "$GITHUB_STEP_SUMMARY"
+      - name: Test raporlarını sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-unit-test-reports
+          path: ai-agent/target/surefire-reports/
 
   integration-test:
     name: Integration Test
-    needs: [ unit-test, frontend-test ]
+    needs: [ unit-test, frontend-test, agent-unit-test ]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -107,6 +211,10 @@ jobs:
       # Dış servisler: WireMock, hava ve şehir arama servislerinin yerine aynı süreçte sahte HTTP sunucuları açar.
       - name: Entegrasyon testleri ve birleşik kapsam kapısı (%80)
         run: mvn -B verify -DskipUnitTests=true
+      - name: Test özeti
+        if: always()
+        working-directory: .
+        run: python3 .github/scripts/test_ozeti.py "🔗 Entegrasyon testleri" "backend/target/failsafe-reports/TEST-*.xml" >> "$GITHUB_STEP_SUMMARY"
       - name: Kapsam özeti
         if: always()
         run: |
@@ -150,16 +258,17 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-          cache-dependency-path: |
-            backend/pom.xml
-            e2e-tests/pom.xml
+          cache-dependency-path: e2e-tests/pom.xml
+      # Build aşamasında üretilen jar: yayına çıkacak paketin aynısı (React arayüzü içinde).
+      - name: Paketi al
+        uses: actions/download-artifact@v4
+        with:
+          name: app-jar
+          path: backend/target
       # Geçici PostgreSQL ve hava/şehir servislerinin yerine WireMock (sabit, "bugüne" göre tarihli yanıtlar).
       - name: E2E ortamını başlat (PostgreSQL + WireMock)
         working-directory: .
         run: docker compose -f e2e-tests/docker-compose.yml up -d --wait
-      # Yayına çıkacak paketin aynısı: React arayüzü jar'ın içine gömülür.
-      - name: Uygulamayı paketle (arayüz dahil)
-        run: mvn -B package -Pfrontend -DskipTests
       - name: Uygulamayı başlat
         env:
           DB_URL: jdbc:postgresql://localhost:5434/yesilim
@@ -167,7 +276,7 @@ jobs:
           DB_PASSWORD: yesilim
           YESILIM_ADMIN_EMAILS: ${{ env.E2E_ADMIN_EMAIL }}
         run: |
-          nohup java -jar target/yesilim-0.1.0.jar \
+          nohup java -jar "target/$APP_JAR" \
             --yesilim.weather.open-meteo.base-url=http://localhost:8089 \
             --yesilim.geocoding.base-url=http://localhost:8089 > app.log 2>&1 &
           for i in $(seq 1 60); do
@@ -181,20 +290,8 @@ jobs:
         run: mvn -B test
       - name: Senaryo özeti
         if: always()
-        working-directory: e2e-tests
-        run: |
-          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import glob, xml.etree.ElementTree as ET
-          rows = []
-          for f in sorted(glob.glob("target/surefire-reports/TEST-*.xml")):
-              suite = ET.parse(f).getroot()
-              for case in suite.iter("testcase"):
-                  failed = case.find("failure") is not None or case.find("error") is not None
-                  rows.append(f"| {suite.get('name')} | {case.get('name')} | {'❌' if failed else '✅'} |")
-          if rows:
-              print("### E2E senaryoları\n\n| Grup | Senaryo | Sonuç |\n|---|---|---|")
-              print("\n".join(rows))
-          PY
+        working-directory: .
+        run: python3 .github/scripts/test_ozeti.py "🌐 E2E senaryoları (Selenium)" "e2e-tests/target/surefire-reports/TEST-*.xml" --hepsi >> "$GITHUB_STEP_SUMMARY"
       - name: Test raporlarını sakla
         if: always()
         uses: actions/upload-artifact@v4
@@ -211,6 +308,75 @@ jobs:
             e2e-tests/target/e2e-artifacts/
             backend/app.log
       - name: E2E ortamını kapat
+        if: always()
+        working-directory: .
+        run: docker compose -f e2e-tests/docker-compose.yml down
+
+  ai-agent-test:
+    name: AI Agent Test
+    needs: e2e-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_BASE_URL: http://localhost:8080
+      AGENT_ADMIN_EMAIL: ai-yonetici@ornek.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: ai-agent/pom.xml
+      - name: Paketi al
+        uses: actions/download-artifact@v4
+        with:
+          name: app-jar
+          path: backend/target
+      # E2E ile aynı yalıtılmış ortam: her çalıştırmada boş veritabanı, dış servisler yerine WireMock.
+      - name: Test ortamını başlat (PostgreSQL + WireMock)
+        working-directory: .
+        run: docker compose -f e2e-tests/docker-compose.yml up -d --wait
+      - name: Uygulamayı başlat
+        env:
+          DB_URL: jdbc:postgresql://localhost:5434/yesilim
+          DB_USERNAME: yesilim
+          DB_PASSWORD: yesilim
+          YESILIM_ADMIN_EMAILS: ${{ env.AGENT_ADMIN_EMAIL }}
+        run: |
+          nohup java -jar "target/$APP_JAR" \
+            --yesilim.weather.open-meteo.base-url=http://localhost:8089 \
+            --yesilim.geocoding.base-url=http://localhost:8089 > app.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fs -o /dev/null "$APP_BASE_URL/giris"; then echo "Uygulama hazır (${i}. deneme)"; exit 0; fi
+            sleep 2
+          done
+          echo "Uygulama 2 dakikada açılmadı"; tail -50 app.log; exit 1
+      # Anahtar yalnızca GitHub Secrets'tan gelir; ajan onu hiçbir yere yazmaz. Sağlayıcı ve model repo
+      # değişkenleriyle (Settings > Variables) koda dokunmadan değiştirilebilir; boşsa varsayılan Groq kullanılır.
+      # Rapor, çalıştırmanın özet sayfasına ajan tarafından yazılır.
+      # Çıkış kodu: 0 geçti/atlandı, 1 kritik bulgu, 2 test ortamı hatası, 3 LLM zorunluyken senaryo alınamadı.
+      - name: AI ajanı çalıştır (senaryo üret, yürüt, yorumla)
+        working-directory: ai-agent
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          AGENT_REQUIRE_LLM: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        run: mvn -B -q compile exec:java -Dexec.args="senaryo"
+      - name: Ajan raporunu sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-agent-report
+          path: ai-agent/target/ai-agent/
+      - name: Uygulama günlüğünü sakla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-agent-app-log
+          path: backend/app.log
+      - name: Test ortamını kapat
         if: always()
         working-directory: .
         run: docker compose -f e2e-tests/docker-compose.yml down

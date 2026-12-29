@@ -25,11 +25,14 @@ public record AgentConfig(
         String adminEmail,
         Path docsPath,
         Path outputDir,
-        int maxScenarios) {
+        int maxScenarios,
+        Path fixedScenarios,
+        boolean requireLlm) {
 
     public static final String DEFAULT_LLM_BASE_URL = "https://api.groq.com/openai/v1";
     public static final String DEFAULT_LLM_MODEL = "llama-3.3-70b-versatile";
     public static final String DEFAULT_ADMIN_EMAIL = "ai-yonetici@ornek.com";
+    public static final String DEFAULT_FIXED_SCENARIOS = "senaryolar/sabit-senaryolar.json";
 
     public static AgentConfig fromEnvironment() {
         return from(System::getenv);
@@ -48,7 +51,17 @@ public record AgentConfig(
                 value(env, "AGENT_ADMIN_EMAIL", DEFAULT_ADMIN_EMAIL),
                 Path.of(value(env, "AGENT_DOCS", "../docs/MIMARI.md")),
                 Path.of(value(env, "AGENT_OUTPUT_DIR", "target/ai-agent")),
-                Integer.parseInt(value(env, "AGENT_MAX_SCENARIOS", "12")));
+                Integer.parseInt(value(env, "AGENT_MAX_SCENARIOS", "12")),
+                fixedScenarios(env.apply("AGENT_FIXED_SCENARIOS")),
+                Boolean.parseBoolean(value(env, "AGENT_REQUIRE_LLM", "false")));
+    }
+
+    /** Tanımlı değilse varsayılan dosya; bilerek boş bırakılmışsa sabit senaryo kullanılmaz. */
+    private static Path fixedScenarios(String value) {
+        if (value == null) {
+            return Path.of(DEFAULT_FIXED_SCENARIOS);
+        }
+        return value.isBlank() ? null : Path.of(value.trim());
     }
 
     /** LLM'e istek atılabilir mi: anahtar var ya da servis bu bilgisayarda (Ollama anahtar istemez). */
@@ -60,7 +73,8 @@ public record AgentConfig(
     @Override
     public String toString() {
         return "AgentConfig[app=" + appBaseUrl + ", llm=" + llmBaseUrl + ", model=" + llmModel
-                + ", apiKey=" + (llmApiKey.isBlank() ? "yok" : "tanımlı") + "]";
+                + ", apiKey=" + (llmApiKey.isBlank() ? "yok" : "tanımlı") + ", sabitSenaryolar=" + fixedScenarios
+                + ", llmZorunlu=" + requireLlm + "]";
     }
 
     private static String value(UnaryOperator<String> env, String name, String fallback) {

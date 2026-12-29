@@ -1,0 +1,107 @@
+{
+  "aciklama": "AI ajanının her çalıştırmada LLM'in ürettiklerine ek olarak yürüttüğü sabit senaryolar. LLM'e ulaşılamasa da aşama test yapar; ajanın daha önce bulduğu hatalar (R02, R03: boş 401/403 yanıtı) her seferinde yeniden sınanır. Biçim LLM çıktısıyla aynıdır; yer tutucular için bkz. ai-agent/README.md.",
+  "scenarios": [
+    {"id": "R01", "title": "Başkasının bitkisini okuma ve sulama", "category": "GUVENLIK", "rationale": "Kullanıcılar arası veri yalıtımı: başkasının bitkisi yokmuş gibi 404 döner",
+     "steps": [
+       {"actor": "USER", "method": "GET", "path": "/api/plants/{otherPlantId}", "body": null, "expectStatus": 404},
+       {"actor": "USER", "method": "POST", "path": "/api/plants/{otherPlantId}/water", "body": null, "expectStatus": 404},
+       {"actor": "USER", "method": "GET", "path": "/api/plants/{otherPlantId}/history", "body": null, "expectStatus": 404}
+     ]},
+    {"id": "R02", "title": "Giriş yapmadan korunan uçlar", "category": "GUVENLIK", "rationale": "Kimlik doğrulama zorunlu; 401 yanıtı da Türkçe RFC 7807 biçiminde olmalı (ajanın ilk bulgusu)",
+     "steps": [
+       {"actor": "ANONYMOUS", "method": "GET", "path": "/api/plants", "body": null, "expectStatus": 401},
+       {"actor": "ANONYMOUS", "method": "GET", "path": "/api/admin/users", "body": null, "expectStatus": 401},
+       {"actor": "ANONYMOUS", "method": "GET", "path": "/api/species", "body": null, "expectStatus": 401}
+     ]},
+    {"id": "R03", "title": "Roller birbirinin uçlarını kullanamaz", "category": "GUVENLIK", "rationale": "Rol ayrımı; 403 yanıtı da Türkçe RFC 7807 biçiminde olmalı (ajanın ilk bulgusu)",
+     "steps": [
+       {"actor": "USER", "method": "GET", "path": "/api/admin/users", "body": null, "expectStatus": 403},
+       {"actor": "GARDENER", "method": "GET", "path": "/api/plants", "body": null, "expectStatus": 403},
+       {"actor": "ADMIN", "method": "GET", "path": "/api/gardener/questions", "body": null, "expectStatus": 403}
+     ]},
+    {"id": "R04", "title": "Sulama aralığı sınırları", "category": "DOGRULAMA", "rationale": "Sınır değer: 61 gün reddedilir, 60 gün kabul edilir",
+     "steps": [
+       {"actor": "USER", "method": "POST", "path": "/api/plants", "body": {"name": "Sınır", "wateringIntervalDays": 61, "outdoor": false, "lastWatered": "2026-12-20"}, "expectStatus": 400},
+       {"actor": "USER", "method": "POST", "path": "/api/plants", "body": {"name": "Sınır", "wateringIntervalDays": 60, "outdoor": false, "lastWatered": "2026-12-20"}, "expectStatus": 201},
+       {"actor": "USER", "method": "GET", "path": "/api/plants/{prev.id}", "body": null, "expectStatus": 200}
+     ]},
+    {"id": "R05", "title": "Bitki başına tek açık soru", "category": "IS_KURALI", "rationale": "Yanıt bekleyen soru varken ikinci soru reddedilir; soru bahçıvanın listesine düşer",
+     "steps": [
+       {"actor": "USER", "method": "POST", "path": "/api/plants/{myPlantId}/questions", "body": {"body": "Yaprakları sararıyor"}, "expectStatus": 201},
+       {"actor": "USER", "method": "POST", "path": "/api/plants/{myPlantId}/questions", "body": {"body": "Yine soruyorum"}, "expectStatus": 409},
+       {"actor": "GARDENER", "method": "GET", "path": "/api/gardener/questions", "body": null, "expectStatus": 200}
+     ]},
+    {"id": "R06", "title": "Türkçe karakterli ad ve yanlış türde alan", "category": "SAGLAMLIK", "rationale": "Unicode ad kabul edilir; sayı yerine metin gelince 500 değil 400 döner",
+     "steps": [
+       {"actor": "USER", "method": "POST", "path": "/api/plants", "body": {"name": "  Çiğdem ğüşöı  ", "wateringIntervalDays": 5, "outdoor": true, "lastWatered": "2026-12-20"}, "expectStatus": 201},
+       {"actor": "USER", "method": "POST", "path": "/api/plants", "body": {"name": "Bozuk", "wateringIntervalDays": "beş"}, "expectStatus": 400}
+     ]},
+    {"id": "R07", "title": "Başkasının bitkisini silme", "category": "GUVENLIK", "rationale": "Silme de veri yalıtımına uyar; başarısız denemeden sonra bitki sahibinde durmaya devam eder",
+     "steps": [
+       {"actor": "USER", "method": "DELETE", "path": "/api/plants/{otherPlantId}", "body": null, "expectStatus": 404},
+       {"actor": "OTHER", "method": "GET", "path": "/api/plants/{otherPlantId}", "body": null, "expectStatus": 200}
+     ]},
+    {"id": "R08", "title": "Kullanıcı kendine yönetici rolü veremez", "category": "GUVENLIK", "rationale": "Yetki yükseltme denemesi reddedilir; rol yalnızca yönetici tarafından değiştirilir",
+     "steps": [
+       {"actor": "USER", "method": "PUT", "path": "/api/admin/users/{myUserId}/role", "body": {"role": "ADMIN"}, "expectStatus": 403},
+       {"actor": "USER", "method": "GET", "path": "/api/admin/overview", "body": null, "expectStatus": 403}
+     ]},
+    {"id": "R09", "title": "Bahçıvana sor: soru → yanıt → öneriyi uygulama", "category": "IS_KURALI", "rationale": "Üç rolün birlikte çalıştığı akış; bahçıvan soruyu görür ama kullanıcının e-postasını görmez; öneri bir kez uygulanır",
+     "steps": [
+       {"actor": "USER", "method": "POST", "path": "/api/plants/{myPlantId}/questions", "body": {"body": "Yaprakları sararıyor"}, "expectStatus": 201},
+       {"actor": "GARDENER", "method": "GET", "path": "/api/gardener/questions/{prev.id}", "body": null, "expectStatus": 200},
+       {"actor": "GARDENER", "method": "PUT", "path": "/api/gardener/questions/{prev.id}/answer", "body": {"diagnosis": "Fazla sulama", "answer": "Toprak kurumadan sulamayın", "suggestedIntervalDays": 7}, "expectStatus": 200},
+       {"actor": "USER", "method": "POST", "path": "/api/questions/{prev.id}/apply", "body": null, "expectStatus": 200},
+       {"actor": "USER", "method": "POST", "path": "/api/questions/{prev.id}/apply", "body": null, "expectStatus": 409}
+     ]},
+    {"id": "R10", "title": "Başkasının sorusu", "category": "GUVENLIK", "rationale": "Bir kullanıcı başkasının sorusunu geri çekemez ve önerisini uygulayamaz",
+     "steps": [
+       {"actor": "USER", "method": "POST", "path": "/api/plants/{myPlantId}/questions", "body": {"body": "Kök çürümesi olabilir mi?"}, "expectStatus": 201},
+       {"actor": "OTHER", "method": "DELETE", "path": "/api/questions/{prev.id}", "body": null, "expectStatus": 404},
+       {"actor": "OTHER", "method": "POST", "path": "/api/questions/{prev.id}/apply", "body": null, "expectStatus": 404},
+       {"actor": "USER", "method": "GET", "path": "/api/questions", "body": null, "expectStatus": 200}
+     ]},
+    {"id": "R11", "title": "Başkasının bitkisinin alt kayıtları", "category": "GUVENLIK", "rationale": "Veri yalıtımı not, sağlık, soru ve fotoğraf için de geçerli",
+     "steps": [
+       {"actor": "USER", "method": "POST", "path": "/api/plants/{otherPlantId}/notes", "body": {"body": "Not"}, "expectStatus": 404},
+       {"actor": "USER", "method": "PUT", "path": "/api/plants/{otherPlantId}/health", "body": {"health": "SICK"}, "expectStatus": 404},
+       {"actor": "USER", "method": "POST", "path": "/api/plants/{otherPlantId}/questions", "body": {"body": "Soru"}, "expectStatus": 404},
+       {"actor": "USER", "method": "DELETE", "path": "/api/plants/{otherPlantId}/photo", "body": null, "expectStatus": 404},
+       {"actor": "OTHER", "method": "GET", "path": "/api/plants/{otherPlantId}", "body": null, "expectStatus": 200}
+     ]},
+    {"id": "R12", "title": "Kataloğu yalnızca bahçıvan düzenler", "category": "GUVENLIK", "rationale": "Görev ayrılığı: kullanıcı ve yönetici katalog türü ekleyemez; bahçıvan ekler ve siler",
+     "steps": [
+       {"actor": "USER", "method": "POST", "path": "/api/catalog/species", "body": {"commonName": "Ajan deneme türü", "scientificName": "Agentia testii", "category": "HERB", "wateringIntervalDays": 4, "fertilizingIntervalDays": 30, "light": "MEDIUM", "difficulty": "EASY", "toxicToPets": false, "outdoorFriendly": true, "careTip": "Ajanın oluşturup hemen sildiği deneme türü"}, "expectStatus": 403},
+       {"actor": "ADMIN", "method": "POST", "path": "/api/catalog/species", "body": {"commonName": "Ajan deneme türü", "scientificName": "Agentia testii", "category": "HERB", "wateringIntervalDays": 4, "fertilizingIntervalDays": 30, "light": "MEDIUM", "difficulty": "EASY", "toxicToPets": false, "outdoorFriendly": true, "careTip": "Ajanın oluşturup hemen sildiği deneme türü"}, "expectStatus": 403},
+       {"actor": "GARDENER", "method": "POST", "path": "/api/catalog/species", "body": {"commonName": "Ajan deneme türü", "scientificName": "Agentia testii", "category": "HERB", "wateringIntervalDays": 4, "fertilizingIntervalDays": 30, "light": "MEDIUM", "difficulty": "EASY", "toxicToPets": false, "outdoorFriendly": true, "careTip": "Ajanın oluşturup hemen sildiği deneme türü"}, "expectStatus": 201},
+       {"actor": "GARDENER", "method": "DELETE", "path": "/api/catalog/species/{prev.id}", "body": null, "expectStatus": 204}
+     ]},
+    {"id": "R13", "title": "Şifre ve ad değiştirme kuralları", "category": "DOGRULAMA", "rationale": "Yanlış mevcut şifre ve eskisiyle aynı yeni şifre reddedilir; boş ad kabul edilmez",
+     "steps": [
+       {"actor": "USER", "method": "PUT", "path": "/api/me/password", "body": {"currentPassword": "Yanlis-sifre-1", "newPassword": "Yepyeni-sifre-2"}, "expectStatus": 400},
+       {"actor": "USER", "method": "PUT", "path": "/api/me/password", "body": {"currentPassword": "{password}", "newPassword": "{password}"}, "expectStatus": 400},
+       {"actor": "USER", "method": "PUT", "path": "/api/me/name", "body": {"displayName": "   "}, "expectStatus": 400}
+     ]},
+    {"id": "R14", "title": "Giriş ve kayıt yanıtları hesap varlığını sızdırmaz", "category": "GUVENLIK", "rationale": "Yanlış şifre ile kayıtsız e-posta aynı yanıtı alır; aynı e-postayla ikinci kayıt reddedilir",
+     "steps": [
+       {"actor": "ANONYMOUS", "method": "POST", "path": "/api/auth/login", "body": {"email": "{myEmail}", "password": "Yanlis-sifre-1"}, "expectStatus": 401},
+       {"actor": "ANONYMOUS", "method": "POST", "path": "/api/auth/login", "body": {"email": "yok.{myEmail}", "password": "Yanlis-sifre-1"}, "expectStatus": 401},
+       {"actor": "ANONYMOUS", "method": "POST", "path": "/api/auth/register", "body": {"email": "{myEmail}", "password": "{password}", "displayName": "Tekrar"}, "expectStatus": 409}
+     ]},
+    {"id": "R15", "title": "Geçersiz sorgu parametreleri", "category": "SAGLAMLIK", "rationale": "Kötü girdiler 500 değil 400 alır ve iç hata ayrıntısı sızdırmaz (SQL enjeksiyonu denemesi dahil)",
+     "steps": [
+       {"actor": "USER", "method": "GET", "path": "/api/calendar?month=2026-13", "body": null, "expectStatus": 400},
+       {"actor": "USER", "method": "GET", "path": "/api/stats?days=0", "body": null, "expectStatus": 400},
+       {"actor": "USER", "method": "GET", "path": "/api/cities/nearest?latitude=999&longitude=0", "body": null, "expectStatus": 400},
+       {"actor": "USER", "method": "GET", "path": "/api/plants/abc", "body": null, "expectStatus": 400},
+       {"actor": "USER", "method": "GET", "path": "/api/plants/1%27%20OR%201=1", "body": null, "expectStatus": 400}
+     ]},
+    {"id": "R16", "title": "Gübreleme aralığı ve ad uzunluğu sınırları", "category": "DOGRULAMA", "rationale": "Sınır değer: gübreleme 7–180 gün, ad en fazla 100 karakter",
+     "steps": [
+       {"actor": "USER", "method": "POST", "path": "/api/plants", "body": {"name": "Sınır", "wateringIntervalDays": 5, "outdoor": false, "lastWatered": "2026-12-20", "fertilizingIntervalDays": 6}, "expectStatus": 400},
+       {"actor": "USER", "method": "POST", "path": "/api/plants", "body": {"name": "Sınır", "wateringIntervalDays": 5, "outdoor": false, "lastWatered": "2026-12-20", "fertilizingIntervalDays": 181}, "expectStatus": 400},
+       {"actor": "USER", "method": "POST", "path": "/api/plants", "body": {"name": "Sınır", "wateringIntervalDays": 5, "outdoor": false, "lastWatered": "2026-12-20", "fertilizingIntervalDays": 7}, "expectStatus": 201},
+       {"actor": "USER", "method": "POST", "path": "/api/plants", "body": {"name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "wateringIntervalDays": 5, "outdoor": false, "lastWatered": "2026-12-20"}, "expectStatus": 400}
+     ]}
+  ]
+}

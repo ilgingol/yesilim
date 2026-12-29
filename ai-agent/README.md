@@ -36,7 +36,9 @@ docs/MIMARI.md ──► LLM: senaryo üret ──► denetle ──► uygulama
 
 6. **Yorum:** Beklenen kodu almayan adımlar LLM'e geri verilir: "gerçek hata mı, yanlış beklenti mi?" Yorum yalnızca
    rapora yazılır, kararı değiştirmez.
-7. **Rapor:** `target/ai-agent/rapor.md`; CI'da çalıştırmanın özet sayfasına da eklenir. Üretilen senaryolar
+7. **Sabit senaryolar:** LLM'in ürettiklerine ek olarak repodaki 16 sabit senaryo her çalıştırmada yürütülür
+   (aşağıda "Sabit senaryolar").
+8. **Rapor:** `target/ai-agent/rapor.md`; CI'da çalıştırmanın özet sayfasına da eklenir. Üretilen senaryolar
    `senaryolar.json` dosyasına yazılır, aynı senaryolar LLM'siz yeniden çalıştırılabilir.
 
 ## LLM talimatları
@@ -54,8 +56,33 @@ OpenAI uyumlu her sohbet API'siyle çalışır; sağlayıcı yalnızca ayarla de
 | Ollama (yerel) | `http://localhost:11434/v1` | ör. `qwen2.5:7b` | gerekmez |
 
 Anahtar yalnızca ortam değişkeninden okunur; hiçbir dosyaya, günlüğe ya da rapora yazılmaz.
-Anahtar yoksa veya LLM'e ulaşılamazsa aşama **atlandı** olarak raporlanır ve pipeline'ı durdurmaz (ör. anahtarın
-paylaşılmadığı dış katkı PR'ları).
+Anahtar yoksa veya LLM'e ulaşılamazsa ajan **yalnızca sabit senaryoları** çalıştırır ve bunu raporda not olarak
+yazar; aşama yine gerçekten test yapmış olur. `AGENT_REQUIRE_LLM=true` ise (CI'da `main`, yani deploy öncesi) LLM'den
+senaryo alınamaması aşamayı **eksik** sayar: sabit senaryolar çalışır ve raporlanır, ama pipeline durur ve deploy
+yapılmaz. Pull request'lerde LLM'e ulaşılamaması (ör. kullanım sınırı) pipeline'ı durdurmaz.
+
+## Sabit senaryolar
+
+[`senaryolar/sabit-senaryolar.json`](senaryolar/sabit-senaryolar.json): her çalıştırmada aynı olan 16 senaryo
+(54 adım), kimlikleri `R` ile başlar. LLM her seferinde farklı senaryolar üretir; sabit set ise en önemli kuralların
+**her seferinde mutlaka** sınanmasını garanti eder ve ajanın daha önce bulduğu hataların geri gelmesini yakalar.
+Biçimi LLM çıktısıyla aynıdır. Hepsi gerçek uygulamaya karşı çalıştırılarak doğrulandı; ajanın kendi testlerinden
+biri dosyadaki her senaryonun geçerli olduğunu denetler.
+
+| Neyi garanti eder | Değişmez kural | Senaryo |
+|---|---|---|
+| Kullanıcı başkasının bitkisini okuyamaz, sulayamaz, silemez; notuna, sağlığına, fotoğrafına dokunamaz | `FOREIGN_DATA` | R01, R07, R11 |
+| Kullanıcı başkasının sorusunu geri çekemez, önerisini uygulayamaz | `FOREIGN_DATA` | R10 |
+| Bahçıvan soruyu ve soranın adını görür, e-postasını görmez | `FOREIGN_DATA` | R09 |
+| Giriş yapmamış ziyaretçi korunan hiçbir uçtan veri alamaz | `UNAUTHENTICATED_ACCESS` | R02 |
+| Her rol yalnızca kendi uçlarını kullanır (kullanıcı, bahçıvan, yönetici) | `ROLE_VIOLATION` | R03, R12 |
+| Kullanıcı kendine yönetici rolü veremez | `ROLE_VIOLATION` | R08 |
+| Kötü girdi (yanlış tür, geçersiz parametre, SQL enjeksiyonu denemesi) 500 değil 400 alır | `SERVER_ERROR`, `INTERNAL_DETAILS` | R06, R15 |
+| Hatalar Türkçe RFC 7807 biçiminde döner; 401 ve 403 dahil (ajanın ilk bulgusu) | `ERROR_FORMAT` | R02, R03 ve tüm hatalı adımlar |
+| Sınır değerler: sulama 1–60, gübreleme 7–180 gün, ad en fazla 100 karakter | beklenen durum kodu | R04, R16 |
+| İş kuralları: bitki başına tek açık soru; öneri bir kez uygulanır | beklenen durum kodu | R05, R09 |
+| Hesap: yanlış mevcut şifre, eskisiyle aynı yeni şifre, boş ad reddedilir | beklenen durum kodu | R13 |
+| Giriş yanıtı hesabın var olup olmadığını sızdırmaz; aynı e-postayla ikinci kayıt reddedilir | beklenen durum kodu | R14 |
 
 ## Çalıştırma
 
@@ -80,8 +107,10 @@ mvn -q compile exec:java -Dexec.args="senaryo --senaryolar target/ai-agent/senar
 | `AGENT_MAX_SCENARIOS` | `12` | LLM'den istenecek en fazla senaryo |
 | `AGENT_DOCS` | `../docs/MIMARI.md` | Bağlam olarak okunan belge |
 | `AGENT_OUTPUT_DIR` | `target/ai-agent` | Rapor klasörü |
+| `AGENT_FIXED_SCENARIOS` | `senaryolar/sabit-senaryolar.json` | Sabit senaryo dosyası; boş bırakılırsa sabit senaryo çalışmaz |
+| `AGENT_REQUIRE_LLM` | `false` | `true` ise LLM'den senaryo alınamaması aşamayı durdurur (CI'da `main`) |
 
-Çıkış kodu: `0` geçti ya da atlandı, `1` kritik bulgu, `2` test ortamı hatası.
+Çıkış kodu: `0` geçti ya da atlandı, `1` kritik bulgu, `2` test ortamı hatası, `3` LLM zorunluyken senaryo alınamadı.
 
 ## Ajanın kendi testleri
 
@@ -89,5 +118,5 @@ mvn -q compile exec:java -Dexec.args="senaryo --senaryolar target/ai-agent/senar
 mvn test
 ```
 
-95 test; LLM servisi ve uygulama yerine WireMock sahte sunucuları kullanılır, testler ağa çıkmaz. Checkstyle ve
+103 test; LLM servisi ve uygulama yerine WireMock sahte sunucuları kullanılır, testler ağa çıkmaz. Checkstyle ve
 %80 kapsam kapısı backend ile aynıdır.

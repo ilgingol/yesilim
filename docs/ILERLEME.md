@@ -743,3 +743,77 @@ uçtan uca sınamaya ayrıldı.
 | Karar tablosu testin açıklamasında da yazılı | Tablo kodla aynı yerde durursa kural değiştiğinde ikisi birlikte güncellenir |
 | Kural önceliği tabloda açıkça yazıldı | Tablo, kodda örtük duran bir önceliği görünür kıldı: dış mekân bitkisinde önceki gün sıcak, sulama günü yağmurluysa sıcak kuralı kazanır ve bitki bir gün erken sulanır. Bu bilinçli bir tercih (sıcak stres önce gelir); artık bir testle sabitlendi |
 
+## 26 Aralık 2026 – Giriş sayfasından "Yönetici" sekmesi kaldırıldı
+
+### Yapılanlar
+
+- Giriş sayfasında artık yalnızca **Kullanıcı** ve **Bahçıvan** sekmeleri var; sağ sütundaki "Kim ne yapar?"
+  listesinden de Yönetici satırı çıkarıldı.
+- Yönetici herhangi bir sekmeden giriş yapar; uyarı almadan doğrudan yönetim paneline alınır. Kullanıcı ve bahçıvan
+  için "bu hesap … hesabı değil" bilgilendirmesi aynen duruyor.
+- Yönetici paneline gitmek isteyen ziyaretçi girişe alındığında sekme Kullanıcı gelir (önceden Yönetici gelirdi).
+- Testler: `LoginPage.test.tsx` 6 → 8 (yönetici seçeneğinin görünmemesi, yöneticinin uyarısız kendi paneline
+  alınması, `/yonetim`'den gelen ziyaretçi); E2E `RoleAccessE2ETest` sekmelerin yalnızca Kullanıcı/Bahçıvan
+  olduğunu denetliyor, yönetici sekme seçmeden giriyor. 136 arayüz testi ve 11 E2E senaryosu geçti; toplam 540 test.
+
+### Kararlar
+
+| Karar | Gerekçe |
+|---|---|
+| Yönetici sekmesi kaldırıldı (Gün 5d'deki "üç sekme" kararı değişti) | Yönetici hesabı arayüzden açılamaz: ilk yöneticiyi sunucu ayarı (`YESILIM_ADMIN_EMAILS`), sonrakileri mevcut bir yönetici belirler. Ziyaretçiye hiç kullanamayacağı bir seçeneği ve yönetim panelinin varlığını göstermek gereksizdi. Sekme zaten yetki vermiyordu; bu bir güvenlik açığı değil, arayüz düzeltmesi |
+| Bahçıvan sekmesi kaldı | Bahçıvanlar düzenli giriş yapan, uygulamanın görünür bir rolü; sekme onlara doğrudan kendi panelini açıyor |
+| Yönetici için "hesap türü" uyarısı gösterilmiyor | Yöneticinin seçebileceği kendi sekmesi yok; her girişinde uyarı görmesi yanlış olurdu |
+
+## 25–26 Aralık 2026 – Gün 11: Pipeline'ın tamamlanması (Build, test tabloları, AI Agent Test)
+
+### Yapılanlar
+
+- **Build aşaması:** Pipeline artık `Build` ile başlıyor. Checkstyle, derleme, arayüzün tip denetimi ve üretim
+  derlemesi burada yapılıyor; API ile arayüzü içeren jar **bir kez** üretilip artifact olarak saklanıyor. E2E ve AI
+  Agent aşamaları bu jar'ın aynısını indirip açıyor (önceden E2E jar'ı kendisi yeniden paketliyordu). E2E ve ajan
+  modülleri de Build'de derleniyor; derleme hatası test aşamalarına hiç ulaşmıyor.
+- **Gereksiz test tekrarı giderildi:** E2E işindeki `mvn package -Pfrontend -DskipTests` bütün backend unit
+  testlerini yeniden çalıştırıyordu (pom'da Surefire `skipTests`'i `skipUnitTests`'e bağlı). Build artık
+  `-DskipUnitTests=true` kullanıyor; arayüz profilindeki `npm test` de aynı bayrakla atlanıyor.
+- **Test tabloları:** `.github/scripts/test_ozeti.py` JUnit XML raporlarını (Surefire, Failsafe, Vitest) okuyup
+  çalıştırmanın özet sayfasına toplam / geçen / kırılan / atlanan / süre tablosu yazıyor. Kırılan test varsa adı ve
+  nedeni ayrı tabloda; sınıf bazında ayrıntı açılır bölümde; E2E'de her senaryo tek tek. Backend unit, arayüz, ajan,
+  entegrasyon ve E2E aşamalarının hepsi bunu kullanıyor (E2E'deki satır içi Python kaldırıldı).
+- **Unit Test aşamasına üçüncü iş:** AI ajan modülünün kendi 103 testi (Checkstyle + %80 kapsam kapısı). Ajan, uygulamayı
+  sınamadan önce kendisi sınanıyor.
+- **AI Agent Test aşaması:** E2E'den sonra aynı yalıtılmış ortamda (geçici PostgreSQL + WireMock) Build jar'ı
+  açılıyor, ajan LLM'le senaryo üretip çalıştırıyor, raporu özet sayfasına yazıyor ve artifact olarak saklıyor;
+  başarısızlıkta uygulama günlüğü de saklanıyor. Anahtar `LLM_API_KEY` secret'ından; sağlayıcı ve model isteğe bağlı
+  repo değişkenleriyle (`LLM_BASE_URL`, `LLM_MODEL`) koda dokunmadan değişiyor.
+- **Sabit senaryo seti:** `ai-agent/senaryolar/sabit-senaryolar.json`, 16 senaryo / 54 adım. Ajan bunları her
+  çalıştırmada LLM'in ürettikleriyle birlikte yürütüyor. Kapsam: veri yalıtımı (bitki, alt kayıtlar, sorular),
+  girişsiz erişim, üç rolün ayrımı, katalog yetkisi, yetki yükseltme, "Bahçıvana sor" akışının tamamı, sınır değerler
+  (sulama 1–60, gübreleme 7–180, ad 100 karakter), hesap kuralları, giriş yanıtının hesap varlığını sızdırmaması,
+  geçersiz parametreler ve bir SQL enjeksiyonu denemesi. Hepsi gerçek uygulamaya karşı çalıştırıldı (0 kritik, 0 uyarı);
+  ajan README'sine "hangi kural hangi senaryoyla sınanıyor" tablosu eklendi.
+- **Yeni sonuç "Eksik" (çıkış kodu 3):** `AGENT_REQUIRE_LLM=true` iken LLM'den senaryo alınamazsa sabit senaryolar
+  yine çalışıp raporlanıyor ama aşama kırılıyor. CI bunu yalnızca `main`'e push'ta açıyor.
+- Ajanı CI'daki koşullarla (yalnızca ajanın yönetici e-postası, boş sağlayıcı değişkenleri, `GITHUB_STEP_SUMMARY`)
+  yerelde çalıştırdım: rapor özet dosyasına yazıldı, varsayılan Groq ayarlarına düştü, çıkış kodu 0. Zorunlu LLM
+  denemesinde aşama beklendiği gibi 3 ile durdu.
+- `.env.example`'a boş LLM değişkenleri ve Ollama ayarı eklendi; CI_CD.md, GEREKSINIMLER.md (AI bölümünün
+  durumları), README ve CLAUDE.md akışı güncellendi.
+
+### Kararlar
+
+| Karar | Gerekçe |
+|---|---|
+| Ayrı Build aşaması | Duyuru "build, unit test, integration test ve E2E test" aşamalarını sayıyor. Ayrıca yayına çıkacak paketin aynısı sınanmalı: jar bir kez üretilir, E2E, AI ve Deploy aynı dosyayı kullanır |
+| Build'de test çalışmaz | Testler kendi aşamalarında, kendi raporlarıyla görünsün; Build'in kırılması yalnızca stil ya da derleme hatası demek |
+| Sabit senaryolar + LLM senaryoları birlikte | LLM her seferinde farklı senaryo üretir (keşif); sabit set en önemli kuralların her seferinde sınanmasını ve bulunan hataların geri gelmemesini garanti eder (güvence) |
+| `main`'de LLM zorunlu, PR'da değil | Yapay zekâ kullanılmadan deploy yapılmamalı; ama fork PR'larına secret verilmez ve LLM'in kullanım sınırı geçici olarak dolabilir, bu yüzden PR'lar LLM yüzünden kırılmaz (yalnızca sabit senaryolar çalışır ve raporda not düşülür) |
+| Sağlayıcı repo değişkeniyle | Groq erişilemez olursa Gemini gibi başka bir OpenAI uyumlu sağlayıcıya koda dokunmadan geçilebilir |
+| AI aşaması kendi ortamını açar | E2E'nin verisinden etkilenmesin; her çalıştırma boş veritabanıyla başlar, sonuç tekrarlanabilir olur |
+| Aynı PR'da eski çalıştırma iptal edilir, `main`'de edilmez | Boşa sunucu harcanmasın; `main`'de deploy yarıda kesilmesin |
+
+### Bekleyenler
+
+- Push sonrası GitHub'da ilk çalışma (E2E ve AI aşamaları GitHub'da hiç çalışmadı).
+- `LLM_API_KEY` secret'ı eklendikten sonra Groq ile gerçek deneme ve model adının doğrulanması.
+- Ollama ile yerel deneme (sunumda internetsiz gösterim için).
+

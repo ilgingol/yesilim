@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BookOpen, CloudRain, Droplets, ShieldCheck, Sprout, UserRound } from 'lucide-react';
+import { BookOpen, CloudRain, Droplets, Sprout, UserRound } from 'lucide-react';
 import { Logo } from './Logo';
 import { PlantShelf } from './PlantShelf';
 import type { Role } from '../types';
@@ -7,7 +7,6 @@ import type { Role } from '../types';
 const roles: { role: Role; icon: typeof UserRound; name: string; text: string }[] = [
   { role: 'USER', icon: UserRound, name: 'Kullanıcı', text: 'Bitkilerini ekler, sulama planını izler; sorun olunca bahçıvana sorar.' },
   { role: 'GARDENER', icon: BookOpen, name: 'Bahçıvan', text: 'Soruları yanıtlar, sulama önerir ve bitki kataloğunu düzenler.' },
-  { role: 'ADMIN', icon: ShieldCheck, name: 'Yönetici', text: 'Kullanıcıları ve rollerini yönetir, uygulama geneli özeti görür.' },
 ];
 
 /**
@@ -49,7 +48,7 @@ export function AuthLayout({ title, subtitle, activeRole, children }: {
             </li>
           ))}
         </ul>
-        <p className="muted small">Yeni hesaplar Kullanıcı olarak açılır; Bahçıvan ve Yönetici rollerini yönetici verir.</p>
+        <p className="muted small">Yeni hesaplar Kullanıcı olarak açılır; bahçıvanlar ayrıca yetkilendirilir.</p>
       </aside>
     </div>
   );

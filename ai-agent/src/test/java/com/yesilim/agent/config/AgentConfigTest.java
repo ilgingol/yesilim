@@ -17,6 +17,11 @@ class AgentConfigTest {
         assertThat(config.llmBaseUrl()).isEqualTo(AgentConfig.DEFAULT_LLM_BASE_URL);
         assertThat(config.llmModel()).isEqualTo(AgentConfig.DEFAULT_LLM_MODEL);
         assertThat(config.adminEmail()).isEqualTo("ai-yonetici@ornek.com");
+        assertThat(config.fixedScenarios()).hasToString(Path.of("senaryolar", "sabit-senaryolar.json").toString());
+        assertThat(config.requireLlm()).isFalse();
+        assertThat(AgentConfig.from(Map.of("AGENT_FIXED_SCENARIOS", "", "AGENT_REQUIRE_LLM", "true")))
+                .satisfies(c -> assertThat(c.fixedScenarios()).isNull())
+                .satisfies(c -> assertThat(c.requireLlm()).isTrue());
         assertThat(config.docsPath()).isEqualTo(Path.of("../docs/MIMARI.md"));
         assertThat(config.maxScenarios()).isEqualTo(12);
         assertThat(config.llmAvailable()).isFalse();

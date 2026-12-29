@@ -16,12 +16,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RoleAccessE2ETest extends E2ETestBase {
 
     @Test
-    @DisplayName("Giriş yapmamış ziyaretçi korunan bir sayfayı açmak isterse giriş sayfasına yönlendirilir")
+    @DisplayName("Giriş yapmamış ziyaretçi korunan bir sayfayı açmak isterse giriş sayfasına yönlendirilir; "
+            + "yönetici seçeneği gösterilmez")
     void anonymousVisitorIsSentToLogin() {
         driver.get(E2EConfig.BASE_URL + "/bitkiler");
 
         LoginPage login = new LoginPage(driver);
         assertThat(login.currentPath()).isEqualTo("/giris");
+        assertThat(login.roleTabs()).containsExactly("Kullanıcı", "Bahçıvan");
     }
 
     @Test
@@ -43,7 +45,10 @@ class RoleAccessE2ETest extends E2ETestBase {
         api.registerAndLogin(email, "Okan Çelik");
         api.ensureAccount(E2EConfig.ADMIN_EMAIL, "E2E Yönetici");
 
-        LoginPage.open(driver).chooseRole(LoginPage.Role.ADMIN).fill(E2EConfig.ADMIN_EMAIL, TestUsers.PASSWORD).submit();
+        // Yönetici sekmesi yok: yönetici sekme seçmeden girer ve doğrudan kendi paneline alınır.
+        LoginPage admin = LoginPage.open(driver).fill(E2EConfig.ADMIN_EMAIL, TestUsers.PASSWORD);
+        admin.submit();
+        admin.waitForPath("/yonetim");
         AdminUsersPage users = AdminUsersPage.fromPanelMenu(driver).changeRole(email, "Bahçıvan");
         assertThat(users.lastToast()).isEqualTo("Okan Çelik artık bahçıvan");
 
