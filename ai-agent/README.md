@@ -2,7 +2,8 @@
 
 Pipeline'ın **AI Agent Test** aşaması. Bir LLM'e uygulamanın belgesini verip uç durum test senaryoları ürettirir,
 bu senaryoları çalışan uygulamada yürütür ve sonucu **sabit kurallarla** yargılar. Kritik bir sapma bulursa pipeline
-durur, deploy yapılmaz.
+durur, deploy yapılmaz. Ardından kapsam raporunu ve mevcut testleri inceleyip **eksik test durumlarını** önerir
+(aşağıda "Eksik test analizi"). Pull request'lerde iki rapor PR'a yorum olarak yazılır.
 
 ## Nasıl çalışır
 
@@ -84,6 +85,31 @@ biri dosyadaki her senaryonun geçerli olduğunu denetler.
 | Hesap: yanlış mevcut şifre, eskisiyle aynı yeni şifre, boş ad reddedilir | beklenen durum kodu | R13 |
 | Giriş yanıtı hesabın var olup olmadığını sızdırmaz; aynı e-postayla ikinci kayıt reddedilir | beklenen durum kodu | R14 |
 
+## Eksik test analizi
+
+Duyurudaki "mevcut testleri inceleyip eksik test durumlarını belirlemek" görevi. `eksik-test` komutu:
+
+1. **Kapsam raporunu okur** (JaCoCo XML, unit + entegrasyon birleşik): testlerin hiç çalıştırmadığı satırları ve hiç
+   denemediği dalları metot metot çıkarır. Lambda'lar içinde bulundukları metoda sayılır; veri taşıyan paketler
+   (`dto`, `config`, `repository`), tek satırlık get/set ve uygulamanın `main` metodu dışarıda bırakılır. Denenmemiş
+   bir dal, çalışmayan bir satırdan iki kat ağır sayılır; en önemli 8 metot seçilir (`G01` …).
+2. **Mevcut testlerin adlarını okur** (Surefire ve Failsafe JUnit raporları) ve her metot için ilgili test sınıflarını
+   bulur (`CalendarService` → `CalendarServiceTest`, `CalendarApiIT`).
+3. **LLM'e verir:** her metodun kodu (`✗` hiç çalışmayan satır, `◐` denenmemiş dalı olan satır), ilgili testlerin
+   adları ve belgedeki iş kuralları. Talimat: [`eksik-test.md`](src/main/resources/prompts/eksik-test.md).
+4. **Önerileri denetler:** verilen bir eksiğe (`G01` …) dayanmayan, boş ya da sınırı aşan öneriler atılır ve sayısı
+   raporlanır. Rapordaki her önerinin arkasında kapsam raporunda gerçekten testsiz bir kod vardır.
+5. **Raporlar:** öncelik (🔴 yüksek, 🟠 orta, ⚪ düşük), nerede, eksik durum, neden önemli, önerilen test adı ve
+   test tasarım tekniği. `target/ai-agent/eksik-testler.md`; CI'da özet sayfası ve PR yorumu.
+
+Analiz tavsiye niteliğindedir, pipeline'ı durdurmaz. LLM'e ulaşılamazsa kapsam raporundaki eksikler yine listelenir.
+Yalnızca kapsam raporu yoksa (pipeline yanlış kurulmuştur) çıkış kodu `2` olur.
+
+```powershell
+cd ..\backend; mvn verify; cd ..\ai-agent      # önce kapsam ve test raporları
+mvn -q compile exec:java -Dexec.args="eksik-test"
+```
+
 ## Çalıştırma
 
 Uygulama açık olmalı (bkz. [e2e-tests/README.md](../e2e-tests/README.md), aynı geçici ortam kullanılır). Ajan,
@@ -109,6 +135,10 @@ mvn -q compile exec:java -Dexec.args="senaryo --senaryolar target/ai-agent/senar
 | `AGENT_OUTPUT_DIR` | `target/ai-agent` | Rapor klasörü |
 | `AGENT_FIXED_SCENARIOS` | `senaryolar/sabit-senaryolar.json` | Sabit senaryo dosyası; boş bırakılırsa sabit senaryo çalışmaz |
 | `AGENT_REQUIRE_LLM` | `false` | `true` ise LLM'den senaryo alınamaması aşamayı durdurur (CI'da `main`) |
+| `AGENT_COVERAGE` | `../backend/target/site/jacoco-merged/jacoco.xml` | Eksik test analizi: kapsam raporu |
+| `AGENT_TEST_REPORTS` | `../backend/target/surefire-reports,../backend/target/failsafe-reports` | Eksik test analizi: JUnit rapor klasörleri |
+| `AGENT_SOURCES` | `../backend/src/main/java` | Eksik test analizi: kaynak kökü |
+| `AGENT_MAX_GAPS` | `8` | Eksik test analizi: LLM'e verilecek en fazla metot |
 
 Çıkış kodu: `0` geçti ya da atlandı, `1` kritik bulgu, `2` test ortamı hatası, `3` LLM zorunluyken senaryo alınamadı.
 
@@ -118,5 +148,5 @@ mvn -q compile exec:java -Dexec.args="senaryo --senaryolar target/ai-agent/senar
 mvn test
 ```
 
-103 test; LLM servisi ve uygulama yerine WireMock sahte sunucuları kullanılır, testler ağa çıkmaz. Checkstyle ve
+143 test; LLM servisi ve uygulama yerine WireMock sahte sunucuları kullanılır, testler ağa çıkmaz. Checkstyle ve
 %80 kapsam kapısı backend ile aynıdır.
