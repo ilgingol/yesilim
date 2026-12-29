@@ -53,14 +53,14 @@ Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulam
 |---|---|---|
 | [`backend/`](backend) | Spring Boot REST API + unit ve integration testler | Unit, Integration |
 | [`frontend/`](frontend) | React + TypeScript arayüzü (Vite) ve Vitest testleri | Unit |
-| `e2e-tests/` | Selenium testleri _(Gün 8)_ | E2E |
+| [`e2e-tests/`](e2e-tests) | Selenium ile uçtan uca testler (Page Object) | E2E |
 | `ai-agent/` | AI test ajanı _(Gün 10)_ | AI Agent |
 | [`docs/`](docs) | Plan, ilerleme, mimari, test stratejisi, CI/CD, sunum notları | – |
 | [`.github/workflows/`](.github/workflows) | GitHub Actions pipeline'ı | Hepsi |
 
 ## Teknolojiler
 
-Java 21 · Spring Boot 3.5 · Spring Security (JWT) · Spring Data JPA · PostgreSQL 17 · Flyway · React 19 · TypeScript · Vite · Vitest · Testing Library · Docker Compose · Maven · JUnit 5 · Mockito · AssertJ · Testcontainers · WireMock · JaCoCo · Checkstyle · GitHub Actions
+Java 21 · Spring Boot 3.5 · Spring Security (JWT) · Spring Data JPA · PostgreSQL 17 · Flyway · React 19 · TypeScript · Vite · Vitest · Testing Library · Docker Compose · Maven · JUnit 5 · Mockito · AssertJ · Testcontainers · WireMock · Selenium WebDriver · JaCoCo · Checkstyle · GitHub Actions
 
 ## Çalıştırma
 
@@ -100,19 +100,22 @@ mvn verify                          # hepsi + birleşik kapsam kapısı (%80)
 
 cd frontend
 npm test                            # arayüz testleri (Vitest)
+
+cd e2e-tests                        # uçtan uca testler (Selenium, Chrome); önce geçici ortam ve uygulama açılır:
+mvn test -De2e.baseUrl=http://localhost:8090   # adımlar: e2e-tests/README.md
 ```
 
 Ayrıntılar: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md)
 
 ## Mevcut durum
 
-- **Testler:** 497 otomatik test (210 backend unit, 153 entegrasyon, 134 arayüz), hepsi geçiyor. Entegrasyon testleri gerçek PostgreSQL'de (Testcontainers) ve sahte hava servisleriyle (WireMock) çalışıyor. Kod kapsamı %98,7 (unit + entegrasyon), pipeline %80'in altını kabul etmiyor.
+- **Testler:** 508 otomatik test (210 backend unit, 153 entegrasyon, 134 arayüz, 11 Selenium E2E senaryosu), hepsi geçiyor. Entegrasyon testleri gerçek PostgreSQL'de (Testcontainers) ve sahte hava servisleriyle (WireMock) çalışıyor. Kod kapsamı %98,7 (unit + entegrasyon), pipeline %80'in altını kabul etmiyor.
 - **Kod kalitesi:** Checkstyle; stil ihlali derlemeyi durdurur.
 - **Arayüz:** React; Bugün paneli, takvim, istatistik, bahçıvan ve yönetici panelleri, 119 türlük resimli katalog.
 - **Hava durumu:** OpenWeatherMap + Open-Meteo yedeği, önbellek, şehir seçimi.
 - **Veritabanı:** PostgreSQL 17, şema Flyway migration'larıyla sürümleniyor.
 - **Güvenlik:** Kayıt/giriş, JWT, Content-Security-Policy, kullanıcılar arası veri izolasyonu, tam rol ayrımı, giriş denemesi sınırı (kaba kuvvet koruması).
-- **Pipeline:** Unit Test (backend + frontend, kapsam ve stil kapılarıyla) → Integration Test çalışıyor; E2E, AI Agent ve Deploy aşamaları planlandı.
+- **Pipeline:** Unit Test (backend + frontend, kapsam ve stil kapılarıyla) → Integration Test → E2E Test (Selenium, headless Chrome) çalışıyor; AI Agent ve Deploy aşamaları planlandı.
 - Plan ve aşamalar: [docs/GELISTIRME_PLANI.md](docs/GELISTIRME_PLANI.md) · Günlük ilerleme ve kararlar: [docs/ILERLEME.md](docs/ILERLEME.md)
 
 ## Belgeler

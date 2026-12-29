@@ -5,8 +5,8 @@
 # Unit Test aşaması iki paralel işten oluşur: backend (JUnit) ve frontend (Vitest).
 # Kalite kapıları (backend): Checkstyle ihlali, iş mantığında unit kapsamı < %80 ya da unit + entegrasyon
 # birleşik kapsamı < %80 olursa ilgili iş başarısız olur ve pipeline durur.
-# Şu an hazır olan aşamalar: Unit Test, Integration Test.
-# Sıradaki adımlarda eklenecek: E2E (Selenium), AI Agent Test, Deploy.
+# Şu an hazır olan aşamalar: Unit Test, Integration Test, E2E Test.
+# Sıradaki adımlarda eklenecek: AI Agent Test, Deploy.
 # Ayrıntılar: docs/CI_CD.md
 
 name: CI/CD
@@ -134,3 +134,83 @@ jobs:
           path: |
             backend/target/site/jacoco-it/
             backend/target/site/jacoco-merged/
+
+  e2e-test:
+    name: E2E Test (Selenium)
+    needs: integration-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      E2E_BASE_URL: http://localhost:8080
+      E2E_ADMIN_EMAIL: e2e-yonetici@ornek.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: |
+            backend/pom.xml
+            e2e-tests/pom.xml
+      # Geçici PostgreSQL ve hava/şehir servislerinin yerine WireMock (sabit, "bugüne" göre tarihli yanıtlar).
+      - name: E2E ortamını başlat (PostgreSQL + WireMock)
+        working-directory: .
+        run: docker compose -f e2e-tests/docker-compose.yml up -d --wait
+      # Yayına çıkacak paketin aynısı: React arayüzü jar'ın içine gömülür.
+      - name: Uygulamayı paketle (arayüz dahil)
+        run: mvn -B package -Pfrontend -DskipTests
+      - name: Uygulamayı başlat
+        env:
+          DB_URL: jdbc:postgresql://localhost:5434/yesilim
+          DB_USERNAME: yesilim
+          DB_PASSWORD: yesilim
+          YESILIM_ADMIN_EMAILS: ${{ env.E2E_ADMIN_EMAIL }}
+        run: |
+          nohup java -jar target/yesilim-0.1.0.jar \
+            --yesilim.weather.open-meteo.base-url=http://localhost:8089 \
+            --yesilim.geocoding.base-url=http://localhost:8089 > app.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fs -o /dev/null "$E2E_BASE_URL/giris"; then echo "Uygulama hazır (${i}. deneme)"; exit 0; fi
+            sleep 2
+          done
+          echo "Uygulama 2 dakikada açılmadı"; tail -50 app.log; exit 1
+      # Chrome sunucuda kurulu; uygun ChromeDriver'ı Selenium Manager kendisi bulur. Tarayıcı penceresiz (headless) çalışır.
+      - name: Selenium senaryoları
+        working-directory: e2e-tests
+        run: mvn -B test
+      - name: Senaryo özeti
+        if: always()
+        working-directory: e2e-tests
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          rows = []
+          for f in sorted(glob.glob("target/surefire-reports/TEST-*.xml")):
+              suite = ET.parse(f).getroot()
+              for case in suite.iter("testcase"):
+                  failed = case.find("failure") is not None or case.find("error") is not None
+                  rows.append(f"| {suite.get('name')} | {case.get('name')} | {'❌' if failed else '✅'} |")
+          if rows:
+              print("### E2E senaryoları\n\n| Grup | Senaryo | Sonuç |\n|---|---|---|")
+              print("\n".join(rows))
+          PY
+      - name: Test raporlarını sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-reports
+          path: e2e-tests/target/surefire-reports/
+      # Başarısız senaryonun ekran görüntüsü ve sayfa HTML'i, uygulamanın günlüğüyle birlikte
+      - name: Hata kanıtlarını sakla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure-artifacts
+          path: |
+            e2e-tests/target/e2e-artifacts/
+            backend/app.log
+      - name: E2E ortamını kapat
+        if: always()
+        working-directory: .
+        run: docker compose -f e2e-tests/docker-compose.yml down

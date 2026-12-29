@@ -10,7 +10,7 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 | Java | Java 21, Spring Boot 3.5 (`backend/`, `e2e-tests/`, `ai-agent/`) | ✅ |
 | Web uygulaması | Spring Boot REST API + React arayüzü, Render'da canlı | 🔄 API ve React arayüzü hazır · canlı Gün 13 |
 | JUnit | JUnit 5 + Mockito + AssertJ | ✅ |
-| Selenium | `e2e-tests/` – Selenium WebDriver, Page Object deseni | ⏳ Gün 8–9 |
+| Selenium | `e2e-tests/` – Selenium WebDriver, Page Object deseni | ✅ |
 | CI/CD platformu ve otomasyon aracı | GitHub Actions (`.github/workflows/ci.yml`), Maven, Docker | 🔄 Unit + Integration çalışıyor |
 | Ücretsiz / yerel LLM | Ücretsiz LLM API (Groq / Gemini) + yerel çalıştırma için Ollama desteği | ⏳ Gün 10–12 |
 
@@ -55,10 +55,10 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 
 | Madde | Karşılığı | Durum |
 |---|---|---|
-| Kullanıcı senaryoları | Kayıt → giriş → bitki ekle → "Bugün" panelinde gör → "Suladım" → geçmişte gör; yağmurda erteleme; hatalı form | ⏳ Gün 8–9 |
-| Web arayüzü işlemlerinin otomatik testi | Testler tarayıcıda gerçek arayüze tıklar, yazı yazar | ⏳ |
-| Selenium ile tarayıcı otomasyonu | Selenium WebDriver, CI'da headless Chrome; hata anında ekran görüntüsü | ⏳ |
-| Başlangıçtan sonuca doğrulama | Her senaryo uygulamanın açılışından sonucun ekranda görülmesine kadar | ⏳ |
+| Kullanıcı senaryoları | 11 senaryo: üç rolün birlikte çalıştığı "Bahçıvana sor" (soru → yanıt ve öneri → öneriyi uygulama); üç adımlı kayıt → çıkış → tekrar giriş; bitki ekle → "Bugün" panelinde gör → "Suladım" → geçmişte gör; yağmurda erteleme (iç/dış mekân), kuru havada ertelememe; hatalı form, yanlış şifre, tekrar kayıt; giriş zorunluluğu, rol ayrımı, yöneticinin rol vermesi | ✅ |
+| Web arayüzü işlemlerinin otomatik testi | Testler tarayıcıda gerçek arayüze tıklar, yazı yazar; yayına çıkacak paketin aynısı (arayüz jar'a gömülü) sınanır | ✅ |
+| Selenium ile tarayıcı otomasyonu | Selenium WebDriver 4, Page Object deseni, CI'da headless Chrome; hata anında ekran görüntüsü ve sayfa HTML'i | ✅ |
+| Başlangıçtan sonuca doğrulama | Her senaryo uygulamanın açılışından sonucun ekranda görülmesine kadar | ✅ |
 
 ### 2.5 AI Agent Test
 

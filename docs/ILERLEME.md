@@ -576,3 +576,83 @@ Branch: `feature/gercekci-testler` (`feature/kalite-kapisi` üzerine)
 ### Açık konular
 
 - Entegrasyon testleri artık Docker gerektiriyor; yerelde `mvn verify` öncesinde Docker Desktop açık olmalı.
+
+---
+
+## 24 Aralık 2026 – Gün 8: Selenium ile uçtan uca (E2E) testler
+
+### Yapılanlar
+
+- **`e2e-tests/` modülü:** Backend'den ayrı bir Maven projesi. Selenium WebDriver 4 + JUnit 5 + AssertJ; Checkstyle
+  backend ile aynı kurallarla derlemeden önce çalışıyor.
+- **Page Object deseni:** Her sayfa bir sınıf (`LoginPage`, `RegisterPage`, `TodayPage`, `PlantFormPage`,
+  `PlantDetailPage`, `AdminUsersPage`, `ForbiddenPage`, ortak `NavBar`, `CitySearch`). Senaryolar yalnızca bu
+  sınıfların "kullanıcı işlemi" metotlarını çağırıyor (`chooseCity("İzmir")`, `water("Salon kauçuğu")` gibi);
+  Selenium ayrıntısı senaryolarda yok.
+- **10 senaryo, 4 grup:** kullanıcı yolculuğu (üç adımlı kayıt → çıkış → tekrar giriş; bitki ekle → "Bugün"de gör →
+  "Suladım" → geçmişte gör), hava durumuna göre sulama (yağmurda dış mekân ertelenir, iç mekân ertelenmez; kuru havada
+  ertelenmez), hatalı form girişleri (boş ad + 0 gün, yanlış şifre, tekrar kayıt), oturum ve rol yetkileri (giriş
+  zorunluluğu, kullanıcının yönetim paneline girememesi, yöneticinin kullanıcıyı bahçıvan yapması).
+- **Geçici test ortamı (`e2e-tests/docker-compose.yml`):** bellekte tutulan boş bir PostgreSQL 17 (port 5434) ve
+  hava/şehir arama servislerinin yerine WireMock (port 8089). Sahte yanıtların tarihleri "bugüne" göre üretiliyor;
+  Rize'de her gün yağmur, diğer şehirlerde kuru hava.
+- **Hata anında kanıt:** Başarısız senaryonun ekran görüntüsü ve sayfa HTML'i `target/e2e-artifacts/` altına
+  yazılıyor (`ScreenshotOnFailure`). İlk çalıştırmadaki gerçek bir hatada çalıştığı görüldü.
+- **CI'da `E2E Test (Selenium)` işi:** Integration Test'ten sonra çalışıyor. Ortamı başlatıyor, uygulamayı arayüzüyle
+  paketleyip (`-Pfrontend`) açıyor, hazır olmasını bekliyor, senaryoları headless Chrome'da yürütüyor. Senaryo
+  sonuçları çalıştırma sayfasında Türkçe adlarıyla tablo olarak görünüyor; başarısızlıkta ekran görüntüleri ve uygulama
+  günlüğü `e2e-failure-artifacts` olarak saklanıyor.
+- **Sonuç:** 10/10 senaryo yerelde üç kez art arda geçti (her tur ≈ 40 sn). Toplam 507 otomatik test.
+- `GELISTIRME_PLANI.md`'deki 5e satırında kalan "V13 PostgreSQL'de denenecek" notu kapatıldı (Gün 7'de doğrulanmıştı).
+
+### Kararlar
+
+| Karar | Gerekçe |
+|---|---|
+| E2E testleri backend'in içinde değil, ayrı bir modülde ve kara kutu | Testler uygulamayı yalnızca adresinden tanıyor, koduna erişmiyor; tıpkı bir kullanıcı gibi. Böylece aynı testler yerelde, CI'da ve yayındaki uygulamada çalışabilir. Backend'in kapsam kapıları ve derleme süresi de etkilenmiyor |
+| Vite geliştirme sunucusu değil, yayına çıkacak paket sınanıyor | Arayüz jar'a gömülüp Spring Boot'tan sunuluyor; yönlendirme, güvenlik başlıkları ve derlenmiş arayüz ancak bu şekilde gerçekte olduğu gibi denenir. Geliştirme sunucusunda geçip pakette bozulan bir şey kaçmaz |
+| Hava servisi WireMock'tan, gerçek API'den değil | Gerçek hava her gün değişir; "yağmurda erteleme" senaryosu bir gün geçer bir gün kalırdı. CI'a API anahtarı vermek de gerekmiyor. Tarihler "bugüne" göre üretildiği için yanıtlar hiç eskimiyor |
+| Senaryolar mevsimden bağımsız kuruldu | Uygulama kışın sulama aralığını 1,5 katına çıkarıyor. Senaryolardaki tarihler (10 gün önce sulanmış, 3 günde bir) her mevsimde aynı sonucu verecek şekilde seçildi; testler hangi ayda çalışırsa çalışsın geçiyor |
+| Geçici, bellekte tutulan ayrı bir PostgreSQL (5434) | Testler geliştirme veritabanına (5433) dokunmuyor; ortam kapatılınca veriler siliniyor, her çalıştırma temiz başlıyor |
+| Sınanmayan ön koşullar API ile kuruluyor | "Yağmurda erteleme" senaryosu için kayıt formunu her seferinde doldurmak testi uzatır ve kayıt sayfası bozulursa ilgisiz senaryoları da kırar. Hazırlık API'yle, sınanan akış her zaman tarayıcıdan yapılıyor |
+| Her test kendi tarayıcısı ve kendi kullanıcısıyla | Testler birbirinin verisini görmüyor, sıraları önemli değil, veritabanını sıfırlamak gerekmiyor (benzersiz e-posta) |
+| Öğeler `data-testid` ile bulunuyor | Arayüzde 200'den fazla `data-testid` zaten vardı. Metin, renk veya düzen değişince kırılan seçiciler yerine kararlı etiketler kullanılıyor |
+| Sabit `sleep` yok, koşul bekleniyor | Sabit bekleme ya gereksiz yavaşlatır ya da yavaş makinede yetmez. `WebDriverWait` öğe hazır olur olmaz devam ediyor (en fazla 10 sn) |
+| Form doğrulaması sunucudan gelen mesajla sınanıyor | Formda tarayıcı doğrulaması kapalı (`noValidate`); hata mesajı sunucudan gelip alanın altında gösteriliyor. Böylece senaryo arayüz → API → doğrulama → arayüz zincirinin tamamını sınıyor |
+| E2E, Integration Test'ten sonra | Daha hızlı ve daha kesin testler önce çalışıyor; onlar geçmeden yavaş tarayıcı testlerine zaman harcanmıyor. Zorunlu akıştaki sıra da bu |
+
+### Fark edilen ve düzeltilen
+
+- Testleri yazarken Türkçe bilgisayarda `"ADMIN".toLowerCase()` sonucunun `"admın"` olduğu görüldü (noktasız ı);
+  yönetici sekmesi bulunamadı. Proje kuralı 8'e uygun olarak `Locale.ROOT` kullanıldı. Uygulamanın kendisinde bu
+  kural zaten uygulanıyordu; hata yalnızca yeni yazılan test kodundaydı.
+
+### Açık konular
+
+- CI'daki E2E işi yerelde aynı adımlarla denendi; GitHub'da ilk kez dal gönderildiğinde çalışacak.
+
+---
+
+## 24 Aralık 2026 – Gün 9: "Bahçıvana sor" uçtan uca senaryosu
+
+E2E aşaması için iki gün ayrılmıştı; temel senaryolar Gün 8'de bittiği için Gün 9, uygulamanın en özgün özelliğini
+uçtan uca sınamaya ayrıldı.
+
+### Yapılanlar
+
+- **`AskGardenerE2ETest`:** Üç rol tek akışta. Kullanıcı bitkisi için soru sorar → bahçıvan gelen kutusunda soruyu
+  görür, bitki dosyasına bakar, teşhis ve yanıt yazıp 10 günlük sulama önerir → kullanıcı menüde "1 yeni yanıt" görür,
+  öneriyi uygular → bitkinin sulama planı "Her 10 günde bir" olur.
+- **Gizlilik de doğrulanıyor:** Bahçıvanın gelen kutusunda soranın adı ve şehri görünüyor, e-postası görünmüyor.
+- Yeni Page Object'ler: `QuestionsPage`, `GardenerInboxPage`, `GardenerAnswerPage`. `NavBar`'a okunmamış yanıt sayısı,
+  `PlantDetailPage`'e sulama planı eklendi.
+- **Sonuç:** 11/11 senaryo yerelde iki kez art arda geçti. Toplam 508 otomatik test.
+
+### Kararlar
+
+| Karar | Gerekçe |
+|---|---|
+| Üç rol tek senaryoda, aynı tarayıcıda çıkış/giriş ile | Akışın anlamı rollerin birbirine veri aktarması: soru bahçıvana, öneri kullanıcıya gidiyor. Ayrı testlere bölmek bu aktarımı sınamaz. Tek tarayıcıda çıkış ve giriş, gerçek kullanımdaki gibi oturumun her seferinde yeniden kurulduğunu da sınıyor |
+| Bahçıvan hesabı API'yle hazırlanıyor | Yöneticinin rol vermesi `RoleAccessE2ETest`'te arayüzden sınanıyor; burada yalnızca ön koşul. Aynı adımı iki senaryoda tıklamak süreyi uzatır, kırıldığında da iki senaryoyu birden kırar |
+| Soru, gelen kutusunda kimliğiyle bulunuyor | Yerelde ortam açık kaldıkça önceki çalıştırmaların soruları da gelen kutusunda duruyor. Soru metniyle aramak yanlış satırı seçebilirdi; soru kimliği (bağlantı adresindeki numara) her zaman tek |
+

@@ -1,0 +1,16 @@
+{
+  "name": "Şehir arama: diğerleri sonuç vermez",
+  "priority": 5,
+  "request": {
+    "method": "GET",
+    "urlPath": "/v1/search",
+    "queryParameters": {}
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "bodyFileName": "geocoding-empty.json"
+  }
+}

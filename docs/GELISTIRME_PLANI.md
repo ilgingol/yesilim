@@ -28,10 +28,10 @@ Duyurudaki her maddenin projede nerede karşılandığı: [GEREKSINIMLER.md](GER
 | 5b | 21 Ara | 1e. Zenginleştirme | Bitki kataloğu + tasarım ✅, hava uyarıları + mevsime göre sulama ✅, notlar/sağlık/fotoğraf ✅, takvim + istatistik ✅ | ✅ |
 | 5c | 21 Ara | 1f. Roller | Kullanıcı / Bahçıvan / Yönetici rolleri (V9, V10): bahçıvan kataloğu, yönetici kullanıcıları ve rolleri yönetir; yetki testleri. Üç sütunlu giriş, üç adımlı kayıt | ✅ |
 | 5d | 21 Ara | 1g. Danışma + görünüm | "Bahçıvana sor" (V11), ayrı bahçıvan ve yönetici panelleri, girişte rol seçimi, konum seçimi ("Konumumu bul", V12), yeni renkler, haftalık plan, bitki filtreleri. **Özellik geliştirme burada bitti** | ✅ |
-| 5e | 22–23 Ara | 1h. Gözden geçirme | Giriş denemesi sınırı, Türkçe hata yanıtları, tam rol ayrımı, Bugün'de "hava ve bitkiler" bölümü, kullanıcının isteğiyle 119 türlük resimli katalog (V13) ve hesap ayarları (ad, şifre), tek sağlık seçici, döneme göre istatistik grafiği | ✅ (V13 PostgreSQL'de denenecek) |
+| 5e | 22–23 Ara | 1h. Gözden geçirme | Giriş denemesi sınırı, Türkçe hata yanıtları, tam rol ayrımı, Bugün'de "hava ve bitkiler" bölümü, kullanıcının isteğiyle 119 türlük resimli katalog (V13) ve hesap ayarları (ad, şifre), tek sağlık seçici, döneme göre istatistik grafiği | ✅ (V13 PostgreSQL'de Gün 7'de doğrulandı) |
 | 6 | 26 Ara | 2a. Unit test + kalite | Unit testlerin tamamlanması, JaCoCo kapsam eşiği (%80), Checkstyle | ✅ 24 Ara |
 | 7 | 27 Ara | 2b. Integration | Testcontainers (gerçek PostgreSQL), WireMock (hava servisi) | ✅ 24 Ara |
-| 8–9 | 28–29 Ara | 3. E2E | `e2e-tests/` modülü, Selenium, Page Object deseni, headless Chrome, hata anında ekran görüntüsü | ⏳ |
+| 8–9 | 28–29 Ara | 3. E2E | `e2e-tests/` modülü, Selenium, Page Object deseni, headless Chrome, hata anında ekran görüntüsü | ✅ 24 Ara |
 | 10–12 | 30 Ara–1 Oca | 4. AI Agent | `ai-agent/` modülü: senaryo üretme, çalıştırma, doğrulama, eksik test analizi, rapor, log analizi | ⏳ |
 | 13 | 2 Oca | 5. Deploy | Dockerfile, Render'a otomatik deploy, deploy sonrası sağlık kontrolü | ⏳ |
 | 14 | 3 Oca | 6. Vitrin | README rozetleri, şemalar, demo GIF, "bilerek hata" provası | ⏳ |

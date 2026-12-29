@@ -18,12 +18,12 @@ Altta çok sayıda hızlı test, yukarı çıktıkça daha az ama daha gerçekç
 | Unit | Tek bir sınıf | Tüm bağımlılıklar | JUnit 5, Mockito, AssertJ | `*Test.java` | `mvn test` |
 | Unit (arayüz) | Tek bir bileşen veya modül | API (`fetch`) | Vitest, Testing Library | `*.test.ts(x)` | `npm test` |
 | Integration | Controller → Service → Repository → DB zinciri; dış servislerle HTTP konuşması | Dış servisler (Mockito ya da WireMock) | Spring Boot Test, MockMvc, Testcontainers (PostgreSQL 17), WireMock | `*IT.java` | `mvn verify -DskipUnitTests=true` (Docker açık olmalı) |
-| E2E | Tarayıcıdan kullanıcı akışları | Yalnızca dış hava servisi | Selenium | `e2e-tests/` | _Gün 8_ |
+| E2E | Tarayıcıdan kullanıcı akışları, çalışan uygulamanın tamamı | Yalnızca dış hava ve şehir arama servisleri (WireMock) | Selenium WebDriver, JUnit 5, Page Object | `*E2ETest.java` | `mvn test` (`e2e-tests/`; uygulama açık olmalı, [ayrıntı](../e2e-tests/README.md)) |
 | AI Agent | LLM'in ürettiği senaryolar | – | Ücretsiz LLM API / Ollama | `ai-agent/` | _Gün 10_ |
 
-## Mevcut testler (497)
+## Mevcut testler (508)
 
-Backend 210 unit + 153 entegrasyon, arayüz 134 test.
+Backend 210 unit + 153 entegrasyon, arayüz 134 test, 11 uçtan uca (E2E) senaryo.
 
 Entegrasyon testleri Docker'da çalışan **gerçek bir PostgreSQL 17**'ye bağlanır (Testcontainers, `TestDatabase`).
 İmaj yerel geliştirme veritabanıyla aynıdır (`postgres:17-alpine`); şema üretimdeki Flyway migration'larıyla kurulur.
@@ -104,6 +104,23 @@ Hiçbir test gerçek ağa çıkmaz.
 | `PlantFormPage.test.tsx` | Frontend unit | 6 | Katalogdan seçince değerlerin dolması ve türün gönderilmesi, kullanıcının yazdığı adın korunması, formun API isteğine çevrilmesi, gübreleme alanları, sunucu alan hatalarının gösterimi, kaydedip yönlendirme |
 
 Frontend testleri Vitest + Testing Library ile, sahte `fetch` kullanılarak çalışır (`cd frontend && npm test`).
+
+### E2E senaryoları
+
+E2E testleri ayrı bir Maven modülündedir (`e2e-tests/`) ve uygulamayı yalnızca adresinden tanır: yayına çıkacak
+paketin aynısı (React arayüzü jar'a gömülü) gerçek bir PostgreSQL ile açılır, Chrome bir kullanıcı gibi kullanır.
+Sahte olan yalnızca dış servislerdir: hava tahmini ve şehir arama WireMock konteynerinden gelir, tarihleri "bugüne"
+göre üretilir (Rize'de her gün yağmur, diğer şehirlerde kuru hava). Sayfalar Page Object sınıflarıyla modellenir,
+öğeler `data-testid` ile bulunur, sabit bekleme yerine koşul beklenir. Her test kendi tarayıcısı ve kendi
+kullanıcısıyla başlar. Başarısız senaryonun ekran görüntüsü ve sayfa HTML'i kaydedilir.
+
+| Sınıf | Sayı | Senaryolar |
+|---|---|---|
+| `UserJourneyE2ETest` | 2 | Üç adımlı kayıt (hesap → şehir araması → katalogdan ilk bitki), çıkış ve tekrar giriş; formdan bitki ekleme, gecikmiş sulamanın "Bugün" panelinde nedeniyle görünmesi, "Suladım" ile listeden düşmesi ve bakım geçmişinde "Sulandı · Bugün" olarak görünmesi |
+| `WeatherE2ETest` | 2 | Yağmurlu şehirde dış mekân bitkisinin "Yağmur: ertelendi", iç mekân bitkisinin ertelenmemesi; kuru havada dış mekân bitkisinin ertelenmemesi |
+| `FormValidationE2ETest` | 3 | Boş ad ve 0 günlük aralıkta sunucu mesajlarının alanların altında görünmesi ve sayfanın değişmemesi; yanlış şifre; kayıtlı e-postayla tekrar kayıt |
+| `AskGardenerE2ETest` | 1 | Üç rol tek akışta: kullanıcı bitkisi için soru sorar ("Yanıt bekliyor"); bahçıvan gelen kutusunda soranın adını ve şehrini görür ama e-postasını görmez, bitki dosyasına bakıp teşhis, yanıt ve 10 günlük sulama önerisi gönderir; kullanıcı menüde 1 yeni yanıt görür, öneriyi uygular ve bitkinin sulama planı "Her 10 günde bir" olur |
+| `RoleAccessE2ETest` | 3 | Giriş yapmamış ziyaretçinin giriş sayfasına yönlendirilmesi; kullanıcının yönetim paneline girememesi; yöneticinin kullanıcıyı bahçıvan yapması ve kullanıcının sonraki girişte bahçıvan paneline düşmesi |
 
 ## İlkeler
 
