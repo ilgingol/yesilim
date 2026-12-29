@@ -4,6 +4,7 @@ import com.yesilim.e2e.support.E2EConfig;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.Keys;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -71,6 +72,21 @@ public abstract class BasePage {
 
     protected List<WebElement> all(By locator) {
         return driver.findElements(locator);
+    }
+
+    /**
+     * Eşleşen öğelerin yazıları; hepsi ekranda görünür olana kadar bekler. Selenium görünmeyen öğenin yazısını boş
+     * döndürür, liste yeniden çizilirken okunursa boş ya da eski bir değer sınanmış olurdu.
+     */
+    protected List<String> visibleTexts(By locator) {
+        return wait.until(d -> {
+            try {
+                List<String> texts = d.findElements(locator).stream().map(WebElement::getText).toList();
+                return texts.stream().anyMatch(String::isBlank) ? null : texts;
+            } catch (StaleElementReferenceException e) {
+                return null;
+            }
+        });
     }
 
     /** Adres verilen yola ({@code /bahcivan} gibi) gelene kadar bekler; yönlendirmeleri sınamak için. */

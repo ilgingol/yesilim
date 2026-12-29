@@ -18,7 +18,7 @@ public class TodayPage extends BasePage {
     /** Bugün yapılacak işlerin listesindeki bitki adları. Liste boşsa ("Bugün sulama veya gübreleme yok") boş döner. */
     public List<String> taskPlantNames() {
         wait.until(d -> isPresent(testId("today-tasks")) || isPresent(testId("all-done")));
-        return all(By.cssSelector("[data-testid='task'] .task-title a")).stream().map(WebElement::getText).toList();
+        return visibleTexts(By.cssSelector("[data-testid='task'] .task-title a"));
     }
 
     /** Bitkinin bugünkü işinin açıklaması (ör. "Sulama gecikti, bugün sulayın"). */

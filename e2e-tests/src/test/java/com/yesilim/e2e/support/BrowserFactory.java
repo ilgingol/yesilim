@@ -26,6 +26,8 @@ public final class BrowserFactory {
                 // CI konteynerlerinde paylaşımlı bellek küçüktür; Chrome'un çökmesini önler
                 "--no-sandbox",
                 "--disable-dev-shm-usage",
+                // Arayüz bu ayarda animasyonları kapatır; yarı saydam (henüz görünmeyen) öğe okunmaz
+                "--force-prefers-reduced-motion",
                 // Test şifreleri için "şifre sızdırıldı" ve "şifreyi kaydet" pencereleri testi engellemesin
                 "--disable-features=PasswordLeakDetection,PasswordManagerOnboarding");
         options.setExperimentalOption("prefs", Map.of(
