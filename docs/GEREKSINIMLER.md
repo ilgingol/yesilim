@@ -3,16 +3,19 @@
 Proje duyurusundaki her madde ve projede onu karşılayan parça.
 Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELISTIRME_PLANI.md](GELISTIRME_PLANI.md)'ye göre)
 
+Araçların neden seçildiği ve alternatifleri: [ARAC_SECIMLERI.md](ARAC_SECIMLERI.md) · AI ajanının mimarisi:
+[AI_AJAN.md](AI_AJAN.md)
+
 ## 1. Teknolojik altyapı
 
 | Duyurudaki madde | Projede karşılığı | Durum |
 |---|---|---|
 | Java | Java 21, Spring Boot 3.5 (`backend/`, `e2e-tests/`, `ai-agent/`) | ✅ |
-| Web uygulaması | Spring Boot REST API + React arayüzü, Render'da canlı | 🔄 API ve React arayüzü hazır · canlı Gün 13 |
+| Web uygulaması | Spring Boot REST API + React arayüzü, tek jar; Render'da canlı | 🔄 Uygulama hazır · canlı yayın Gün 14 |
 | JUnit | JUnit 5 + Mockito + AssertJ | ✅ |
 | Selenium | `e2e-tests/` – Selenium WebDriver, Page Object deseni | ✅ |
-| CI/CD platformu ve otomasyon aracı | GitHub Actions (`.github/workflows/ci.yml`), Maven, Docker | 🔄 Unit + Integration çalışıyor |
-| Ücretsiz / yerel LLM | Ücretsiz LLM API (Groq / Gemini) + yerel çalıştırma için Ollama desteği | ⏳ Gün 10–12 |
+| CI/CD platformu ve otomasyon aracı | GitHub Actions (`.github/workflows/ci.yml`), Maven, Docker Compose; gerekçe ve alternatifler [ARAC_SECIMLERI.md](ARAC_SECIMLERI.md#cicd-platformu-github-actions) | 🔄 Build → AI Agent Test hazır · Deploy Gün 14 |
+| Ücretsiz / yerel LLM | CI'da ücretsiz Groq API, yerelde Ollama; OpenAI uyumlu tek istemci, sağlayıcı ayarla değişir | 🔄 Kod hazır; Groq ve Ollama ile gerçek deneme bekliyor |
 
 ## 2. CI/CD aşamaları
 
@@ -28,7 +31,7 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 
 | Madde | Karşılığı | Durum |
 |---|---|---|
-| Kod değişikliklerinin Git ile yönetilmesi | Git; her iş için Issue → branch → Pull Request | ✅ Her aşama ayrı branch ve PR ile |
+| Kod değişikliklerinin Git ile yönetilmesi | Git; her aşama ayrı `feature/...` branch'i ve Pull Request ile, `main`'e doğrudan commit yok | 🔄 8 PR birleştirildi · kalan günler ayrı PR'larla · Issue kayıtları PR'larla birlikte açılacak |
 | Commit ve push | Conventional Commits biçiminde küçük, anlamlı commit'ler (`CLAUDE.md` kural 2) | ✅ |
 | Push ile pipeline'ın otomatik tetiklenmesi | `on: push` ve `on: pull_request` (main) | ✅ |
 
@@ -69,7 +72,7 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 | Senaryoları uygulama üzerinde çalıştırmak | LLM'in senaryolarını ve 16 sabit senaryoyu çalışan uygulamanın API'sinde, her senaryo için yeni hesaplarla yürütür | ✅ Gün 10–11 |
 | Beklenmeyen davranış / potansiyel hata tespiti | 8 değişmez kural (5 kritik: 500, iç hata ayrıntısı, girişsiz erişim, rol ihlali, başkasının verisi); sapmaları LLM yorumlar. İlk çalıştırmada gerçek bir hata buldu (boş 401/403 yanıtları), düzeltildi | ✅ Gün 10 |
 | Sonuçları analiz edip anlamlı rapor üretmek | Markdown raporlar: çalıştırmanın özet sayfası, artifact ve PR yorumu (her commit'te güncellenir) | ✅ Gün 11–12 |
-| Hata durumunda logları inceleyip nedeni değerlendirmek | Önceki aşama kırıldığında test loglarını LLM'e verip olası nedeni açıklar | ⏳ Gün 13 |
+| Hata durumunda logları inceleyip nedeni değerlendirmek | Bir aşama kırılınca ayrı iş: kırılan testleri, uygulama ve iş günlüklerini toplar, gizli değerleri maskeler, LLM'e olası nedenleri ve düzeltmeleri sordurur; kanıta dayanmayan öneriyi atar | ✅ Gün 13 (GitHub'da ilk çalışma bekliyor) |
 | Ücretsiz LLM API veya yerel model | Groq (CI'da, ücretsiz) + Ollama (yerelde, anahtarsız); OpenAI uyumlu tek istemci, sağlayıcı ayarla değişir | 🔄 Kod hazır; Groq ve Ollama ile gerçek deneme bekliyor |
 | "Kod üretim aracı değil, aktif test ajanı" | Ajan pipeline'ın bir aşaması: kendisi senaryo üretir, çalıştırır, karar verir; kritik bulguda pipeline durur ve deploy yapılmaz | ✅ |
 
@@ -77,21 +80,21 @@ Durum: ✅ tamamlandı · 🔄 kısmen · ⏳ planlandı (gün numarası [GELIST
 
 | Madde | Karşılığı | Durum |
 |---|---|---|
-| Otomatik build | Maven ile jar, React derlemesi jar'a gömülü | 🔄 `mvn package -Pfrontend` hazır · Docker Gün 13 |
-| Paketleme ve dağıtım | Dockerfile → Docker imajı | ⏳ Gün 13 |
-| Test/canlı ortama deploy | Render'a otomatik deploy (yalnızca tüm aşamalar yeşilse, yalnızca `main`'de) | ⏳ Gün 13 |
-| Deploy'un başarılı olduğunun doğrulanması | Deploy sonrası sağlık kontrolü: `/actuator/health` ve ana sayfa yanıt veriyor mu | ⏳ Gün 13 |
+| Otomatik build | Ayrı **Build** aşaması: Maven ile tek jar (React derlemesi içinde), bir kez üretilir; sonraki aşamalar aynısını sınar | 🔄 Build aşaması hazır · Docker imajı Gün 14 |
+| Paketleme ve dağıtım | Dockerfile → Docker imajı | ⏳ Gün 14 |
+| Test/canlı ortama deploy | Render'a otomatik deploy (yalnızca tüm aşamalar yeşilse, yalnızca `main`'de) | ⏳ Gün 14 |
+| Deploy'un başarılı olduğunun doğrulanması | Deploy sonrası sağlık kontrolü: `/actuator/health` ve ana sayfa yanıt veriyor mu | ⏳ Gün 14 |
 
 ## 3. Kazanılması hedeflenen yetkinlikler
 
 | Yetkinlik | Projede nerede |
 |---|---|
-| CI/CD pipeline tasarımı ve yönetimi | `.github/workflows/ci.yml`, `docs/CI_CD.md`, branch koruma |
+| CI/CD pipeline tasarımı ve yönetimi | `.github/workflows/ci.yml`, [`docs/CI_CD.md`](CI_CD.md), [`docs/ARAC_SECIMLERI.md`](ARAC_SECIMLERI.md), branch koruma |
 | Java ile web uygulaması | `backend/` |
 | JUnit ile birim test | `backend/src/test/**/*Test.java` |
 | Entegrasyon testi | `backend/src/test/**/*IT.java`, Testcontainers, WireMock |
 | Selenium ile arayüz testi | `e2e-tests/` |
 | Yapay zekâ ve LLM entegrasyonu | `ai-agent/` |
-| AI Agent mimarisi | `docs/AI_AJAN.md` |
-| Test sonuçlarının raporlanması ve analizi | Test raporları, JaCoCo, AI ajanı raporu |
+| AI Agent mimarisi | [`docs/AI_AJAN.md`](AI_AJAN.md) |
+| Test sonuçlarının raporlanması ve analizi | Her aşamanın sonuç tablosu, test raporu artifact'ları, JaCoCo, AI ajanının senaryo, eksik test ve hata analizi raporları |
 | Otomatik build, test ve deployment | Pipeline'ın tamamı |

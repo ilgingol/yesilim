@@ -11,6 +11,9 @@
 #        kritik bulgu (sunucu hatası, yetkisiz erişim, başkasının verisi vb.) pipeline'ı durdurur.
 #        main'de (deploy öncesi) LLM'den senaryo alınamaması da durdurur. Ardından kapsam raporunu ve mevcut
 #        testleri inceleyip eksik test durumlarını önerir (tavsiye; durdurmaz). PR'larda iki rapor PR'a yorum olur.
+# Hata Analizi (AI): yukarıdaki aşamalardan biri kırılırsa çalışır. Kırılan aşamaların test raporlarını, hata
+#        kanıtlarını ve iş günlüklerini toplar; ajan gizli değerleri maskeleyip olası nedenleri ve düzeltmeleri
+#        önerir. Pipeline zaten kırılmıştır, deploy yapılmaz; bu iş yalnızca nedeni bulmaya yardım eder.
 # Her aşama sonuçlarını çalıştırmanın özet sayfasına tablo olarak yazar (.github/scripts/test_ozeti.py).
 # Sıradaki adımda eklenecek: Deploy.
 # Ayrıntılar: docs/CI_CD.md
@@ -400,6 +403,7 @@ jobs:
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
+          YORUM_COMMIT: ${{ github.event.pull_request.head.sha }}
         run: >
           bash .github/scripts/pr_yorumu.sh "${{ github.event.pull_request.number }}"
           ai-agent/target/ai-agent/rapor.md ai-agent/target/ai-agent/eksik-testler.md
@@ -419,3 +423,64 @@ jobs:
         if: always()
         working-directory: .
         run: docker compose -f e2e-tests/docker-compose.yml down
+
+  failure-analysis:
+    name: Hata Analizi (AI)
+    needs: [ build, unit-test, frontend-test, agent-unit-test, integration-test, e2e-test, ai-agent-test ]
+    if: ${{ failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read          # kırılan işlerin günlüklerini okumak için
+      pull-requests: write   # yalnızca hata analizinin PR yorumu için
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: ai-agent/pom.xml
+      # Her artifact kanit/ altında kendi adını taşıyan klasöre iner; ajan aşamayı klasörün adından tanır.
+      # Kırılmanın yerine göre bazı artifact'lar hiç oluşmamış olabilir; bu durum adımı kırmaz.
+      - name: Test raporlarını al
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: '*-test-reports'
+          path: kanit
+      - name: Hata kanıtlarını ve uygulama günlüklerini al
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: '{e2e-failure-artifacts,ai-agent-app-log}'
+          path: kanit
+      - name: Kırılan işlerin günlüklerini al
+        continue-on-error: true
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/hata_kanitlari.sh kanit/is-gunlukleri
+      - name: Hata analizi (kanıt topla, maskele, LLM'e yorumlat)
+        working-directory: ai-agent
+        env:
+          AGENT_EVIDENCE: ../kanit
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+        run: mvn -B -q compile exec:java -Dexec.args="hata-analizi"
+      - name: Hata analizini PR'a yorum olarak yaz
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          YORUM_ISARETI: yesilim-hata-analizi
+          YORUM_COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/pr_yorumu.sh "${{ github.event.pull_request.number }}" ai-agent/target/ai-agent/hata-analizi.md
+      - name: Hata analizi raporunu sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-analysis-report
+          path: ai-agent/target/ai-agent/hata-analizi.md

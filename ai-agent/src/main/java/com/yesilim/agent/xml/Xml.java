@@ -1,4 +1,4 @@
-package com.yesilim.agent.gap;
+package com.yesilim.agent.xml;
 
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -16,14 +16,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Rapor dosyalarını güvenli okur: JaCoCo raporu bir DTD'ye başvurur, ama dış DTD ve varlıklar (XXE) yüklenmez.
+ * Rapor dosyalarını (JaCoCo, JUnit) güvenli okur: JaCoCo raporu bir DTD'ye başvurur, ama dış DTD ve varlıklar (XXE) yüklenmez.
  */
-final class Xml {
+public final class Xml {
 
     private Xml() {
     }
 
-    static Document parse(Path file) throws IOException {
+    public static Document parse(Path file) throws IOException {
         try (InputStream in = Files.newInputStream(file)) {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
@@ -39,7 +39,7 @@ final class Xml {
     }
 
     /** Yalnızca doğrudan alt öğeler (getElementsByTagName bütün alt ağacı döndürür). */
-    static List<Element> children(Element parent, String tag) {
+    public static List<Element> children(Element parent, String tag) {
         List<Element> result = new ArrayList<>();
         for (Node node = parent.getFirstChild(); node != null; node = node.getNextSibling()) {
             if (node instanceof Element element && element.getTagName().equals(tag)) {
@@ -49,7 +49,7 @@ final class Xml {
         return result;
     }
 
-    static int intAttr(Element element, String name) {
+    public static int intAttr(Element element, String name) {
         String value = element.getAttribute(name);
         return value.isEmpty() ? 0 : Integer.parseInt(value);
     }

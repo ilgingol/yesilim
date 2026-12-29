@@ -1,0 +1,286 @@
+# AI Test Ajanı – Mimari
+
+Yeşilim'in AI test ajanı (`ai-agent/`), pipeline'ın **AI Agent Test** ve **Hata Analizi (AI)** aşamalarında çalışan bir
+Java programıdır. Bir dil modeline (LLM) test senaryosu ürettirir, bu senaryoları çalışan uygulamada **kendisi yürütür**,
+sonucu koddaki kurallarla yargılar ve gerekirse pipeline'ı durdurur. Ayrıca mevcut testlerin eksiklerini bulur ve
+pipeline kırıldığında nedenini yorumlar.
+
+Duyurudaki ifadeyle bir "kod üretim aracı" değil, **aktif bir test ajanıdır**: test kodu yazmaz, testi kendisi yapar ve
+karar verir. Kullanım ayrıntıları ve ortam değişkenleri: [ai-agent/README.md](../ai-agent/README.md).
+
+## İçindekiler
+
+- [Duyurudaki görevler](#duyurudaki-görevler)
+- [Temel ilke: LLM önerir, kod karar verir](#temel-ilke-llm-önerir-kod-karar-verir)
+- [Pipeline'daki yeri](#pipelinedaki-yeri)
+- [Bileşenler](#bileşenler)
+- [Görev 1: Senaryo testi](#görev-1-senaryo-testi)
+- [Görev 2: Eksik test analizi](#görev-2-eksik-test-analizi)
+- [Görev 3: Hata analizi](#görev-3-hata-analizi)
+- [LLM ile iletişim](#llm-ile-iletişim)
+- [Güvenlik ve güvenilirlik önlemleri](#güvenlik-ve-güvenilirlik-önlemleri)
+- [Beklenmeyen durumlarda davranış](#beklenmeyen-durumlarda-davranış)
+- [Ajanın kendi testleri](#ajanın-kendi-testleri)
+- [Ajanın bulduğu gerçek hata](#ajanın-bulduğu-gerçek-hata)
+- [Sınırlar](#sınırlar)
+
+## Duyurudaki görevler
+
+| Duyurudaki örnek görev | Ajanda karşılığı | Komut |
+|---|---|---|
+| Gereksinimleri analiz edip test senaryosu oluşturmak | Mimari belgedeki API, roller ve iş kurallarından uç durum senaryoları | `senaryo` |
+| Senaryoları uygulama üzerinde çalıştırmak | Çalışan uygulamanın REST API'sine gerçek istekler, her senaryoya yeni hesaplar | `senaryo` |
+| Beklenmeyen davranışları ve potansiyel hataları tespit etmek | 8 değişmez kural (5'i kritik); kritik ihlal pipeline'ı durdurur | `senaryo` |
+| Sonuçları analiz edip anlamlı rapor üretmek | Beklenmeyen sonuçların LLM yorumu; Markdown rapor: özet sayfası, artifact, PR yorumu | `senaryo` |
+| Mevcut testleri inceleyip eksik test durumlarını belirlemek | Kapsam raporu + mevcut testlerin adları → eksik test durumları | `eksik-test` |
+| Hata durumunda logları inceleyip olası nedenleri değerlendirmek | Kırılan testler + günlükler → olası nedenler ve düzeltmeler | `hata-analizi` |
+
+## Temel ilke: LLM önerir, kod karar verir
+
+LLM'ler güçlüdür ama yanılabilir, uydurabilir ve her çalıştırmada farklı cevap verir. Pipeline'ın "deploy edilsin mi?"
+kararı buna bırakılamaz. Bu yüzden ajanın her görevinde iş bölümü aynıdır:
+
+| | LLM'in işi | Kodun işi |
+|---|---|---|
+| Senaryo testi | Senaryo önermek, beklenmeyen sonucu yorumlamak | Senaryoyu denetlemek, çalıştırmak, **geçti/kaldı kararını vermek** |
+| Eksik test analizi | Testsiz koda hangi test durumunun eksik olduğunu önermek | Testsiz kodu bulmak, öneriyi bu kanıta bağlamak, dayanmayanı atmak |
+| Hata analizi | Kırılmanın olası nedenini ve düzeltmesini önermek | Kanıtı toplamak, gizli değerleri maskelemek, öneriyi kanıta bağlamak |
+
+Sonuç: LLM'e hiç ulaşılamasa da ajan iş görür (sabit senaryolar çalışır, testsiz kod ve kırılan testler listelenir), LLM
+yanlış bir şey söylese de pipeline'ın kararı yanlış olmaz.
+
+## Pipeline'daki yeri
+
+```mermaid
+flowchart LR
+    B[Build] --> U[Unit Test<br>backend · arayüz · ajan]
+    U --> I[Integration Test]
+    I --> E[E2E Test<br>Selenium]
+    E --> A[AI Agent Test<br>senaryo + eksik test]
+    A --> D[Deploy]
+    B & U & I & E & A -. biri kırılırsa .-> H[Hata Analizi AI]
+    I -. kapsam ve test raporları .-> A
+```
+
+| Aşama | Ajan ne yapar | Pipeline'ı durdurur mu? |
+|---|---|---|
+| AI Agent Unit Test | Ajanın kendi 212 testi (Unit Test ile paralel) | Evet, test kırılır ya da kapsam < %80 olursa |
+| AI Agent Test | Senaryo testi (Build'in ürettiği jar'ın aynısına karşı, E2E ile aynı yalıtılmış ortamda), ardından eksik test analizi | Kritik bulguda evet; `main`'de LLM'den senaryo alınamazsa da evet. Eksik test analizi hayır (tavsiye) |
+| Hata Analizi (AI) | Yalnızca bir aşama kırılınca: nedenini yorumlar | Hayır; pipeline zaten kırılmıştır, deploy yapılmaz |
+
+## Bileşenler
+
+Ajan Spring kullanmayan, sade bir Java 21 programıdır: JDK'nın `HttpClient`'ı ve JSON için Jackson. Böylece pipeline'da
+hızlı açılır ve test edilen uygulamadan bağımsızdır.
+
+| Paket | Sorumluluk |
+|---|---|
+| `AgentMain` | Komut satırı (`senaryo`, `eksik-test`, `hata-analizi`), raporu dosyaya ve CI özet sayfasına yazma, çıkış kodu |
+| `config` | Ayarlar; hepsi ortam değişkeninden, anahtar hiçbir yere yazılmaz |
+| `prompt` | LLM talimatlarını dosyadan yükler; mimari belgeden gerekli bölümleri seçer |
+| `llm` | OpenAI uyumlu sohbet istemcisi (Groq, Ollama …), yeniden deneme, JSON ayıklama |
+| `scenario` | Senaryo modeli; LLM çıktısını ayrıştırma ve **denetleme** |
+| `run` | Test hesaplarını hazırlama, senaryoyu uygulamaya karşı yürütme, yer tutucuları doldurma |
+| `oracle` | **Değişmez kurallar** ve rol–uç erişim tablosu: geçti/kaldı kararı burada |
+| `analysis` | Beklenmeyen sonuçların LLM yorumu |
+| `report` | Karar (`Verdict`) ve Markdown rapor |
+| `gap` | Eksik test analizi: kapsam raporu, test kataloğu, kod alıntısı, öneri denetimi, rapor |
+| `failure` | Hata analizi: kanıt toplama, maskeleme, kural tabanlı ilk bakış, neden denetimi, rapor |
+| `xml` | JaCoCo ve JUnit raporlarını güvenli (XXE'ye kapalı) okuma |
+
+LLM talimatları koddan ayrı dosyalardır: [`ai-agent/src/main/resources/prompts/`](../ai-agent/src/main/resources/prompts).
+
+| Talimat | Görev |
+|---|---|
+| `senaryo-uret.md` | Belgeden uç durum senaryoları üret |
+| `sonuc-analiz.md` | Beklenmeyen sonuç gerçek hata mı, yanlış beklenti mi? |
+| `eksik-test.md` | Testsiz koda hangi test durumu eksik? |
+| `hata-analizi.md` | Pipeline neden kırıldı, nasıl düzelir? |
+
+Hepsi aynı yapıdadır: **Rol · Görev · Bağlam · Kurallar · Çıktı biçimi (JSON) · Kabul kriterleri**.
+
+## Görev 1: Senaryo testi
+
+```mermaid
+flowchart TD
+    M[docs/MIMARI.md<br>API, roller, kurallar] --> G[LLM: senaryo üret]
+    G --> P{Denetim}
+    F[16 sabit senaryo<br>repoda] --> R
+    P -- geçerli --> R[Uygulamada çalıştır<br>her senaryoya yeni hesaplar]
+    P -- geçersiz --> X[Reddedildi, nedeniyle rapora]
+    R --> O{Değişmez kurallar}
+    O -- kritik ihlal --> K[KALDI: pipeline durur]
+    O -- uyarı / beklenmeyen kod --> Y[LLM: yorumla]
+    O -- temiz --> T[GEÇTİ]
+    Y --> RP[Rapor]
+    K --> RP
+    T --> RP
+```
+
+1. **Bağlam:** Ajan, uygulamanın belgesinin ayrı bir kopyasını tutmaz; `docs/MIMARI.md`'den API tablosunu, rolleri,
+   güvenlik ve iş kurallarını okur. Belge değişince senaryolar da yeni belgeye göre üretilir.
+2. **Üretim:** LLM'den dört kategoride senaryo istenir: güvenlik, doğrulama, iş kuralı, sağlamlık.
+3. **Denetim:** LLM'in çıktısı körü körüne çalıştırılmaz. Bilinmeyen rol, desteklenmeyen HTTP metodu, `/api/` dışına ya
+   da başka bir sunucuya giden yol, 5'ten fazla adım reddedilir.
+4. **Sabit senaryolar:** Repodaki 16 senaryo (54 adım) her çalıştırmada LLM'in ürettiklerine ek olarak yürütülür. LLM her
+   seferinde farklı senaryolar üretir; sabit set en önemli kuralların her seferinde sınanmasını garanti eder.
+5. **Çalıştırma:** Her senaryo kendi yeni iki kullanıcısıyla başlar (birbirlerinin verisine erişmeyi denemek için);
+   bahçıvan ve yönetici hesapları paylaşılır. `{myPlantId}`, `{otherPlantId}`, `{prev.id}` gibi yer tutucular çalışırken
+   doldurulur.
+6. **Yargı:** Her yanıt, senaryo ne derse desin, 8 değişmez kurala göre denetlenir.
+
+   | Kural | Ağırlık | Anlamı |
+   |---|---|---|
+   | `SERVER_ERROR` | kritik | Hiçbir istek 5xx ile sonuçlanmamalı |
+   | `INTERNAL_DETAILS` | kritik | Yanıtta yığın izi, sınıf adı ya da SQL hatası olmamalı |
+   | `UNAUTHENTICATED_ACCESS` | kritik | Giriş yapmamış ziyaretçi korunan uçtan başarılı yanıt almamalı |
+   | `ROLE_VIOLATION` | kritik | Bir rol başka rolün ucundan başarılı yanıt almamalı |
+   | `FOREIGN_DATA` | kritik | Kullanıcı başkasının bitkisine, e-postasına erişmemeli |
+   | `ERROR_FORMAT` | uyarı | Hata yanıtı Türkçe RFC 7807 biçiminde olmalı |
+   | `UNEXPECTED_STATUS` | uyarı | Durum kodu senaryonun beklentisinden farklı |
+   | `SLOW_RESPONSE` | uyarı | Yanıt 2 saniyeden uzun sürdü |
+
+7. **Yorum:** Beklenen kodu almayan adımlar LLM'e geri verilir: "gerçek bir hata mı, senaryonun yanlış beklentisi mi?"
+   Yorum rapora yazılır, kararı değiştirmez.
+8. **Rapor ve karar:** Özet sayfası, artifact ve PR yorumu. Üretilen senaryolar `senaryolar.json` olarak saklanır; CI'da
+   bulunan bir hata yerelde LLM'siz, birebir yeniden çalıştırılabilir.
+
+| Karar | Anlamı | Çıkış kodu |
+|---|---|---|
+| ✅ Geçti | Kritik ihlal yok | 0 |
+| ❌ Kaldı | En az bir kritik ihlal; pipeline durur | 1 |
+| ⏭️ Atlandı | Çalıştırılabilir senaryo yok | 0 |
+| ⚠️ Hata | Uygulamaya ulaşılamadı (test ortamı sorunu) | 2 |
+| ⛔ Eksik | LLM zorunluyken (`main`) senaryo alınamadı | 3 |
+
+## Görev 2: Eksik test analizi
+
+```mermaid
+flowchart LR
+    J[JaCoCo XML<br>unit + entegrasyon] --> C[Testsiz metotlar<br>en önemli 8]
+    S[Kaynak kod] --> C
+    T[JUnit raporları] --> N[İlgili testlerin adları]
+    C --> L[LLM: eksik test durumu]
+    N --> L
+    K[İş kuralları] --> L
+    L --> V{Öneri bir<br>G kimliğine dayanıyor mu?}
+    V -- evet --> R[Rapor: öncelik, durum,<br>test adı, teknik]
+    V -- hayır --> X[Atıldı, sayısı raporda]
+```
+
+- Kapsam raporundan testlerin **hiç çalıştırmadığı satırlar** ve **hiç denemediği dallar** metot metot çıkarılır.
+  Lambda'lar içinde bulundukları metoda sayılır. Veri taşıyan paketler (`dto`, `config`, `repository`), tek satırlık
+  get/set ve uygulamanın başlangıç metodu dışarıda bırakılır; denenmemiş bir dal, çalışmayan satırdan iki kat ağır
+  sayılır.
+- LLM'e her metodun **kodu** (çalışmayan satırlar `✗`, denenmemiş dalı olan satırlar `◐` işaretli), o sınıfla ilgili
+  **mevcut testlerin adları** ve belgedeki iş kuralları verilir. Test kodunun tamamı değil, adları verilir: adlar neyin
+  sınandığını gösterir ve mesaj ücretsiz katmanın sınırına sığar.
+- Her öneri bir eksik kimliği (`G01` …) taşımak zorundadır; taşımayan ya da sınırı aşan öneri atılır. Rapordaki her
+  önerinin arkasında kapsam raporunda gerçekten testsiz bir kod vardır.
+- Öneriler test tasarım tekniğiyle etiketlenir (sınır değer, denklik sınıfı, karar tablosu, durum geçişi, hata durumu):
+  projenin unit testlerinde kullanılan tekniklerin aynısı ([TEST_STRATEJISI.md](TEST_STRATEJISI.md#test-tasarım-teknikleri)).
+- Ajan testi **yazmaz**, neyin eksik olduğunu söyler. Testi insan yazar ve gözden geçirir.
+
+## Görev 3: Hata analizi
+
+```mermaid
+flowchart LR
+    A[Kırılan aşamaların<br>JUnit raporları] --> K[Kanıt: F01, F02 …]
+    G[Uygulama günlükleri<br>iş günlükleri] --> L[Hata satırları: L01 …]
+    K --> M[Maskeleme]
+    L --> M
+    M --> H[Kural tabanlı<br>ilk bakış]
+    M --> Q[LLM: olası neden<br>ve düzeltme]
+    H --> Q
+    Q --> V{Neden bir kanıta<br>dayanıyor mu?}
+    V -- evet --> R[Rapor]
+    V -- hayır --> X[Atıldı]
+```
+
+- **Kanıt:** Kırılan testlerin adı, türü (doğrulama tutmadı / beklenmeyen istisna), mesajı ve yığın izinin yalnızca
+  projeye ait satırları; günlüklerden hata satırları (±2 satır çevresiyle, günlük başına en fazla 40 satır) ve dosyanın
+  son 15 satırı. Derleme ya da kalite kapısı gibi test raporu bırakmayan kırılmaların tek kanıtı iş günlüğüdür; CI işi
+  bunları GitHub API'siyle indirir. Aşama, dosyanın bulunduğu klasörden (artifact adı) çıkarılır.
+- **Maskeleme:** Ortamdaki gerçek gizli değerler (`LLM_API_KEY`, `DB_PASSWORD`, `JWT_SECRET` …) nerede geçerse geçsin ve
+  bilinen biçimler (şifre/anahtar atamaları, Bearer belirteci, JWT, sağlayıcı anahtarları, adresteki şifre) LLM'e ve
+  rapora gitmeden `***` olur.
+- **Kural tabanlı ilk bakış:** Bilinen hata imzalarından olası tür: derleme, test ortamı, veritabanı, zaman aşımı,
+  arayüz değişikliği, kalite kapısı, kod hatası, beklenen sonuç tutmadı. LLM yoksa da raporda görünür; LLM'e ipucu
+  olarak da verilir.
+- **LLM:** Kök nedeni, türünü (kod mu, test mi, ortam mı), güven derecesini, somut düzeltmeyi ve bakılacak yeri ister;
+  aynı kökten kırılan testleri tek nedende toplamasını söyler.
+- **Denetim:** Hiçbir kanıta dayanmayan neden atılır, uydurulmuş kanıt kimlikleri silinir; hiçbir nedenin açıklamadığı
+  kırılan testler ayrıca listelenir.
+
+## LLM ile iletişim
+
+| Konu | Karar | Gerekçe |
+|---|---|---|
+| API | OpenAI uyumlu `POST /chat/completions`, tek istemci | Groq, Ollama, Gemini (uyumlu uç) ve benzerleri aynı biçimi konuşur; sağlayıcı koda dokunmadan, ayarla değişir |
+| Sağlayıcı | CI'da Groq (ücretsiz katman), yerelde Ollama (anahtarsız) | Duyuru "ücretsiz LLM API veya yerel model" diyor; ikisi de destekleniyor |
+| Çıktı | JSON modu (`response_format: json_object`), düşük sıcaklık (0,2) | Ajan yaratıcı metin değil, ayrıştırılabilir ve tutarlı veri bekler. Model JSON'u kod bloğuna sararsa ayıklanır |
+| Dayanıklılık | 429 ve 5xx'te en fazla 3 deneme, `Retry-After` başlığına uyulur (en fazla 30 sn); istek zaman aşımı 90 sn | Ücretsiz katmanın dakikalık sınırı ve geçici hatalar pipeline'ı gereksiz kırmasın |
+| Bağlam | Mimari belgenin yalnızca gerekli bölümleri; eksik testte metot başına en fazla 30 satır kod; hata analizinde en fazla 15 test ve 6 günlük | Token sınırı ve dikkat: az ama ilgili bağlam daha iyi sonuç verir |
+| Talimatlar | Ayrı Markdown dosyaları, sabit yapı, kabul kriterleri | Talimat kod değişmeden gözden geçirilebilir ve iyileştirilebilir; testler dosyaların varlığını ve yapısını denetler |
+
+## Güvenlik ve güvenilirlik önlemleri
+
+| Risk | Önlem |
+|---|---|
+| LLM'in ürettiği istek zararlı ya da kapsam dışı | Yalnızca `/api/` altı, yalnızca test edilen sunucu, bilinen roller ve metotlar, en fazla 5 adım; gerisi reddedilir |
+| LLM yanlış beklenti yazar, yanlış karar çıkar | Kararı değişmez kurallar verir; LLM'in beklentisi yalnızca uyarı üretir |
+| LLM uydurur (olmayan eksik, olmayan neden) | Her öneri mesajda verilen bir kanıt kimliğine (`G..`, `F..`, `L..`) bağlı olmak zorunda; değilse atılır ve sayısı raporda yazar |
+| LLM her seferinde farklı sonuç verir | 16 sabit senaryo her çalıştırmada aynı; üretilen senaryolar dosyaya yazılır ve birebir yeniden oynatılabilir |
+| Gizli bilgi LLM'e ya da rapora sızar | Anahtarlar yalnızca ortam değişkeninden okunur, hiçbir yere yazılmaz; hata analizinde kanıt okunurken maskelenir |
+| Fork'tan gelen PR anahtarı ele geçirmeye çalışır | GitHub fork PR'larına secret vermez; ajan o zaman sabit senaryolarla çalışır ve PR'a yorum yazmaz (token salt okunur) |
+| Anahtar eksikken pipeline sessizce "geçer" | `main`'de (deploy öncesi) LLM'den senaryo alınamazsa aşama kırılır |
+| Kötü niyetli rapor dosyası (XXE) | XML raporları dış DTD ve varlık yüklenmeden okunur |
+| Testler birbirini etkiler | Her senaryo yeni hesaplarla başlar; ajan E2E testlerinden ayrı bir yönetici hesabı kullanır |
+
+## Beklenmeyen durumlarda davranış
+
+| Durum | Senaryo testi | Eksik test analizi | Hata analizi |
+|---|---|---|---|
+| LLM anahtarı yok | Sabit senaryolar çalışır, not düşülür (`main`'de aşama kırılır) | Testsiz metotlar listelenir | Kanıt ve ilk bakış listelenir |
+| LLM'e ulaşılamıyor / kullanım sınırı | Yeniden dener; olmazsa yukarıdaki gibi | Yukarıdaki gibi, not düşülür | Yukarıdaki gibi, not düşülür |
+| LLM bozuk JSON döndürür | Senaryo alınamadı sayılır | Yukarıdaki gibi | Yukarıdaki gibi |
+| Uygulama açılmamış | ⚠️ Hata, çıkış kodu 2 | – | – |
+| Kapsam raporu yok | – | Çıkış kodu 2 (pipeline yanlış kurulmuş) | – |
+| Hiç kanıt yok | – | – | Not: kırılan aşamanın günlüğüne bakın |
+
+## Ajanın kendi testleri
+
+Ajan da bir yazılımdır ve aynı kurallarla test edilir: pipeline'da ayrı bir iş (**AI Agent Unit Test**), Checkstyle ve
+%80 kapsam kapısı.
+
+- **212 test**, 27 test sınıfı; satır kapsamı %96,8, dal kapsamı %91,7.
+- LLM ve uygulama yerine **WireMock** sahte sunucuları kullanılır: testler ağa çıkmaz, her seferinde aynı sonucu verir.
+  LLM'in geçerli, bozuk, uydurma ve sınırı aşan cevapları ile 429/5xx hataları taklit edilir.
+- Sabit senaryo dosyasındaki her senaryonun geçerli olduğu bir testle denetlenir; senaryolar ayrıca gerçek uygulamaya
+  karşı çalıştırılarak doğrulandı (54/54 adım beklendiği gibi).
+- Hata analizi, backend'e bilerek eklenen kırık testlerle gerçek raporlar üzerinde denendi; eksik test analizi gerçek
+  kapsam raporuyla (393 test) denendi.
+
+## Ajanın bulduğu gerçek hata
+
+İlk çalıştırmada ajan, belge ile uygulama arasında gerçek bir tutarsızlık buldu: `401` (giriş yapılmamış) ve `403`
+(yetkisiz rol) yanıtlarının gövdesi boştu, oysa belge "hatalar Türkçe RFC 7807 biçiminde döner" diyordu. Bu iki hata
+güvenlik filtrelerinde, controller'a ulaşmadan oluştuğu için uygulamanın hata işleyicisi onları görmüyordu; mevcut
+testler de yalnızca durum kodunu denetliyordu.
+
+Hata düzeltildi, testlere gövde denetimi eklendi, ajan yeniden çalıştırıldı: 0 kritik, 0 uyarı. Bu durum artık sabit
+senaryolarda (R02, R03) her çalıştırmada sınanıyor. Ayrıntı: [ILERLEME.md](ILERLEME.md#ajanın-ilk-bulgusu-ve-düzeltmesi).
+
+## Sınırlar
+
+Ajanın neyi yapmadığını bilmek, ne yaptığını bilmek kadar önemlidir:
+
+- **Yalnızca API'yi sınar.** Arayüzü Selenium E2E testleri sınar; ajan arayüze tıklamaz.
+- **Test kodu yazmaz.** Eksik test analizi neyin eksik olduğunu söyler; testi insan yazar. Bu bilinçli bir seçim:
+  duyuru bir test ajanı istiyor ve LLM'in yazdığı testin gözden geçirilmeden repoya girmesi güvenilir değil.
+- **Hata analizi bir öneridir.** Kök nedeni kesin olarak bilemez; güven derecesi ve kanıtı gösterir, düzeltmeyi insan
+  yapar.
+- **LLM'e bağlı kalite.** Yerel 7B'lik bir model (Ollama), 70B'lik bir modele (Groq) göre daha az ve daha yüzeysel öneri
+  verir; değişmez kurallar ve denetimler her iki durumda da aynı çalışır.
+- **Ücretsiz katman sınırları.** Groq'un dakikalık istek ve token sınırları var; ajan bu yüzden bağlamı kısa tutar ve
+  yeniden dener. Sınır aşılırsa PR'larda pipeline durmaz, `main`'de durur.

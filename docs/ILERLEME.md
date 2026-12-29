@@ -853,3 +853,77 @@ uçtan uca sınamaya ayrıldı.
 | PR yorumu tek ve güncellenen | Her commit'te yeni yorum PR'ı kalabalıklaştırırdı. Fork'tan gelen PR'larda yorum yazılmaz (token salt okunur) |
 | Yerelde yalnızca LLM'siz denendi | Groq anahtarı yalnızca GitHub Secrets'ta; LLM'li ilk çalışma ve PR yorumu GitHub'daki ilk PR'da doğrulanacak. PR yorumu betiğini sahte bir `gh` ile yerelde deneme girişimi otomatik izin denetiminde durduruldu; betiğin sözdizimi denetlendi |
 
+## 27 Aralık 2026 – Gün 13: Hata günlüğü analizi
+
+### Yapılanlar
+
+- Ajana `hata-analizi` komutu eklendi (`ai-agent/.../failure/`). Duyurudaki "hata durumunda logları inceleyip olası
+  nedenleri değerlendirmek" görevinin karşılığı:
+  1. Kanıt toplama: JUnit raporlarından (backend unit ve entegrasyon, Vitest, Selenium, ajanın kendi testleri)
+     kırılan testler; uygulama ve iş günlüklerinden hata satırları çevreleriyle ve dosyanın sonu. Aşama, dosyanın
+     bulunduğu klasörden (yerel klasör ya da CI'daki artifact adı) çıkarılıyor.
+  2. Maskeleme: ortamdaki gerçek gizli değerler ve bilinen biçimler (şifre/anahtar atamaları, Bearer, JWT, sağlayıcı
+     anahtarları, adresteki şifre) LLM'e ve rapora gitmeden `***` oluyor.
+  3. Kural tabanlı ilk bakış: bilinen hata imzalarından olası tür.
+  4. LLM yorumu: kök neden, tür (kod / test / ortam …), güven, somut düzeltme, bakılacak yer.
+  5. Denetim: kanıta dayanmayan neden atılıyor, uydurulmuş kanıt kimlikleri siliniyor, açıklanmayan testler listeleniyor.
+- CI: yeni **Hata Analizi (AI)** işi; yalnızca bir aşama kırılırsa çalışıyor. Test raporlarını ve hata kanıtlarını
+  artifact olarak, kırılan işlerin günlüklerini GitHub API'siyle (`.github/scripts/hata_kanitlari.sh`) indiriyor.
+  Rapor özet sayfasına ve PR'a, ajanın diğer yorumundan ayrı bir yorum olarak yazılıyor.
+- Ortak XML okuyucusu (`xml/Xml.java`) iki analizin de kullanabilmesi için kendi paketine taşındı.
+- Ajanın testleri 143 → 212. Yeni paketin kapsamı satırda %97,6, dalda %92,8.
+- Bilerek hata ile denendi: backend'e geçici olarak kırılan iki test eklendi (yağmur eşiği belgedekinden farklı;
+  bitkisiz plan istendiğinde NullPointerException). Ajan 50 JUnit raporu arasından ikisini buldu ve doğru sınıfladı
+  ("Beklenen sonuç tutmadı", "Kod hatası"). Geçici test ve raporu silindi. Deneme LLM'siz yapıldı.
+- Denemede görülen iki eksik düzeltildi: istisnanın türü mesajda yoksa başına ekleniyor
+  ("NullPointerException: …"); tablo hücrelerindeki çoklu boşluklar sadeleştiriliyor.
+
+### Kararlar
+
+| Karar | Gerekçe |
+|---|---|
+| Ayrı bir iş, yalnızca kırılınca | Duyuru "hata durumunda" diyor. Ayrı iş olunca hangi aşama kırılırsa kırılsın (derleme dahil) çalışabiliyor; deploy'a giden yolu etkilemiyor |
+| Kanıt test raporları + günlükler | Test kırıldıysa en iyi kanıt JUnit raporu (mesaj, yığın izi); derleme ya da kalite kapısı kırıldıysa test raporu yok, tek kanıt iş günlüğü. İkisi birlikte her kırılmayı kapsıyor |
+| Günlüklerin tamamı değil, hata satırları | Maven günlükleri binlerce satır; bütünü hem token sınırını aşar hem LLM'in dikkatini dağıtır. Hata satırları ±2 satırla, günlük başına en fazla 40 satır, artı son 15 satır |
+| Maskeleme ajanın içinde | GitHub günlüklerdeki secret'ları zaten gizliyor, ama uygulamanın kendi günlüğü ve test mesajları bundan geçmiyor (ör. JDBC adresindeki şifre). LLM üçüncü taraf bir servis; gizli değer ona hiç gitmemeli |
+| Kural tabanlı ilk bakış | LLM'e ulaşılamasa da rapor işe yarasın; ayrıca LLM'in yorumunu karşılaştırmak için bağımsız bir ölçü |
+| Öneriler kanıta bağlı | Eksik test analizindeki ilke: her neden bir `F`/`L` kimliği taşımak zorunda; uydurma nedenler raporda görünmüyor, sayıları yazıyor |
+| İki ayrı PR yorumu | Hata analizi, ajanın senaryo/eksik test yorumunun üstüne yazmasın; her yorumun altında hangi commit'e ait olduğu yazıyor |
+| Yerelde yalnızca LLM'siz denendi | Groq anahtarı yalnızca GitHub Secrets'ta; LLM'li deneme Ollama kurulunca yerelde, CI işi ilk push'ta doğrulanacak. `hata_kanitlari.sh` GitHub API'si gerektirdiği için yalnızca sözdizimi denetlendi |
+
+## 27 Aralık 2026 – Gün 15: Belgeler
+
+Gün 14 (deploy) Gün 15'ten sonraya alındı: Ollama modeli inerken Docker imajlarının indirilmesi bağlantıyı bölüşüp
+ikisini de yavaşlatacaktı; belge yazmak internet gerektirmiyor.
+
+### Yapılanlar
+
+- **`docs/AI_AJAN.md`**: ajanın mimarisi. Duyurudaki altı görevin karşılığı, temel ilke ("LLM önerir, kod karar
+  verir"), pipeline'daki yeri, paketler ve talimat dosyaları, üç görevin akış şemaları (Mermaid), LLM ile iletişim
+  kararları, güvenlik ve güvenilirlik önlemleri (risk → önlem), beklenmeyen durumlarda davranış, ajanın kendi testleri,
+  bulduğu gerçek hata ve sınırları.
+- **`docs/ARAC_SECIMLERI.md`**: 14 alanda seçilen araç, alternatifleri ve gerekçesi (GitHub Actions / Jenkins,
+  Selenium / Playwright, Testcontainers / H2, Groq + Ollama / Gemini / OpenAI, sade Java / LangChain4j, Render /
+  Railway / Heroku …). Ölçütler her başlıkta aynı: duyurunun gereği, ücretsizlik, kurulum gerektirmeme, testlerin
+  güvenilirliği, Java ekosistemiyle uyum.
+- **`GEREKSINIMLER.md`**: eskimiş satırlar düzeltildi (deploy Gün 14, LLM durumu, Build aşaması); Issue kullanılmadığı
+  dürüstçe yazıldı.
+- **`SUNUM_NOTLARI.md`**: kaldırılan yönetici sekmesine dair eskimiş soru yenilendi; AI ajanı için dört yeni soru
+  (LLM uydurursa, LLM'e ulaşılamazsa, gizli bilgiler, araç seçimleri); demo akışı güncel pipeline'a göre.
+- README ve CLAUDE.md yeni belgelere bağlandı; belgelerdeki bütün göreli bağlantılar ve başlık çapaları bir betikle
+  denetlendi.
+
+### Kararlar
+
+| Karar | Gerekçe |
+|---|---|
+| Kullanım ve mimari ayrı belgelerde | `ai-agent/README.md` nasıl çalıştırılır sorusunu cevaplıyor (komutlar, ortam değişkenleri); `AI_AJAN.md` neden böyle tasarlandı sorusunu. Okuyucu (hoca) ikincisini okur, geliştirici birincisini |
+| Belgelerde yalnızca doğrulanmış rakamlar | Test sayıları, kapsam oranları ve sınırlar koddan ve son çalıştırmalardan alındı; örnek kod satırları gerçek testlerden. Henüz yapılmamış işler (deploy, Ollama denemesi) açıkça "Gün 14" ya da "bekliyor" diye yazıldı |
+| Ajanın sınırları da yazıldı | "Test kodu yazmaz, yalnızca API'yi sınar, hata analizi bir öneridir" gibi sınırları bilmek, ne yaptığını bilmek kadar önemli; bir değerlendirmede sorulacak ilk sorular bunlar |
+| Issue kayıtları push sırasında | Issue açmak GitHub'da yapılan bir iş; her günün PR'ı açılırken onunla birlikte açılacak |
+
+### Bekleyenler
+
+- Ollama denemesinden sonra gerçek sonuçlar (örnek çıktı, hız, kalite) `AI_AJAN.md` ve `ARAC_SECIMLERI.md`'ye eklenecek.
+- Gün 14 (deploy) bitince `ARAC_SECIMLERI.md`'nin Render bölümü ve `GEREKSINIMLER.md`'nin deploy satırları güncellenecek.
+

@@ -12,6 +12,7 @@ herhangi bir aşama başarısız olursa sonrakiler çalışmaz, deploy yapılmaz
 - Plan ve durum: [docs/GELISTIRME_PLANI.md](docs/GELISTIRME_PLANI.md)
 - Günlük ilerleme ve kararlar: [docs/ILERLEME.md](docs/ILERLEME.md)
 - Mimari: [docs/MIMARI.md](docs/MIMARI.md) · Testler: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md) · Pipeline: [docs/CI_CD.md](docs/CI_CD.md)
+- AI ajanı: [docs/AI_AJAN.md](docs/AI_AJAN.md) · Araç seçimleri: [docs/ARAC_SECIMLERI.md](docs/ARAC_SECIMLERI.md)
 
 ## Teknoloji
 
