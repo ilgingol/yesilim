@@ -20,6 +20,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -115,5 +116,25 @@ class ScenarioRunnerTest {
         ScenarioResult result = runner().run(scenario(create, read, history), CONTEXT);
 
         assertThat(result.steps().get(2).resolvedPath()).isEqualTo("/api/plants/5/history");
+    }
+
+    @Test
+    void stepWhosePreviousIdCannotBeFilledIsNotSentAndScenarioStops() {
+        APP.stubFor(post("/api/plants/10/questions").willReturn(aResponse().withStatus(409)
+                .withHeader("Content-Type", "application/problem+json").withBody("{\"title\":\"Çakışma\"}")));
+
+        Step ask = new Step(Actor.USER, "POST", "/api/plants/{myPlantId}/questions", null, 201);
+        Step answer = new Step(Actor.GARDENER, "POST", "/api/gardener/questions/{prev.id}/answer", null, 200);
+        Step read = new Step(Actor.USER, "GET", "/api/plants/{myPlantId}", null, 200);
+        ScenarioResult result = runner().run(scenario(ask, answer, read), CONTEXT);
+
+        assertThat(result.steps()).hasSize(2);
+        StepResult skipped = result.steps().get(1);
+        assertThat(skipped.status()).isZero();
+        assertThat(skipped.hasCritical()).isFalse();
+        assertThat(skipped.findings()).singleElement()
+                .satisfies(f -> assertThat(f.rule()).isEqualTo(ScenarioRunner.STEP_NOT_RUN));
+        APP.verify(0, postRequestedFor(urlPathMatching("/api/gardener/.*")));
+        APP.verify(0, getRequestedFor(urlPathMatching("/api/plants/10")));
     }
 }
