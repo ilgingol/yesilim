@@ -14,12 +14,18 @@ mkdir -p "$dir"
 jobs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/${GITHUB_RUN_ATTEMPT:-1}/jobs" \
   --paginate --jq '.jobs[] | select(.conclusion == "failure") | [.id, .name] | @tsv')"
 
+# Günlükler renk kodu (ANSI kaçış dizisi) içerir; gh 2.100 ve sonrası bunları ancak açıkça izin verilince yazar.
+esc=()
+if gh api --help 2>/dev/null | grep -q -- '--allow-escape-sequences'; then
+  esc=(--allow-escape-sequences)
+fi
+
 names=()
 while IFS=$'\t' read -r id name; do
   [ -n "${id:-}" ] || continue
   names+=("$name")
   file="$dir/$(printf '%s' "$name" | tr '/\\:*?"<>|' '_________').log"
-  if ! gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$id/logs" > "$file"; then
+  if ! gh api "${esc[@]}" "repos/$GITHUB_REPOSITORY/actions/jobs/$id/logs" > "$file"; then
     echo "$name: günlük alınamadı"
     rm -f "$file"
   fi
