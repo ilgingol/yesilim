@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * Raporun bütün içeriği.
  *
- * @param source   senaryoların kaynağı (ör. "groq · llama-3.3-70b-versatile" ya da yeniden çalıştırılan dosya)
+ * @param source   senaryoların kaynağı (ör. "api.groq.com · openai/gpt-oss-120b" ya da yeniden çalıştırılan dosya)
  * @param reason   atlandıysa ya da hata olduysa nedeni; yoksa boş
  * @param notes    rapora eklenecek ek bilgiler (ör. LLM analizi yapılamadı)
  */

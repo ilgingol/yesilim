@@ -30,7 +30,7 @@ public record AgentConfig(
         boolean requireLlm) {
 
     public static final String DEFAULT_LLM_BASE_URL = "https://api.groq.com/openai/v1";
-    public static final String DEFAULT_LLM_MODEL = "llama-3.3-70b-versatile";
+    public static final String DEFAULT_LLM_MODEL = "openai/gpt-oss-120b";
     public static final String DEFAULT_ADMIN_EMAIL = "ai-yonetici@ornek.com";
     public static final String DEFAULT_FIXED_SCENARIOS = "senaryolar/sabit-senaryolar.json";
 

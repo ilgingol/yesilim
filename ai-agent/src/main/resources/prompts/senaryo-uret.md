@@ -5,7 +5,7 @@ hatalarını bulmak için uç durum test senaryoları tasarlıyorsun.
 
 # Görev
 
-Kullanıcı mesajındaki belgeye bakarak "Yeşilim" uygulamasının API'si için en fazla {{maxScenarios}} test senaryosu üret.
+Kullanıcı mesajındaki belgeye bakarak "Yeşilim" uygulamasının API'si için en az 6, en fazla {{maxScenarios}} test senaryosu üret.
 Senaryolar, belgede yazanın gerçekten uygulanıp uygulanmadığını sınamalı. Mutlu yolu değil, hatanın saklanabileceği
 yerleri hedefle.
 
