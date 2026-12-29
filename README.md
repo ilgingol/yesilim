@@ -1,13 +1,14 @@
 # 🌿 Yeşilim – Bitki Bakım ve Takip Sistemi
 
 [![CI/CD](https://github.com/ilgingol/yesilim/actions/workflows/ci.yml/badge.svg)](https://github.com/ilgingol/yesilim/actions/workflows/ci.yml)
-![Testler](https://img.shields.io/badge/testler-549_uygulama_%2B_227_ajan-2e7d32)
+![Testler](https://img.shields.io/badge/testler-549_uygulama_%2B_231_ajan-2e7d32)
 ![Kapsam](https://img.shields.io/badge/kapsam-%2598.7-2e7d32)
 ![Java](https://img.shields.io/badge/Java-21-5382a1)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.5-6db33f)
 ![React](https://img.shields.io/badge/React-19-149eca)
 
 Bitkilerin sulama ve bakım takvimini **hava durumuna göre** takip eden bir web uygulaması.
+**Canlı:** https://yesilim.onrender.com
 "CI/CD ve Yapay Zekâ Destekli Yazılım Test Otomasyonu" dersi için geliştirildi.
 
 Asıl odak uygulamanın kendisi değil, onu taşıyan hat: her değişiklik otomatik olarak derlenir, dört seviyede test
@@ -21,7 +22,7 @@ edilir, **yapay zekâ destekli bir test ajanından** geçer ve ancak her şey ye
 |---|---|
 | **Pipeline** | Code Commit → Build → Unit Test → Integration Test → E2E Test → AI Agent Test → Deploy. Bir aşama kırılırsa sonrakiler çalışmaz, deploy yapılmaz; AI ajanı kırılmanın olası nedenini yazar |
 | **Testler** | 239 backend unit, 163 entegrasyon (gerçek PostgreSQL, sahte hava servisleri), 136 arayüz, 11 Selenium E2E senaryosu; satır kapsamı %98,7, kapı %80 |
-| **AI test ajanı** | LLM'e uç durum senaryoları ürettirir, çalışan uygulamada yürütür ve **sabit kurallarla** yargılar; eksik testleri önerir; kırılan aşamaların günlüklerini inceler. Kendi 227 testi var |
+| **AI test ajanı** | LLM'e uç durum senaryoları ürettirir, çalışan uygulamada yürütür ve **sabit kurallarla** yargılar; eksik testleri önerir; kırılan aşamaların günlüklerini inceler. Kendi 231 testi var |
 | **Deploy** | Sınanan jar'ın aynısı Docker imajına konur, Render'a yayına aldırılır; yeni sürümün yayında ve sağlıklı olduğu doğrulanır |
 
 ## Pipeline
@@ -175,7 +176,8 @@ Ayrıntılar: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md)
 
 ## Durum
 
-Uygulama, testler, pipeline ve AI ajanı tamam; Render bağlantısı push günü yapılacak. Günlük plan ve durum:
+Uygulama, testler, pipeline ve AI ajanı tamam; uygulama Render'da canlı (https://yesilim.onrender.com) ve `main`'e her
+birleştirmede, bütün aşamalar yeşilse kendiliğinden güncelleniyor. Günlük plan ve durum:
 [docs/GELISTIRME_PLANI.md](docs/GELISTIRME_PLANI.md) · kararlar ve gerekçeleri: [docs/ILERLEME.md](docs/ILERLEME.md)
 
 ## Belgeler

@@ -17,7 +17,7 @@ herhangi bir aşama başarısız olursa sonrakiler çalışmaz, deploy yapılmaz
 ## Teknoloji
 
 Java 21 · Spring Boot 3.5 · Maven · PostgreSQL 17 · Flyway · Docker Compose · JUnit 5 · Mockito ·
-AssertJ · Spring Security (JWT) · GitHub Actions · OpenWeatherMap (ana) + Open-Meteo (yedek) hava API'leri · React 19 + TypeScript (Vite) · Vitest · JaCoCo (kapsam kapısı %80) · Checkstyle · Testcontainers (testlerde gerçek PostgreSQL) · WireMock · Selenium WebDriver (E2E, Page Object) · Docker (imaj, `ghcr.io`) · Spring Boot Actuator (sağlık kontrolü). Canlı ortam: Render (bağlantı bekliyor).
+AssertJ · Spring Security (JWT) · GitHub Actions · OpenWeatherMap (ana) + Open-Meteo (yedek) hava API'leri · React 19 + TypeScript (Vite) · Vitest · JaCoCo (kapsam kapısı %80) · Checkstyle · Testcontainers (testlerde gerçek PostgreSQL) · WireMock · Selenium WebDriver (E2E, Page Object) · Docker (imaj, `ghcr.io`) · Spring Boot Actuator (sağlık kontrolü). Canlı ortam: Render (https://yesilim.onrender.com).
 
 ## Komutlar
 

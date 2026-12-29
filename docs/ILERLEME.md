@@ -1079,6 +1079,17 @@ ayrıntıları ve düzeltmeleri [AI_AJAN.md](AI_AJAN.md#githubdaki-ilk-çalışm
 - Doldurulamayan `{prev.id}` yüzünden ajanın çökmesi ve hata analizinin iş günlüğünü indirememesi (PR #18'de düzeltildi).
 - Groq'un geçersiz JSON (HTTP 400) ve dakikalık sınır (HTTP 429) yanıtları.
 
+### Canlı yayın
+
+- Gün 14 (#24) birleşince Deploy imajı `ghcr.io/ilgingol/yesilim`'e gönderdi ve Render ayarları olmadığı için
+  beklendiği gibi kırıldı. Ardından Render'da PostgreSQL 17 (Frankfurt, ücretsiz) ve bu imajdan web servisi kuruldu;
+  ortam değişkenleri (veritabanı, `JWT_SECRET`, OpenWeatherMap anahtarı, yönetici e-postası) yalnızca Render'da.
+- GitHub'a `RENDER_DEPLOY_HOOK_URL` secret'ı ve `APP_URL` değişkeni eklendi; kırılan Deploy yeniden çalıştırıldı ve
+  yeşil bitti: deploy başlatıldı, yayındaki sürüm doğru, sağlık `UP`, duman testi (arayüz, API korumalı, iç bilgi
+  kapalı) geçti. Uygulama: https://yesilim.onrender.com
+- Render'ın ücretsiz planında uygulamanın açılışı yavaş (küçük işlemci; ilk açılış birkaç dakika) ve 15 dakika
+  istek gelmezse uyuyor; ilk istek onu uyandırıyor. Sağlık kontrolünün 15 dakikalık bekleme süresi bunu karşılıyor.
+
 ### Kararlar
 
 | Karar | Gerekçe |
