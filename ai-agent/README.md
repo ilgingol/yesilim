@@ -56,7 +56,7 @@ OpenAI uyumlu her sohbet API'siyle çalışır; sağlayıcı yalnızca ayarla de
 
 | | `LLM_BASE_URL` | `LLM_MODEL` | `LLM_API_KEY` |
 |---|---|---|---|
-| Groq (varsayılan, CI) | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` | GitHub Secrets'ta |
+| Groq (varsayılan, CI) | `https://api.groq.com/openai/v1` | `openai/gpt-oss-120b` | GitHub Secrets'ta |
 | Ollama (yerel) | `http://localhost:11434/v1` | `yesilim-qwen` (aşağıda) | gerekmez |
 
 Anahtar yalnızca ortam değişkeninden okunur; hiçbir dosyaya, günlüğe ya da rapora yazılmaz.

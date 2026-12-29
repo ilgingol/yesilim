@@ -23,6 +23,7 @@ karar verir. Kullanım ayrıntıları ve ortam değişkenleri: [ai-agent/README.
 - [Ajanın kendi testleri](#ajanın-kendi-testleri)
 - [Ajanın bulduğu gerçek hata](#ajanın-bulduğu-gerçek-hata)
 - [Yerel modelle deneme (Ollama)](#yerel-modelle-deneme-ollama)
+- [GitHub'daki ilk çalışma (Groq)](#githubdaki-ilk-çalışma-groq)
 - [Sınırlar](#sınırlar)
 
 ## Duyurudaki görevler
@@ -313,6 +314,27 @@ sunumda gösterilecekse önce gereksiz programlar kapatılmalı.
 
 **Groq ile karşılaştırma.** Groq anahtarı yalnızca GitHub Secrets'ta durduğu için iki model yan yana CI'daki ilk
 çalıştırmada karşılaştırılacak.
+
+## GitHub'daki ilk çalışma (Groq)
+
+Günler 29 Aralık'ta Pull Request'lerle `main`'e alınırken ajan ilk kez GitHub Actions'ta gerçek LLM'le (Groq) çalıştı.
+Yerel denemelerde görülmeyen beş durum çıktı; hepsi düzeltildi ve testle sabitlendi:
+
+| Görülen | Etkisi | Düzeltme |
+|---|---|---|
+| Varsayılan model `llama-3.3-70b-versatile` Groq'un ücretsiz katmanında 16 Ağustos 2026'da kapatılmıştı (HTTP 404) | PR'larda ajan LLM'siz, yalnızca sabit senaryolarla çalıştı; `main`'de LLM zorunlu olduğu için aşama **doğru biçimde** kırıldı | Model `openai/gpt-oss-120b` (Groq'un önerdiği yerine geçen); önce koda dokunmadan `LLM_MODEL` değişkeniyle, sonra varsayılan olarak |
+| LLM'in senaryosunda önceki adım kimlik döndürmedi; `{prev.id}` doldurulamadı | Ajan bozuk adresle istek atmaya çalışıp çöktü, bütün senaryo testi kırıldı | Doldurulamayan adım gönderilmiyor, "çalıştırılamadı" uyarısıyla raporlanıyor |
+| Hata analizi kırılan işin günlüğünü indiremedi: `gh` 2.100+ renk kodlu (ANSI) yanıtı açık izin olmadan yazmıyor | Analiz "kanıt yok" dedi | Betik seçenek destekleniyorsa `--allow-escape-sequences` veriyor |
+| Groq, modelin geçerli JSON üretemediği cevapta HTTP 400 `json_validate_failed` döndürdü | `main`'de bir kez senaryo alınamadı, aşama kırıldı | Bu kod geçici hata sayılıp yeniden deneniyor; hata mesajına servisin kodu (metni değil) yazılıyor |
+| Senaryo isteğinin hemen ardından gelen eksik test istekleri dakikalık sınıra takıldı (HTTP 429) | Eksik test analizi LLM'siz listeye düştü (tavsiye niteliğinde olduğu için pipeline etkilenmedi) | `Retry-After` beklemesi 30 yerine en çok 60 saniye |
+
+Aynı gün E2E aşamasında da bir zamanlama sorunu görüldü: GitHub'ın makinesi "Bugün" panelini açılış animasyonu
+sürerken okudu ve Selenium yarı saydam yazıyı boş döndürdü. Test tarayıcısı artık animasyonları azaltma ayarıyla
+açılıyor ve yazılar ancak görünür olunca okunuyor.
+
+**Ders:** LLM'li bir aşamanın güvenilirliği yalnızca modele değil, sağlayıcının sınırlarına ve hata biçimlerine de
+bağlı. Ajanın "LLM yoksa sabit senaryolarla devam et, `main`'de ise dur" kuralı ilk gün işe yaradı: model kapandığında
+AI testi sessizce atlanmadı.
 
 ## Sınırlar
 

@@ -971,3 +971,29 @@ Ajan testleri 212'den 227'ye çıktı; kapsam %96,9 satır, %91,9 dal.
 Bir çalıştırmanın sonucu eski raporla karıştı: çöken çalıştırma yeni rapor yazmadığı için bir önceki "zaman aşımı"
 raporu okundu. Denemelerde rapor klasörü her çalıştırmadan önce temizlendi; ajanın artık bu yüzden çökmemesi de
 sorunun kaynağını kapattı.
+
+## 29 Aralık 2026 – Push günü: Günler GitHub'a
+
+Bekleyen günler gün gün ayrı branch, Issue ve Pull Request'le gönderildi; her PR'ı CI yeşil olunca kullanıcı birleştirdi
+(Gün 8–9 #10, Gün 10 #12, Gün 11 #14, Gün 12 #16, Gün 13 #18, Gün 15 #20).
+
+### GitHub'daki ilk çalışmada bulunanlar
+
+Pipeline'ın tamamı ilk kez GitHub'da, AI ajanı ilk kez gerçek Groq'la çalıştı. Yerelde görülmeyen altı sorun çıktı;
+ayrıntıları ve düzeltmeleri [AI_AJAN.md](AI_AJAN.md#githubdaki-ilk-çalışma-groq)'da:
+
+- E2E'de animasyon sırasında boş yazı okunması (PR #10'da düzeltildi).
+- Groq'ta varsayılan modelin kapatılmış olması: `main`'deki AI aşaması LLM zorunluluğu yüzünden kırıldı; `LLM_MODEL`
+  değişkeniyle aynı gün düzeltildi, varsayılan model de değiştirildi.
+- Doldurulamayan `{prev.id}` yüzünden ajanın çökmesi ve hata analizinin iş günlüğünü indirememesi (PR #18'de düzeltildi).
+- Groq'un geçersiz JSON (HTTP 400) ve dakikalık sınır (HTTP 429) yanıtları.
+
+### Kararlar
+
+| Karar | Gerekçe |
+|---|---|
+| Model `openai/gpt-oss-120b` | Groq'un kapatılan model için önerdiği yerine geçen, ücretsiz katmanda kullanılabilen genel amaçlı model |
+| Model önce değişkenle, sonra kodda değiştirildi | Değişken koda dokunmadan `main`'i aynı gün yeşile döndürdü; varsayılanın da güncel olması gerekir, yoksa değişken silinince sorun geri gelir |
+| Senaryo talimatı "en az 6" diyor | Yeni model "en fazla 12" deyince bazen tek senaryo üretti; ajanın keşif gücü senaryo çeşitliliğine bağlı |
+| Çalıştırılamayan adım kritik değil, uyarı | Kusur uygulamada değil LLM'in senaryosunda; önceki adımlar her zamanki gibi denetleniyor, uygulama hatası gizlenmiyor |
+
