@@ -66,7 +66,7 @@ flowchart LR
 
 | Aşama | Ajan ne yapar | Pipeline'ı durdurur mu? |
 |---|---|---|
-| AI Agent Unit Test | Ajanın kendi 227 testi (Unit Test ile paralel) | Evet, test kırılır ya da kapsam < %80 olursa |
+| AI Agent Unit Test | Ajanın kendi 231 testi (Unit Test ile paralel) | Evet, test kırılır ya da kapsam < %80 olursa |
 | AI Agent Test | Senaryo testi (Build'in ürettiği jar'ın aynısına karşı, E2E ile aynı yalıtılmış ortamda), ardından eksik test analizi | Kritik bulguda evet; `main`'de LLM'den senaryo alınamazsa da evet. Eksik test analizi hayır (tavsiye) |
 | Hata Analizi (AI) | Yalnızca bir aşama kırılınca: nedenini yorumlar | Hayır; pipeline zaten kırılmıştır, deploy yapılmaz |
 
@@ -257,7 +257,7 @@ flowchart LR
 Ajan da bir yazılımdır ve aynı kurallarla test edilir: pipeline'da ayrı bir iş (**AI Agent Unit Test**), Checkstyle ve
 %80 kapsam kapısı.
 
-- **227 test**, 27 test sınıfı; satır kapsamı %96,9, dal kapsamı %91,9.
+- **231 test**, 27 test sınıfı; satır kapsamı %96,9, dal kapsamı %91,9.
 - LLM ve uygulama yerine **WireMock** sahte sunucuları kullanılır: testler ağa çıkmaz, her seferinde aynı sonucu verir.
   LLM'in geçerli, bozuk, uydurma ve sınırı aşan cevapları ile 429/5xx hataları taklit edilir.
 - Sabit senaryo dosyasındaki her senaryonun geçerli olduğu bir testle denetlenir; senaryolar ayrıca gerçek uygulamaya

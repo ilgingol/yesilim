@@ -1,18 +1,77 @@
 # 🌿 Yeşilim – Bitki Bakım ve Takip Sistemi
 
+[![CI/CD](https://github.com/ilgingol/yesilim/actions/workflows/ci.yml/badge.svg)](https://github.com/ilgingol/yesilim/actions/workflows/ci.yml)
+![Testler](https://img.shields.io/badge/testler-549_uygulama_%2B_231_ajan-2e7d32)
+![Kapsam](https://img.shields.io/badge/kapsam-%2598.7-2e7d32)
+![Java](https://img.shields.io/badge/Java-21-5382a1)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.5-6db33f)
+![React](https://img.shields.io/badge/React-19-149eca)
+
 Bitkilerin sulama ve bakım takvimini **hava durumuna göre** takip eden bir web uygulaması.
-"CI/CD ve Yapay Zekâ Destekli Yazılım Test Otomasyonu" projesi kapsamında geliştirilmektedir.
+**Canlı:** https://yesilim.onrender.com
+"CI/CD ve Yapay Zekâ Destekli Yazılım Test Otomasyonu" dersi için geliştirildi.
 
-## Amaç
+Asıl odak uygulamanın kendisi değil, onu taşıyan hat: her değişiklik otomatik olarak derlenir, dört seviyede test
+edilir, **yapay zekâ destekli bir test ajanından** geçer ve ancak her şey yeşilse yayına alınır.
 
-Sıradan bir CRUD uygulaması değil; asıl odak, her değişikliğin otomatik olarak test edilip yayına
-alındığı bir **CI/CD hattı** ve bu hatta çalışan **yapay zekâ destekli bir test ajanı**dır.
+<p align="center"><img src="docs/gorseller/bugun.png" alt="Bugün paneli: geciken işler, yağmur yüzünden ertelenen sulama ve kış dönemi" width="900"></p>
 
+## Bir bakışta
+
+| | |
+|---|---|
+| **Pipeline** | Code Commit → Build → Unit Test → Integration Test → E2E Test → AI Agent Test → Deploy. Bir aşama kırılırsa sonrakiler çalışmaz, deploy yapılmaz; AI ajanı kırılmanın olası nedenini yazar |
+| **Testler** | 239 backend unit, 163 entegrasyon (gerçek PostgreSQL, sahte hava servisleri), 136 arayüz, 11 Selenium E2E senaryosu; satır kapsamı %98,7, kapı %80 |
+| **AI test ajanı** | LLM'e uç durum senaryoları ürettirir, çalışan uygulamada yürütür ve **sabit kurallarla** yargılar; eksik testleri önerir; kırılan aşamaların günlüklerini inceler. Kendi 231 testi var |
+| **Deploy** | Sınanan jar'ın aynısı Docker imajına konur, Render'a yayına aldırılır; yeni sürümün yayında ve sağlıklı olduğu doğrulanır |
+
+## Pipeline
+
+```mermaid
+flowchart LR
+    C([Code Commit]) --> B[Build<br/>Checkstyle · tek jar]
+    B --> U1[Unit Test<br/>backend · %80 kapı]
+    B --> U2[Unit Test<br/>arayüz · Vitest]
+    B --> U3[AI Agent Unit Test]
+    U1 & U2 & U3 --> I[Integration Test<br/>Testcontainers · WireMock]
+    I --> E[E2E Test<br/>Selenium · headless Chrome]
+    E --> A[AI Agent Test<br/>LLM senaryoları · değişmez kurallar]
+    A --> D[Deploy<br/>Docker · Render · sağlık kontrolü]
+    A -. herhangi bir aşama kırılırsa .-> H[Hata Analizi AI<br/>olası neden ve düzeltme]
 ```
-Code Commit → Build → Unit Test → Integration Test → E2E Test → AI Agent Test → Deploy
-```
 
-Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulama yayına alınmaz.
+Her aşama sonuçlarını çalıştırmanın özet sayfasına tablo olarak yazar; Pull Request'lerde AI ajanının raporları PR'a
+yorum olarak düşer. Ayrıntılar: [docs/CI_CD.md](docs/CI_CD.md)
+
+## AI test ajanı
+
+Kod üretme aracı değil, pipeline'ın bir aşaması olan **aktif bir test ajanı** ([ai-agent/](ai-agent)). Temel ilkesi:
+**LLM önerir, kod karar verir.**
+
+| Görev | Ne yapar | Pipeline'ı durdurur mu |
+|---|---|---|
+| Senaryo testi | Uygulamanın belgesini okuyup LLM'e güvenlik, doğrulama, iş kuralı ve sağlamlık senaryoları ürettirir; denetleyip gerçek uygulamada çalıştırır; 16 sabit senaryoyla birlikte 8 değişmez kuralla yargılar | Kritik bulguda evet (5xx, iç ayrıntı sızıntısı, girişsiz erişim, rol ihlali, başkasının verisi) |
+| Eksik test analizi | Kapsam raporundan testsiz kodu bulur, kodu ve mevcut testleri LLM'e verip eksik test durumlarını önerir | Hayır, tavsiye |
+| Hata analizi | Kırılan aşamaların test raporlarını ve günlüklerini toplar, gizli değerleri maskeler, olası nedenleri kanıtıyla sıralar | Hayır; pipeline zaten kırılmıştır |
+
+İlk çalıştırmada belge ile uygulama arasında **gerçek bir tutarsızlık** buldu (401/403 yanıtlarının gövdesi boştu);
+hata düzeltildi ve artık her çalıştırmada sınanıyor. CI'da Groq, yerelde Ollama ile çalışır. Mimari, güvenlik
+önlemleri ve sınırlar: [docs/AI_AJAN.md](docs/AI_AJAN.md)
+
+## Ekran görüntüleri
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/gorseller/bitkiler.png" alt="Bitkilerim: sonraki sulama ve gübreleme"><br><sub><b>Bitkilerim:</b> her bitkinin sonraki bakımı ve nedeni</sub></td>
+    <td width="50%"><img src="docs/gorseller/bitki-detay.png" alt="Bitki detayı: yağmur yüzünden ertelenen sulama"><br><sub><b>Bitki detayı:</b> yağmur bekleniyor, dış mekândaki domatesin sulaması ertelendi</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/gorseller/takvim.png" alt="Bakım takvimi"><br><sub><b>Takvim:</b> yapılan, planlanan ve geciken bakımlar</sub></td>
+    <td><img src="docs/gorseller/istatistik.png" alt="İstatistikler"><br><sub><b>İstatistik:</b> dönem seçimiyle bakım sayıları ve grafik</sub></td>
+  </tr>
+</table>
+
+<p align="center"><img src="docs/gorseller/bugun-mobil.png" alt="Telefonda Bugün paneli" width="300"><br><sub>Telefonda alt menüyle</sub></p>
 
 ## Özellikler
 
@@ -60,7 +119,7 @@ Herhangi bir aşama başarısız olursa sonraki aşamalar çalışmaz ve uygulam
 
 ## Teknolojiler
 
-Java 21 · Spring Boot 3.5 · Spring Security (JWT) · Spring Data JPA · PostgreSQL 17 · Flyway · React 19 · TypeScript · Vite · Vitest · Testing Library · Docker Compose · Maven · JUnit 5 · Mockito · AssertJ · Testcontainers · WireMock · Selenium WebDriver · JaCoCo · Checkstyle · GitHub Actions
+Java 21 · Spring Boot 3.5 · Spring Security (JWT) · Spring Data JPA · PostgreSQL 17 · Flyway · React 19 · TypeScript · Vite · Vitest · Testing Library · Docker · Docker Compose · Maven · JUnit 5 · Mockito · AssertJ · Testcontainers · WireMock · Selenium WebDriver · JaCoCo · Checkstyle · GitHub Actions · Groq / Ollama (LLM) · Render
 
 ## Çalıştırma
 
@@ -115,16 +174,11 @@ mvn test -De2e.baseUrl=http://localhost:8090   # adımlar: e2e-tests/README.md
 
 Ayrıntılar: [docs/TEST_STRATEJISI.md](docs/TEST_STRATEJISI.md)
 
-## Mevcut durum
+## Durum
 
-- **Testler:** 549 otomatik test (239 backend unit, 163 entegrasyon, 136 arayüz, 11 Selenium E2E senaryosu), hepsi geçiyor. Entegrasyon testleri gerçek PostgreSQL'de (Testcontainers) ve sahte hava servisleriyle (WireMock) çalışıyor. Kod kapsamı %98,7 (unit + entegrasyon), pipeline %80'in altını kabul etmiyor.
-- **Kod kalitesi:** Checkstyle; stil ihlali derlemeyi durdurur.
-- **Arayüz:** React; Bugün paneli, takvim, istatistik, bahçıvan ve yönetici panelleri, 119 türlük resimli katalog.
-- **Hava durumu:** OpenWeatherMap + Open-Meteo yedeği, önbellek, şehir seçimi.
-- **Veritabanı:** PostgreSQL 17, şema Flyway migration'larıyla sürümleniyor.
-- **Güvenlik:** Kayıt/giriş, JWT, Content-Security-Policy, kullanıcılar arası veri izolasyonu, tam rol ayrımı, giriş denemesi sınırı (kaba kuvvet koruması).
-- **Pipeline:** Build → Unit Test (backend + arayüz + AI ajanı, kapsam ve stil kapılarıyla) → Integration Test → E2E Test (Selenium, headless Chrome) → AI Agent Test → Deploy (Docker imajı → Render, sağlık kontrolüyle); bir aşama kırılırsa AI ajanı hata analizi yapar. Render bağlantısı push günü yapılacak.
-- Plan ve aşamalar: [docs/GELISTIRME_PLANI.md](docs/GELISTIRME_PLANI.md) · Günlük ilerleme ve kararlar: [docs/ILERLEME.md](docs/ILERLEME.md)
+Uygulama, testler, pipeline ve AI ajanı tamam; uygulama Render'da canlı (https://yesilim.onrender.com) ve `main`'e her
+birleştirmede, bütün aşamalar yeşilse kendiliğinden güncelleniyor. Günlük plan ve durum:
+[docs/GELISTIRME_PLANI.md](docs/GELISTIRME_PLANI.md) · kararlar ve gerekçeleri: [docs/ILERLEME.md](docs/ILERLEME.md)
 
 ## Belgeler
 
