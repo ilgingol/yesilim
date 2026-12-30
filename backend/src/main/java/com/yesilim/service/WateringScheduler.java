@@ -76,7 +76,7 @@ public class WateringScheduler {
     }
 
     private boolean isRainy(List<DailyWeather> forecast, LocalDate date) {
-        return find(forecast, date).map(w -> w.precipitationMm() >= RAIN_THRESHOLD_MM).orElse(false);
+        return find(forecast, date).map(w -> w.precipitationMm() > RAIN_THRESHOLD_MM).orElse(false);
     }
 
     private Optional<DailyWeather> find(List<DailyWeather> forecast, LocalDate date) {
