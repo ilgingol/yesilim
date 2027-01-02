@@ -18,17 +18,18 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * Hata analizinin kanıtı: JUnit raporlarındaki kırılan testler ve günlüklerdeki hata satırları. Her şey okunurken
- * maskelenir; LLM'e ve rapora maskelenmemiş metin gitmez.
+ * Hata analizinin kanıtı: JUnit raporlarındaki kırılan testler, günlüklerdeki hata satırları ve bu çalıştırmadaki kod
+ * değişikliği. Her şey okunurken maskelenir; LLM'e ve rapora maskelenmemiş metin gitmez.
  *
  * @param tests       kırılan testler (en fazla {@link #MAX_TESTS}; F01 …)
  * @param totalFailed bulunan kırılan test sayısı (sınırdan önce)
  * @param logs        hata satırı içeren günlükler (en fazla {@link #MAX_LOGS}; L01 …)
  * @param reportFiles okunan JUnit raporu sayısı
  * @param masked      maskelenen gizli değer sayısı
+ * @param changes     bu çalıştırmadaki kod değişikliği (D01 …); fark verilmediyse boş
  */
 public record FailureEvidence(List<FailedTest> tests, int totalFailed, List<LogExcerpt> logs, int reportFiles,
-                              int masked) {
+                              int masked, CodeChanges changes) {
 
     static final int MAX_TESTS = 15;
     static final int MAX_LOGS = 6;
@@ -53,13 +54,26 @@ public record FailureEvidence(List<FailedTest> tests, int totalFailed, List<LogE
     public FailureEvidence {
         tests = List.copyOf(tests);
         logs = List.copyOf(logs);
+        changes = changes == null ? CodeChanges.NONE : changes;
     }
 
+    public FailureEvidence(List<FailedTest> tests, int totalFailed, List<LogExcerpt> logs, int reportFiles,
+                           int masked) {
+        this(tests, totalFailed, logs, reportFiles, masked, CodeChanges.NONE);
+    }
+
+    /** Kırılan test ya da hata satırı yoksa boştur; kod değişikliği tek başına bir hatanın kanıtı değildir. */
     public boolean isEmpty() {
         return tests.isEmpty() && logs.isEmpty();
     }
 
     public static FailureEvidence collect(List<Path> roots, SecretMasker masker) {
+        return collect(roots, null, masker);
+    }
+
+    /** {@code changes}: {@code git diff} çıktısının dosyası; {@code null} ya da yoksa fark kullanılmaz. */
+    public static FailureEvidence collect(List<Path> roots, Path changes, SecretMasker masker) {
+        CodeChanges diff = CodeChanges.read(changes, masker);
         List<Found> xmlFiles = new ArrayList<>();
         List<Found> logFiles = new ArrayList<>();
         for (Path root : roots) {
@@ -94,7 +108,7 @@ public record FailureEvidence(List<FailedTest> tests, int totalFailed, List<LogE
                 logs.add(excerpt);
             }
         }
-        return new FailureEvidence(tests, failed.size(), logs, reports, masker.count());
+        return new FailureEvidence(tests, failed.size(), logs, reports, masker.count(), diff);
     }
 
     /**

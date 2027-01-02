@@ -146,13 +146,15 @@ kırılınca **Hata Analizi (AI)** işi çalışır ve `hata-analizi` komutunu v
    kendi testleri) kırılan testlerin adı, türü (doğrulama tutmadı / beklenmeyen istisna), mesajı ve yığın izinin
    projeye ait satırları; uygulama ve iş günlüklerinden hata satırları çevreleriyle ve dosyanın sonu. Derleme ya da
    kalite kapısı gibi test raporu bırakmayan kırılmaların kanıtı iş günlüğüdür
-   ([`hata_kanitlari.sh`](../.github/scripts/hata_kanitlari.sh) GitHub'dan indirir).
+   ([`hata_kanitlari.sh`](../.github/scripts/hata_kanitlari.sh) GitHub'dan indirir). Bir de bu çalıştırmadaki kod
+   değişikliği (`git diff`, `AGENT_CHANGES` ile verilen dosya): testler bu değişiklikten önce geçiyordu, bu yüzden
+   kırılmanın en güçlü ipucu çoğu zaman odur. Uygulama kodu önce gelir; belgeler ve görseller atlanır.
 2. **Gizli değerleri maskeler:** LLM'e ve rapora gitmeden önce ortamdaki gerçek gizli değerler (`LLM_API_KEY`,
    `DB_PASSWORD`, `JWT_SECRET` …) ve bilinen biçimler (şifre/anahtar atamaları, Bearer belirteci, JWT, sağlayıcı
    anahtarları, adresteki şifre) `***` olur; kaç değerin maskelendiği raporda yazar.
 3. **Kural tabanlı ilk bakış:** bilinen hata imzalarından olası tür (derleme, test ortamı, veritabanı, zaman aşımı,
    arayüz değişikliği, kalite kapısı, kod hatası, beklenen sonuç tutmadı). LLM olmadan da raporda görünür.
-4. **LLM'e sorar:** kırılan aşamalar, testler (`F01` …) ve günlük parçaları (`L01` …) verilir; talimat:
+4. **LLM'e sorar:** kırılan aşamalar, kod değişikliği (`D01` …), testler (`F01` …) ve günlük parçaları (`L01` …) verilir; talimat:
    [`hata-analizi.md`](src/main/resources/prompts/hata-analizi.md). İstenen: kök neden, türü (kod mu, test mi,
    ortam mı), güven derecesi, somut düzeltme ve bakılacak yer.
 5. **Önerileri denetler:** verilen bir kanıta dayanmayan neden atılır, uydurulmuş kanıt kimlikleri silinir; hiçbir
@@ -208,5 +210,5 @@ mvn -q compile exec:java -Dexec.args="senaryo --senaryolar target/ai-agent/senar
 mvn test
 ```
 
-231 test; LLM servisi ve uygulama yerine WireMock sahte sunucuları kullanılır, testler ağa çıkmaz. Checkstyle ve
+241 test; LLM servisi ve uygulama yerine WireMock sahte sunucuları kullanılır, testler ağa çıkmaz. Checkstyle ve
 %80 kapsam kapısı backend ile aynıdır.

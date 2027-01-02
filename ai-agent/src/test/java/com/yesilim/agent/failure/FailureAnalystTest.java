@@ -98,6 +98,31 @@ class FailureAnalystTest {
     }
 
     @Test
+    void theCodeChangeIsSentAsEvidenceAndCausesMayCiteIt() {
+        LLM.stubFor(post("/v1/chat/completions").willReturn(okJson(FailureFixtures.completion("""
+                {"causes":[{"refs":["F01","D01","D09"],"category":"KOD_HATASI","confidence":"YUKSEK",
+                  "title":"Yağmur eşiği >= yerine > oldu","explanation":"D01 tam eşikteki yağmuru dışarıda bırakıyor"}],
+                 "summary":"Değişiklik eşiği kaydırdı."}"""))));
+        AgentConfig config = AgentConfig.from(Map.of("LLM_BASE_URL", LLM.baseUrl() + "/v1", "LLM_API_KEY", "test"));
+
+        FailureAnalyst.Result result = new FailureAnalyst(new LlmClient(config, Duration.ZERO))
+                .analyze(FailureFixtures.collectWithChanges(dir), List.of("Unit Test"));
+
+        assertThat(result.causes()).singleElement().satisfies(cause -> {
+            assertThat(cause.refs()).as("D09 verilmedi, silinir").containsExactly("F01", "D01");
+            assertThat(cause.category()).isEqualTo("KOD_HATASI");
+        });
+        String body = LLM.getAllServeEvents().get(0).getRequest().getBodyAsString();
+        assertThat(body).contains("# Bu çalıştırmadaki kod değişikliği",
+                "## D01 · backend/src/main/java/com/yesilim/service/WateringScheduler.java (uygulama kodu, +2 −1)",
+                "## D02 · backend/src/test/java/com/yesilim/service/WateringSchedulerTest.java (test, +1 −0)",
+                "(2 dosya daha değişti", "Önce kod değişikliğine bak")
+                .doesNotContain(FailureFixtures.DB_PASSWORD);
+        assertThat(body.indexOf("# Bu çalıştırmadaki kod değişikliği")).as("değişiklik testlerden önce")
+                .isLessThan(body.indexOf("# Kırılan testler"));
+    }
+
+    @Test
     void messageExplainsWhenThereAreNoTestsOrLogsAndWhenTestsWereLeftOut() {
         FailureEvidence onlyMany = new FailureEvidence(List.of(new FailedTest("F01", "Unit Test", "A", "b", false, "m",
                 "d")), 20, List.of(), 1, 0);
@@ -106,6 +131,6 @@ class FailureAnalystTest {
         assertThat(FailureAnalyst.message(onlyMany, List.of())).contains("yerel çalıştırma", "19 kırılan test daha var",
                 "Hata satırı içeren günlük yok");
         assertThat(FailureAnalyst.message(nothing, List.of("Build"))).contains("Kırılan aşamalar: Build.",
-                "Test raporlarında kırılan test yok");
+                "Test raporlarında kırılan test yok", "Kod değişikliği verilmedi");
     }
 }

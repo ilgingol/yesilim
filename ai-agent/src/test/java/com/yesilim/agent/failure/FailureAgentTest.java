@@ -16,8 +16,11 @@ import java.util.Map;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.anyUrl;
+import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -54,6 +57,21 @@ class FailureAgentTest {
         assertThat(report.source()).isEqualTo("localhost · deneme-model");
         assertThat(report.note()).isEmpty();
         assertThat(report.evidence().masked()).isEqualTo(2);
+    }
+
+    @Test
+    void theCodeChangeFileFromTheEnvironmentReachesTheLlm() {
+        LLM.stubFor(post("/v1/chat/completions").willReturn(okJson(FailureFixtures.completion("{\"causes\":[]}"))));
+        AgentConfig config = AgentConfig.from(Map.of("LLM_BASE_URL", LLM.baseUrl() + "/v1", "LLM_API_KEY", "test"));
+        FailureConfig failures = FailureConfig.from(Map.of("AGENT_EVIDENCE", FailureFixtures.evidence(dir).toString(),
+                "AGENT_CHANGES", FailureFixtures.changes(dir).toString()));
+
+        FailureReport report = new FailureAgent(config, failures, new LlmClient(config, Duration.ZERO),
+                new SecretMasker(List.of(FailureFixtures.DB_PASSWORD))).run();
+
+        assertThat(report.evidence().changes().files()).hasSize(2);
+        LLM.verify(postRequestedFor(urlEqualTo("/v1/chat/completions"))
+                .withRequestBody(containing("precipitationMm() > RAIN_THRESHOLD_MM")));
     }
 
     @Test

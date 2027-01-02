@@ -40,6 +40,22 @@ class FailureMarkdownTest {
     }
 
     @Test
+    void showsTheCodeChangeBeforeTheLogs() {
+        FailureReport report = new FailureReport(FailureFixtures.collectWithChanges(dir), List.of("Unit Test"),
+                List.of(new FailureCause(List.of("F03", "D01"), "KOD_HATASI", "YUKSEK", "Eşik kaydı", "", "", "")),
+                "", 0, List.of(), "api.groq.com · model", "");
+
+        String md = FailureMarkdown.render(report);
+
+        assertThat(md).contains("· 4 değişen dosya ·", "| F03, D01 |",
+                        "<details><summary>Bu çalıştırmadaki kod değişikliği</summary>",
+                        "**D01 · `backend/src/main/java/com/yesilim/service/WateringScheduler.java`** (uygulama kodu, +2 −1)",
+                        "```diff\n@@ -77,5 +77,5 @@", "_2 dosya daha değişti")
+                .doesNotContain(FailureFixtures.DB_PASSWORD);
+        assertThat(md.indexOf("Bu çalıştırmadaki kod değişikliği")).isLessThan(md.indexOf("Günlüklerden hata satırları"));
+    }
+
+    @Test
     void withoutLlmShowsTheEvidenceAndTheReason() {
         FailureReport report = new FailureReport(FailureFixtures.collect(dir), List.of(), List.of(), "", 0, List.of(),
                 "LLM yok", "LLM_API_KEY tanımlı değil.");
@@ -47,7 +63,8 @@ class FailureMarkdownTest {
         String md = FailureMarkdown.render(report);
 
         assertThat(md).contains("**Sonuç:** 🩺 3 kırılan test (LLM yorumu yok)", "> LLM_API_KEY tanımlı değil.",
-                "### Kırılan testler").doesNotContain("### Olası nedenler", "Kırılan aşamalar", "Hiçbir nedenin");
+                "### Kırılan testler").doesNotContain("### Olası nedenler", "Kırılan aşamalar", "Hiçbir nedenin",
+                "değişen dosya", "kod değişikliği");
     }
 
     @Test

@@ -17,6 +17,14 @@ class FailureConfigTest {
                 Path.of("../backend/target/failsafe-reports"), Path.of("../e2e-tests/target/surefire-reports"),
                 Path.of("../frontend/test-results"), Path.of("../backend/app.log"));
         assertThat(config.failedStages()).isEmpty();
+        assertThat(config.changes()).as("yerelde kod değişikliği verilmez").isNull();
+    }
+
+    @Test
+    void readsTheCodeChangeFileFromTheEnvironment() {
+        assertThat(FailureConfig.from(Map.of("AGENT_CHANGES", " ../kanit/degisiklik.diff ")).changes())
+                .isEqualTo(Path.of("../kanit/degisiklik.diff"));
+        assertThat(FailureConfig.from(Map.of("AGENT_CHANGES", " ")).changes()).isNull();
     }
 
     @Test
