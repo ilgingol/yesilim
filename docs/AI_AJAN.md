@@ -24,6 +24,7 @@ karar verir. Kullanım ayrıntıları ve ortam değişkenleri: [ai-agent/README.
 - [Ajanın bulduğu gerçek hata](#ajanın-bulduğu-gerçek-hata)
 - [Yerel modelle deneme (Ollama)](#yerel-modelle-deneme-ollama)
 - [GitHub'daki ilk çalışma (Groq)](#githubdaki-ilk-çalışma-groq)
+- ["Bilerek hata" provası](#bilerek-hata-provası)
 - [Sınırlar](#sınırlar)
 
 ## Duyurudaki görevler
@@ -66,7 +67,7 @@ flowchart LR
 
 | Aşama | Ajan ne yapar | Pipeline'ı durdurur mu? |
 |---|---|---|
-| AI Agent Unit Test | Ajanın kendi 231 testi (Unit Test ile paralel) | Evet, test kırılır ya da kapsam < %80 olursa |
+| AI Agent Unit Test | Ajanın kendi 241 testi (Unit Test ile paralel) | Evet, test kırılır ya da kapsam < %80 olursa |
 | AI Agent Test | Senaryo testi (Build'in ürettiği jar'ın aynısına karşı, E2E ile aynı yalıtılmış ortamda), ardından eksik test analizi | Kritik bulguda evet; `main`'de LLM'den senaryo alınamazsa da evet. Eksik test analizi hayır (tavsiye) |
 | Hata Analizi (AI) | Yalnızca bir aşama kırılınca: nedenini yorumlar | Hayır; pipeline zaten kırılmıştır, deploy yapılmaz |
 
@@ -189,8 +190,10 @@ flowchart LR
 flowchart LR
     A[Kırılan aşamaların<br>JUnit raporları] --> K[Kanıt: F01, F02 …]
     G[Uygulama günlükleri<br>iş günlükleri] --> L[Hata satırları: L01 …]
+    C[Bu çalıştırmadaki<br>kod değişikliği] --> D[Fark: D01 …]
     K --> M[Maskeleme]
     L --> M
+    D --> M
     M --> H[Kural tabanlı<br>ilk bakış]
     M --> Q[LLM: olası neden<br>ve düzeltme]
     H --> Q
@@ -203,6 +206,10 @@ flowchart LR
   projeye ait satırları; günlüklerden hata satırları (±2 satır çevresiyle, günlük başına en fazla 40 satır) ve dosyanın
   son 15 satırı. Derleme ya da kalite kapısı gibi test raporu bırakmayan kırılmaların tek kanıtı iş günlüğüdür; CI işi
   bunları GitHub API'siyle indirir. Aşama, dosyanın bulunduğu klasörden (artifact adı) çıkarılır.
+- **Kod değişikliği:** Bu çalıştırmayı tetikleyen değişiklik (`git diff`; PR'da hedef dala göre, `main`'de bir önceki
+  commit'e göre). Testler bu değişiklikten önce geçiyordu, bu yüzden kırılmanın en güçlü ipucu çoğu zaman odur.
+  Uygulama kodu önce, testler sonra verilir; belgeler, görseller ve kilit dosyaları atlanır (en fazla 8 dosya, dosya
+  başına 60, toplam 240 satır). Bu kanıt ["bilerek hata" provasından](#bilerek-hata-provası) sonra eklendi.
 - **Maskeleme:** Ortamdaki gerçek gizli değerler (`LLM_API_KEY`, `DB_PASSWORD`, `JWT_SECRET` …) nerede geçerse geçsin ve
   bilinen biçimler (şifre/anahtar atamaları, Bearer belirteci, JWT, sağlayıcı anahtarları, adresteki şifre) LLM'e ve
   rapora gitmeden `***` olur.
@@ -210,7 +217,8 @@ flowchart LR
   arayüz değişikliği, kalite kapısı, kod hatası, beklenen sonuç tutmadı. LLM yoksa da raporda görünür; LLM'e ipucu
   olarak da verilir.
 - **LLM:** Kök nedeni, türünü (kod mu, test mi, ortam mı), güven derecesini, somut düzeltmeyi ve bakılacak yeri ister;
-  aynı kökten kırılan testleri tek nedende toplamasını söyler.
+  aynı kökten kırılan testleri tek nedende toplamasını söyler. Önce kırılan testin değişen kodu sınayıp sınamadığına
+  bakmasını, başka testlerin bilerek ürettiği hata kayıtlarını neden saymamasını ister.
 - **Denetim:** Hiçbir kanıta dayanmayan neden atılır, uydurulmuş kanıt kimlikleri silinir; hiçbir nedenin açıklamadığı
   kırılan testler ayrıca listelenir.
 
@@ -257,7 +265,7 @@ flowchart LR
 Ajan da bir yazılımdır ve aynı kurallarla test edilir: pipeline'da ayrı bir iş (**AI Agent Unit Test**), Checkstyle ve
 %80 kapsam kapısı.
 
-- **231 test**, 27 test sınıfı; satır kapsamı %96,9, dal kapsamı %91,9.
+- **241 test**, 28 test sınıfı; satır kapsamı %96,7, dal kapsamı %91,6.
 - LLM ve uygulama yerine **WireMock** sahte sunucuları kullanılır: testler ağa çıkmaz, her seferinde aynı sonucu verir.
   LLM'in geçerli, bozuk, uydurma ve sınırı aşan cevapları ile 429/5xx hataları taklit edilir.
 - Sabit senaryo dosyasındaki her senaryonun geçerli olduğu bir testle denetlenir; senaryolar ayrıca gerçek uygulamaya
@@ -335,6 +343,34 @@ açılıyor ve yazılar ancak görünür olunca okunuyor.
 **Ders:** LLM'li bir aşamanın güvenilirliği yalnızca modele değil, sağlayıcının sınırlarına ve hata biçimlerine de
 bağlı. Ajanın "LLM yoksa sabit senaryolarla devam et, `main`'de ise dur" kuralı ilk gün işe yaradı: model kapandığında
 AI testi sessizce atlanmadı.
+
+## "Bilerek hata" provası
+
+Pipeline'ın hatayı yakalayıp durduğunu göstermek için 30 Aralık'ta bilerek hatalı bir PR açıldı (birleştirilmedi):
+uygulama kodunda yağmur eşiği karşılaştırması `>=` yerine `>` yapıldı; tam 5,0 mm yağmurda sulama artık ertelenmiyordu.
+
+**Pipeline beklendiği gibi davrandı:** Unit Test'teki sınır değer testi (`rainThresholdBoundary`, 4,9 / 5,0 mm)
+kırıldı ("expected: RAIN but was: NORMAL"); Integration, E2E, AI Agent Test ve Deploy çalışmadı; branch korumasındaki
+zorunlu kontroller nedeniyle birleştirme kilitlendi.
+
+**Hata analizi ise nedeni yanlış buldu.** Kırılan testi doğru gösterdi ama kök nedeni "testte hava servisi
+mock'lanmamış" diye yüksek güvenle tahmin etti. Sebep: analiz yalnızca test raporlarını ve günlükleri görüyordu,
+kodda neyin değiştiğini görmüyordu. Unit Test günlüğünde, hava servisinin çöküşünü deneyen başka bir testin bilerek
+yazdığı "servis çöktü" satırları vardı; LLM kırılmayı onlara bağladı.
+
+**Düzeltme:** Hata analizine bu çalıştırmadaki kod değişikliği (`D01` …) kanıt olarak eklendi ve talimata iki kural
+yazıldı: önce kırılan testin değişen kodu sınayıp sınamadığına bak; başka testlerin bilerek ürettiği hata kayıtlarını
+neden sayma. Farkta hangi satırın eski, hangisinin yeni hâl olduğu da açıkça söylendi.
+
+**Yerel deneme:** Aynı hata, aynı test raporu ve günlükle yerel modelle (Ollama, `qwen2.5:7b`) beş kez denendi.
+Beşinde de en olası neden doğru bulundu: yüksek güvenle, kanıt olarak kırılan test ve değişen satır (`F01`, `D01`),
+tür "beklenen sonuç tutmadı". Küçük model düzeltme cümlesini ise her seferinde doğru kuramadı (bazen "`>=`'yi `>` ile
+değiştirin" gibi ters yazdı); eski ve yeni satırı ayırt etme kuralı bunun üzerine eklendi. CI'daki büyük model
+(`openai/gpt-oss-120b`) ile sonuç, prova PR'ı yeniden çalıştırılınca burada belgelenir.
+
+**Ders:** Bir kırılmanın nedenini bulmak için "ne bozuldu" kadar "ne değişti" de gerekir; bir insan geliştirici de
+önce son değişikliğe bakar. Günlükteki her `ERROR` satırı hatanın nedeni değildir, hata durumlarını deneyen testler
+bilerek hata kaydı üretir. Prova, tam olarak bu tür bir zayıflığı ortaya çıkarmak için yapıldı.
 
 ## Sınırlar
 

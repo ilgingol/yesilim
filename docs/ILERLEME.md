@@ -1100,3 +1100,32 @@ ayrıntıları ve düzeltmeleri [AI_AJAN.md](AI_AJAN.md#githubdaki-ilk-çalışm
 | Çalıştırılamayan adım kritik değil, uyarı | Kusur uygulamada değil LLM'in senaryosunda; önceki adımlar her zamanki gibi denetleniyor, uygulama hatası gizlenmiyor |
 | Deploy'da imaj, Render ayarlarının denetiminden önce gönderiliyor | Render'daki servis "Existing Image" ile kurulurken imajın var olması gerekir; eski sırada ayar eksikse imaj hiç üretilmiyordu. Ayar eksikse aşama yine kırılıyor, yalnızca imaj önceden hazır oluyor |
 
+## 2 Ocak 2027 – "Bilerek hata" provası ve hata analizine kod değişikliği
+
+### Yapılanlar
+
+- Gün 16 (#26) birleştirildi; `main`'deki çalıştırma yeşil, Deploy siteyi yeni sürüme aldı. Branch korumasına yedi
+  zorunlu kontrol eklendi (Build, Unit Test, Frontend Unit Test, AI Agent Unit Test, Integration Test, E2E Test
+  (Selenium), AI Agent Test); "güncel olmalı" ayarı açık.
+- **"Bilerek hata" provası** (PR #27, birleştirilmeyecek): uygulama kodunda yağmur eşiği `>=` yerine `>` yapıldı.
+  Unit Test'teki sınır değer testi kırıldı; Integration, E2E, AI Agent Test ve Deploy çalışmadı; birleştirme kilitlendi.
+  GitHub Actions'taki bir kesinti yüzünden çalıştırma saatlerce sırada bekledi, sonra kendiliğinden tamamlandı.
+- Hata analizi kırılan testi doğru gösterdi ama nedeni yanlış buldu ("testte hava servisi mock'lanmamış"). Analiz kodda
+  neyin değiştiğini görmüyordu; günlükte başka bir testin bilerek yazdığı "servis çöktü" satırlarına takıldı.
+- **Düzeltme:** Hata Analizi işi bu çalıştırmadaki kod değişikliğini (`git diff`) alıyor; ajan onu `D01 …` kanıtı
+  olarak LLM'e veriyor ve raporda gösteriyor. Talimata "önce değişen koda bak", "başka testlerin bilerek ürettiği hata
+  kayıtlarını neden sayma" ve "farkta `-` eski, `+` yeni hâl" kuralları eklendi.
+- Aynı kanıtla yerel modelle (Ollama) beş deneme: beşinde de neden doğru (`F01`, `D01`, yüksek güven). Küçük model
+  düzeltme cümlesini bazen ters kurdu; CI'daki büyük modelle sonuç prova yeniden çalıştırılınca belgelenecek.
+- Ajan testleri 231'den 241'e çıktı (yeni `CodeChangesTest` ve mevcut testlere kod değişikliği senaryoları);
+  kapsam %96,7 satır, %91,6 dal.
+
+### Kararlar
+
+| Karar | Gerekçe |
+|---|---|
+| Kod değişikliği hata analizinin kanıtı | Testler bu değişiklikten önce geçiyordu; kırılmanın en güçlü ipucu çoğu zaman odur. İnsan geliştirici de önce son değişikliğe bakar |
+| Fark, CI'da `git diff` ile; PR'da birleştirme commit'inin ilk ebeveynine, `main`'de bir önceki commit'e göre | GitHub PR'da birleştirilmiş hâli sınar; bu karşılaştırma tam olarak PR'ın getirdiği değişikliği verir. Ek bir API çağrısı ya da yetki gerekmez |
+| Uygulama kodu önce, belgeler ve görseller atlanır; dosya ve satır sınırı | LLM'in bağlamı sınırlı; hatayı açıklayabilecek kod önde olmalı, büyük bir PR mesajı şişirmemeli |
+| Değişiklik tek başına "kanıt" sayılmaz, analiz yine kırılan test ya da hata satırı ister | Kırılma yoksa analiz yapılacak bir şey yoktur; değişiklik yalnızca nedeni açıklamaya yardım eder |
+| Prova PR'ı birleştirilmeden, düzeltmeden sonra yeniden çalıştırılacak | Düzeltmenin gerçek LLM'le ve gerçek CI ortamında işe yaradığını görmek; sunum için doğru teşhisin ekran görüntüsü |
