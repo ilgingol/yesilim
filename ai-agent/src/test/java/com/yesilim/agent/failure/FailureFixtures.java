@@ -99,6 +99,48 @@ final class FailureFixtures {
         return root;
     }
 
+    /**
+     * Bu çalıştırmadaki kod değişikliği ({@code git diff} biçiminde): uygulama kodunda bir karşılaştırma değişmiş, bir
+     * test eklenmiş, bir belge ve bir görsel de değişmiş. Değişen satırda maskelenmesi gereken şifre var.
+     */
+    static Path changes(Path dir) {
+        Path file = dir.resolve("degisiklik.diff");
+        write(file, """
+                diff --git a/README.md b/README.md
+                index 1111111..2222222 100644
+                --- a/README.md
+                +++ b/README.md
+                @@ -1 +1 @@
+                -Eski
+                +Yeni
+                diff --git a/backend/src/test/java/com/yesilim/service/WateringSchedulerTest.java \
+                b/backend/src/test/java/com/yesilim/service/WateringSchedulerTest.java
+                index 3333333..4444444 100644
+                --- a/backend/src/test/java/com/yesilim/service/WateringSchedulerTest.java
+                +++ b/backend/src/test/java/com/yesilim/service/WateringSchedulerTest.java
+                @@ -10,2 +10,3 @@ class WateringSchedulerTest {
+                     void a() {}
+                +    void b() {}
+                 }
+                diff --git a/backend/src/main/java/com/yesilim/service/WateringScheduler.java \
+                b/backend/src/main/java/com/yesilim/service/WateringScheduler.java
+                index 5555555..6666666 100644
+                --- a/backend/src/main/java/com/yesilim/service/WateringScheduler.java
+                +++ b/backend/src/main/java/com/yesilim/service/WateringScheduler.java
+                @@ -77,5 +77,5 @@ public class WateringScheduler {
+                     private boolean rainy(List<DailyWeather> forecast, LocalDate date) {
+                -        return find(forecast, date).map(w -> w.precipitationMm() >= RAIN_THRESHOLD_MM).orElse(false);
+                +        return find(forecast, date).map(w -> w.precipitationMm() > RAIN_THRESHOLD_MM).orElse(false);
+                     }
+                +    // parola: %s
+                 }
+                diff --git a/docs/gorseller/bugun.png b/docs/gorseller/bugun.png
+                index 7777777..8888888 100644
+                Binary files a/docs/gorseller/bugun.png and b/docs/gorseller/bugun.png differ
+                """.formatted(DB_PASSWORD));
+        return file;
+    }
+
     static String completion(String content) {
         return JSON.createObjectNode().set("choices", JSON.createArrayNode().add(JSON.createObjectNode()
                 .set("message", JSON.createObjectNode().put("content", content)))).toString();
@@ -106,6 +148,10 @@ final class FailureFixtures {
 
     static FailureEvidence collect(Path dir) {
         return FailureEvidence.collect(List.of(evidence(dir)), new SecretMasker(List.of(DB_PASSWORD)));
+    }
+
+    static FailureEvidence collectWithChanges(Path dir) {
+        return FailureEvidence.collect(List.of(evidence(dir)), changes(dir), new SecretMasker(List.of(DB_PASSWORD)));
     }
 
     static void write(Path file, String content) {

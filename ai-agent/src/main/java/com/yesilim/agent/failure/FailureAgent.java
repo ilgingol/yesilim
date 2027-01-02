@@ -7,9 +7,9 @@ import com.yesilim.agent.llm.LlmException;
 import java.util.List;
 
 /**
- * Hata analizi: pipeline kırıldığında kanıtı (kırılan testler, günlüklerin hata satırları) toplar, gizli değerleri
- * maskeler, LLM'e olası nedenleri ve düzeltmeleri sorar, denetlenmiş önerileri raporlar. LLM'e ulaşılamazsa kanıt ve
- * kural tabanlı ilk bakış yine raporlanır.
+ * Hata analizi: pipeline kırıldığında kanıtı (kırılan testler, günlüklerin hata satırları, bu çalıştırmadaki kod
+ * değişikliği) toplar, gizli değerleri maskeler, LLM'e olası nedenleri ve düzeltmeleri sorar, denetlenmiş önerileri
+ * raporlar. LLM'e ulaşılamazsa kanıt ve kural tabanlı ilk bakış yine raporlanır.
  */
 public class FailureAgent {
 
@@ -26,7 +26,7 @@ public class FailureAgent {
     }
 
     public FailureReport run() {
-        FailureEvidence evidence = FailureEvidence.collect(failureConfig.evidence(), masker);
+        FailureEvidence evidence = FailureEvidence.collect(failureConfig.evidence(), failureConfig.changes(), masker);
         List<String> stages = failureConfig.failedStages();
         if (evidence.isEmpty()) {
             return new FailureReport(evidence, stages, List.of(), "", 0, List.of(), "kanıt yok",

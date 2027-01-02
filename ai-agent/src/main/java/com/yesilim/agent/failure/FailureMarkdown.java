@@ -17,6 +17,9 @@ public final class FailureMarkdown {
         }
         md.append("Kaynak: ").append(evidence.reportFiles()).append(" JUnit raporu · ").append(evidence.logs().size())
                 .append(" günlük · ").append(report.source());
+        if (!evidence.changes().isEmpty()) {
+            md.append(" · ").append(evidence.changes().totalFiles()).append(" değişen dosya");
+        }
         if (evidence.masked() > 0) {
             md.append(" · ").append(evidence.masked()).append(" gizli değer maskelendi");
         }
@@ -62,6 +65,20 @@ public final class FailureMarkdown {
                         .append(" kırılan test daha var; tamamı test raporu artifact'larında._\n");
             }
             md.append('\n');
+        }
+        if (!evidence.changes().isEmpty()) {
+            md.append("<details><summary>Bu çalıştırmadaki kod değişikliği</summary>\n\n");
+            for (CodeChange change : evidence.changes().files()) {
+                md.append("**").append(change.ref()).append(" · `").append(cell(change.file())).append("`** (")
+                        .append(change.kind()).append(", +").append(change.added()).append(" −")
+                        .append(change.removed()).append(")\n\n```diff\n").append(change.text().replace("```", "'''"))
+                        .append("```\n\n");
+            }
+            if (evidence.changes().totalFiles() > evidence.changes().files().size()) {
+                md.append("_").append(evidence.changes().totalFiles() - evidence.changes().files().size())
+                        .append(" dosya daha değişti (belge, görsel ya da sınırı aşan dosyalar)._\n\n");
+            }
+            md.append("</details>\n\n");
         }
         if (!evidence.logs().isEmpty()) {
             md.append("<details><summary>Günlüklerden hata satırları</summary>\n\n");
