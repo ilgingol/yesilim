@@ -67,7 +67,7 @@ flowchart LR
 
 | Aşama | Ajan ne yapar | Pipeline'ı durdurur mu? |
 |---|---|---|
-| AI Agent Unit Test | Ajanın kendi 251 testi (Unit Test ile paralel) | Evet, test kırılır ya da kapsam < %80 olursa |
+| AI Agent Unit Test | Ajanın kendi 252 testi (Unit Test ile paralel) | Evet, test kırılır ya da kapsam < %80 olursa |
 | AI Agent Test | Senaryo testi (Build'in ürettiği jar'ın aynısına karşı, E2E ile aynı yalıtılmış ortamda), ardından eksik test analizi | Kritik bulguda evet; LLM'den senaryo alınamazsa da evet (PR'lar dahil). Eksik test analizi hayır (tavsiye) |
 | Hata Analizi (AI) | Yalnızca bir aşama kırılınca: nedenini yorumlar | Hayır; pipeline zaten kırılmıştır, deploy yapılmaz |
 
@@ -237,7 +237,7 @@ flowchart LR
 | API | OpenAI uyumlu `POST /chat/completions`, tek istemci | Groq, Ollama, Gemini (uyumlu uç) ve benzerleri aynı biçimi konuşur; sağlayıcı koda dokunmadan, ayarla değişir |
 | Sağlayıcı | CI'da Groq (ücretsiz katman), yerelde Ollama (anahtarsız) | Duyuru "ücretsiz LLM API veya yerel model" diyor; ikisi de destekleniyor |
 | Çıktı | JSON modu (`response_format: json_object`), düşük sıcaklık (0,2) | Ajan yaratıcı metin değil, ayrıştırılabilir ve tutarlı veri bekler. Model JSON'u kod bloğuna sararsa ayıklanır |
-| Dayanıklılık | 429 ve 5xx'te en fazla 3 deneme, `Retry-After` başlığına uyulur (en fazla 30 sn); istek zaman aşımı 90 sn | Ücretsiz katmanın dakikalık sınırı ve geçici hatalar pipeline'ı gereksiz kırmasın |
+| Dayanıklılık | 429 ve 5xx'te en fazla 4 deneme; 429'da 30 sn'den başlayıp 60 sn'ye kadar beklenir (dakikalık sınır sıfırlansın diye), daha uzun `Retry-After` varsa ona uyulur (en fazla 60 sn); istek zaman aşımı 90 sn | Ücretsiz katmanın dakikalık sınırı ve geçici hatalar pipeline'ı gereksiz kırmasın |
 | Bağlam | Mimari belgenin yalnızca gerekli bölümleri; eksik testte metot başına en fazla 30 satır kod; hata analizinde en fazla 15 test ve 6 günlük | Token sınırı ve dikkat: az ama ilgili bağlam daha iyi sonuç verir |
 | Talimatlar | Ayrı Markdown dosyaları, sabit yapı, kabul kriterleri | Talimat kod değişmeden gözden geçirilebilir ve iyileştirilebilir; testler dosyaların varlığını ve yapısını denetler |
 
@@ -273,7 +273,7 @@ flowchart LR
 Ajan da bir yazılımdır ve aynı kurallarla test edilir: pipeline'da ayrı bir iş (**AI Agent Unit Test**), Checkstyle ve
 %80 kapsam kapısı.
 
-- **251 test**, 29 test sınıfı; satır kapsamı %96,8, dal kapsamı %91,6.
+- **252 test**, 29 test sınıfı; satır kapsamı %96,9, dal kapsamı %92,1.
 - LLM ve uygulama yerine **WireMock** sahte sunucuları kullanılır: testler ağa çıkmaz, her seferinde aynı sonucu verir.
   LLM'in geçerli, bozuk, uydurma ve sınırı aşan cevapları ile 429/5xx hataları taklit edilir.
 - Sabit senaryo dosyasındaki her senaryonun geçerli olduğu bir testle denetlenir; senaryolar ayrıca gerçek uygulamaya
@@ -406,4 +406,5 @@ Ajanın neyi yapmadığını bilmek, ne yaptığını bilmek kadar önemlidir:
   zaman aştı ([yukarıda](#yerel-modelle-deneme-ollama)). Denetimler kötü öneriyi ayıklar ama yerine daha iyisini
   koyamaz; değişmez kurallar her modelde aynı çalışır.
 - **Ücretsiz katman sınırları.** Groq'un dakikalık istek ve token sınırları var; ajan bu yüzden bağlamı kısa tutar ve
-  yeniden dener. Sınır aşılırsa PR'larda pipeline durmaz, `main`'de durur.
+  sınıra takılınca dakikalık pencere sıfırlanana kadar bekleyip yeniden dener. Yine de senaryo alınamazsa aşama
+  kırılır (PR'lar ve `main`); iş yeniden çalıştırılır.

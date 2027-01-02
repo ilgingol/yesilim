@@ -64,7 +64,8 @@ Anahtar yalnızca ortam değişkeninden okunur; hiçbir dosyaya, günlüğe ya d
 Anahtar yoksa veya LLM'e ulaşılamazsa ajan **yalnızca sabit senaryoları** çalıştırır ve bunu raporda not olarak
 yazar; bu yalnızca yerel çalıştırma içindir. CI'da `AGENT_REQUIRE_LLM=true`dur (PR'lar ve `main`): LLM'den senaryo
 alınamaması aşamayı **eksik** sayar; sabit senaryolar çalışır ve raporlanır, ama pipeline durur, PR birleştirilemez
-ve deploy yapılmaz. Geçici kullanım sınırında (`429`) ajan önce bekleyip yeniden dener.
+ve deploy yapılmaz. Geçici kullanım sınırında (`429`) ajan dakikalık sınır sıfırlanana kadar (30–60 sn) bekleyip
+yeniden dener (en fazla 4 deneme).
 
 LLM'in cevabı istenen biçimde değilse (ör. öneri listesi yerine yalnızca bir özet) bu sessizce "bulgu yok" sayılmaz;
 raporda "LLM yanıtı beklenen biçimde değil" diye not düşülür.
@@ -211,5 +212,5 @@ mvn -q compile exec:java -Dexec.args="senaryo --senaryolar target/ai-agent/senar
 mvn test
 ```
 
-251 test; LLM servisi ve uygulama yerine WireMock sahte sunucuları kullanılır, testler ağa çıkmaz. Checkstyle ve
+252 test; LLM servisi ve uygulama yerine WireMock sahte sunucuları kullanılır, testler ağa çıkmaz. Checkstyle ve
 %80 kapsam kapısı backend ile aynıdır.

@@ -1193,3 +1193,11 @@ yazar ("Senaryo kaynağı: LLM yok"). Düzeltme: `Roller` bölümünden LLM'e ya
 |---|---|
 | Talimat "her eksik için en az 1, en fazla 2 öneri; hiçbirini atlama" oldu | Ajana verilen sekiz metot zaten kapsam raporuna göre en önemlileri; LLM'in ikinci bir eleme yapmasına gerek yok |
 | Önerisiz eksik kalırsa istek bir kez, yalnızca o eksikler sayılarak yinelenir | Senaryo üretimindeki yaklaşımın aynısı: LLM'in çıktısı denetlenir, eksikse tamamlatılır; ikinci yanıttan yalnızca istenen eksiklerin önerileri alınır, böylece aynı metoda ikinci kez öneri eklenmez |
+
+**Dördüncü CI bulgusu:** LLM zorunlu hâle geldikten sonraki ilk çalıştırmada senaryo isteği Groq'un dakikalık sınırına
+takıldı (HTTP 429) ve aşama kırıldı. Ajan 3 ve 6 saniye bekleyerek üç kez denemişti; dakikalık sınır bu sürede
+sıfırlanmıyor. Hemen ardından çalışan eksik test analizi başarılı oldu, yani günlük kota dolmamıştı.
+
+| Karar | Gerekçe |
+|---|---|
+| 429'da bekleme 30 sn'den başlayıp 60 sn'ye çıkar, deneme sayısı 4 | Dakikalık pencere en geç bir dakikada sıfırlanır; en kötü durumda iş 2,5 dakika uzar, iş zaman aşımı (20 dk) içinde kalır. LLM zorunlu olduğuna göre geçici bir sınır pipeline'ı durdurmamalı |
