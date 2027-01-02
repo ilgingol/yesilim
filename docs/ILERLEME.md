@@ -1129,3 +1129,24 @@ ayrıntıları ve düzeltmeleri [AI_AJAN.md](AI_AJAN.md#githubdaki-ilk-çalışm
 | Uygulama kodu önce, belgeler ve görseller atlanır; dosya ve satır sınırı | LLM'in bağlamı sınırlı; hatayı açıklayabilecek kod önde olmalı, büyük bir PR mesajı şişirmemeli |
 | Değişiklik tek başına "kanıt" sayılmaz, analiz yine kırılan test ya da hata satırı ister | Kırılma yoksa analiz yapılacak bir şey yoktur; değişiklik yalnızca nedeni açıklamaya yardım eder |
 | Prova PR'ı birleştirilmeden, düzeltmeden sonra yeniden çalıştırılacak | Düzeltmenin gerçek LLM'le ve gerçek CI ortamında işe yaradığını görmek; sunum için doğru teşhisin ekran görüntüsü |
+
+### E2E aşamasında tarayıcı kaydı
+
+Her aşamanın gözlemlenebilmesi beklentisine karşı aşamalar tek tek gözden geçirildi. Build, Unit, Integration, AI ve
+Deploy aşamaları sonuçlarını tablo, rapor ve PR yorumu olarak veriyor; eksik olan, E2E aşamasında tarayıcının
+**ne yaptığının** görülmesiydi: CI'da Chrome penceresiz çalışıyor ve yalnızca başarısızlıkta ekran görüntüsü
+alınıyordu.
+
+- Selenium'un olay dinleyicisiyle (`EventFiringDecorator` + `WebDriverListener`) her sayfa açılışında ve her
+  tıklamadan önce ekran görüntüsü alınıyor; tıklanacak öğe kırmızı çerçeveli, adım karenin altında yazılı. Senaryo
+  bitince kareler GIF oluyor; CI'da `e2e-browser-recordings` artifact'ı ve çalıştırma sayfasında liste.
+- Yerelde 11 senaryonun 11'i kayıtla geçti; 11 GIF, toplam 1,9 MB. (İlk denemede iki senaryo, uygulama yeni açılmışken
+  zaman aşımına uğradı; tekrarında ve tam çalıştırmada geçti.)
+
+| Karar | Gerekçe |
+|---|---|
+| Kayıt test koduna dokunmadan, olay dinleyicisiyle | 11 senaryonun her adımına elle ekran görüntüsü eklemek yerine tek noktadan; yeni senaryolar da kendiliğinden kaydedilir |
+| Kare: sayfa açılışı, tıklamadan önce ve son durum; yazma adımları ayrı kare değil | Doldurulan form, "Kaydet"e tıklamadan önceki karede zaten görünür; GIF kısa ve okunur kalır |
+| GIF, JDK'nın kendi ImageIO'suyla | Ek kütüphane ya da video aracı (ffmpeg, Selenium Grid kaydı) gerekmez; GitHub'da da indirip doğrudan açılır |
+| Alan içeriği açıklamaya yazılmaz | Tıklanan bir şifre alanının değeri karenin altına düşmesin |
+| Kayıt kodunun ayrı unit testi yok | Test altyapısıdır ve her E2E çalıştırmasında kullanılır; CI özeti senaryo sayısıyla kayıt sayısını yan yana yazar, eksik kayıt görünür |

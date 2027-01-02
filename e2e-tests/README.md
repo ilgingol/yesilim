@@ -78,6 +78,7 @@ Gerekenler: Docker, Java 21, Maven, Chrome. ChromeDriver'ı Selenium Manager ken
 |---|---|---|---|
 | `e2e.baseUrl` | `E2E_BASE_URL` | `http://localhost:8080` | Test edilen uygulamanın adresi |
 | `e2e.headless` | `E2E_HEADLESS` | `true` | Penceresiz tarayıcı |
+| `e2e.kayit` | `E2E_KAYIT` | `true` | Her senaryonun tarayıcı kaydı (`target/e2e-kayitlar/<Sınıf>/<test>.gif`) |
 | `e2e.adminEmail` | `E2E_ADMIN_EMAIL` | `e2e-yonetici@ornek.com` | Uygulamanın `YESILIM_ADMIN_EMAILS` ayarıyla aynı olmalı |
 
 ## CI
@@ -86,3 +87,15 @@ Gerekenler: Docker, Java 21, Maven, Chrome. ChromeDriver'ı Selenium Manager ken
 (`-Pfrontend`) açar ve senaryoları headless Chrome'da yürütür. Bir senaryo bile başarısız olursa pipeline durur.
 Sonuçlar çalıştırma sayfasında tablo olarak görünür; başarısızlıkta ekran görüntüleri ve uygulama günlüğü
 `e2e-failure-artifacts` olarak indirilebilir.
+
+## Tarayıcı kayıtları
+
+CI'da tarayıcının penceresi yoktur (headless); ne yaptığı yine de görülebilsin diye her senaryo kaydedilir
+([`BrowserRecorder`](src/test/java/com/yesilim/e2e/support/BrowserRecorder.java)). Selenium'un olay dinleyicisi her
+sayfa açılışında ve her tıklamadan hemen önce ekran görüntüsü alır; tıklanacak öğe kırmızı çerçeveyle işaretlenir,
+karenin altına adım yazılır ("3. tıklanıyor: \"Suladım\""). Senaryo bitince son durum da eklenir ve kareler GIF olur:
+`target/e2e-kayitlar/<Sınıf>/<test>.gif` (başarısızsa adı `-BASARISIZ` ile biter). CI'da `e2e-browser-recordings`
+artifact'ı olarak indirilir; çalıştırma sayfasında hangi senaryonun kaydı olduğu tablo olarak listelenir.
+
+Kayıt testin sonucunu değiştirmez: ekran görüntüsü alınamazsa adım atlanır. Alan içerikleri (ör. şifre) karenin
+altına yazılmaz; ekranda şifre alanı zaten noktalarla görünür.
