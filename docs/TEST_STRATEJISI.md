@@ -113,7 +113,8 @@ paketin aynısı (React arayüzü jar'a gömülü) gerçek bir PostgreSQL ile a�
 Sahte olan yalnızca dış servislerdir: hava tahmini ve şehir arama WireMock konteynerinden gelir, tarihleri "bugüne"
 göre üretilir (Rize'de her gün yağmur, diğer şehirlerde kuru hava). Sayfalar Page Object sınıflarıyla modellenir,
 öğeler `data-testid` ile bulunur, sabit bekleme yerine koşul beklenir. Her test kendi tarayıcısı ve kendi
-kullanıcısıyla başlar. Başarısız senaryonun ekran görüntüsü ve sayfa HTML'i kaydedilir.
+kullanıcısıyla başlar. Her senaryonun tarayıcı ekranı adım adım kaydedilip GIF olur (CI'da `e2e-browser-recordings`);
+başarısız senaryonun ekran görüntüsü ve sayfa HTML'i ayrıca kaydedilir.
 
 | Sınıf | Sayı | Senaryolar |
 |---|---|---|
