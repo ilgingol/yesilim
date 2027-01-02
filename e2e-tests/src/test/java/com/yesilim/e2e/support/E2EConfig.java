@@ -15,6 +15,12 @@ public final class E2EConfig {
     public static final boolean HEADLESS = Boolean.parseBoolean(setting("e2e.headless", "E2E_HEADLESS", "true"));
 
     /**
+     * {@code true}: her senaryonun tarayıcı ekranı adım adım kaydedilir ve {@code target/e2e-kayitlar} altına GIF
+     * olarak yazılır. Kapatmak için {@code -De2e.kayit=false}.
+     */
+    public static final boolean RECORD = Boolean.parseBoolean(setting("e2e.kayit", "E2E_KAYIT", "true"));
+
+    /**
      * Uygulamada ilk yönetici olarak tanımlı e-posta (uygulamanın {@code YESILIM_ADMIN_EMAILS} ayarıyla aynı olmalı).
      * Bu adresle kayıt olan hesap yönetici olur.
      */
