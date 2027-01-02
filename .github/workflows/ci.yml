@@ -290,7 +290,8 @@ jobs:
             sleep 2
           done
           echo "Uygulama 2 dakikada açılmadı"; tail -50 app.log; exit 1
-      # Chrome sunucuda kurulu; uygun ChromeDriver'ı Selenium Manager kendisi bulur. Tarayıcı penceresiz (headless) çalışır.
+      # Chrome sunucuda kurulu; uygun ChromeDriver'ı Selenium Manager kendisi bulur. Tarayıcı penceresiz (headless) çalışır;
+      # ekranı her adımda kaydedilir (aşağıda "Tarayıcı kayıtları").
       - name: Selenium senaryoları
         working-directory: e2e-tests
         run: mvn -B test
@@ -298,6 +299,32 @@ jobs:
         if: always()
         working-directory: .
         run: python3 .github/scripts/test_ozeti.py "🌐 E2E senaryoları (Selenium)" "e2e-tests/target/surefire-reports/TEST-*.xml" --hepsi >> "$GITHUB_STEP_SUMMARY"
+      # Her senaryonun tarayıcı kaydı: penceresiz (headless) Chrome'un ekranı her sayfa açılışında ve her tıklamadan önce
+      # kaydedilir, senaryo bitince GIF olur. Tarayıcının ne yaptığı, test geçse de kalsa da görülebilir.
+      - name: Tarayıcı kayıtlarının özeti
+        if: always()
+        working-directory: e2e-tests
+        run: |
+          kayit=$(find target/e2e-kayitlar -name '*.gif' 2>/dev/null | wc -l)
+          senaryo=$(cat target/surefire-reports/TEST-*.xml 2>/dev/null | grep -o '<testcase ' | wc -l)
+          {
+            echo "### 🎬 Tarayıcı kayıtları"
+            echo
+            echo "$senaryo senaryonun $kayit tanesi adım adım kaydedildi: \`e2e-browser-recordings\` artifact'ı (GIF; her karenin altında adım yazılı, tıklanan öğe kırmızı çerçeveli)."
+            echo
+            echo "| Senaryo sınıfı | Kayıt | Boyut |"
+            echo "|---|---|---|"
+            find target/e2e-kayitlar -name '*.gif' 2>/dev/null | sort | while read -r f; do
+              echo "| $(basename "$(dirname "$f")") | \`$(basename "$f")\` | $(du -h "$f" | cut -f1) |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Tarayıcı kayıtlarını sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-browser-recordings
+          path: e2e-tests/target/e2e-kayitlar/
+          if-no-files-found: ignore
       - name: Test raporlarını sakla
         if: always()
         uses: actions/upload-artifact@v4
