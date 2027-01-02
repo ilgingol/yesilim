@@ -414,7 +414,9 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
-          AGENT_REQUIRE_LLM: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          # CI'da LLM her zaman zorunlu: senaryo üretilemezse aşama kırılır (PR'larda da). Geçici kullanım sınırında
+          # ajan önce bekleyip yeniden dener; "yalnızca sabit senaryolarla yeşil" sonucu CI'da kabul edilmez.
+          AGENT_REQUIRE_LLM: true
         run: mvn -B -q compile exec:java -Dexec.args="senaryo"
       # Kapsam raporunda testsiz kalan metotlar, kodları ve ilgili testlerin adlarıyla LLM'e verilir; LLM'in önerileri
       # gerçekten testsiz bir koda dayanmıyorsa atılır. Senaryo adımı kırılsa da çalışır; sonucu pipeline'ı durdurmaz.
