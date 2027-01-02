@@ -1150,3 +1150,16 @@ alınıyordu.
 | GIF, JDK'nın kendi ImageIO'suyla | Ek kütüphane ya da video aracı (ffmpeg, Selenium Grid kaydı) gerekmez; GitHub'da da indirip doğrudan açılır |
 | Alan içeriği açıklamaya yazılmaz | Tıklanan bir şifre alanının değeri karenin altına düşmesin |
 | Kayıt kodunun ayrı unit testi yok | Test altyapısıdır ve her E2E çalıştırmasında kullanılır; CI özeti senaryo sayısıyla kayıt sayısını yan yana yazar, eksik kayıt görünür |
+
+### AI ajanına istek gövdeleri
+
+PR #29'un AI yorumunda LLM'in ürettiği dört senaryo "incelenmesi gerekenler"e düştü; ajanın kendi değerlendirmesine
+göre dördünde de hata LLM'in beklentisindeydi, uygulamada değil (ör. soruyu `body` yerine başka alan adıyla göndermek,
+bitki eklerken zorunlu alanları unutmak, giriş kilidini bir deneme erken beklemek). Kaynak: LLM'e verilen
+`docs/MIMARI.md` uçları listeliyor ama gövdelerin alanlarını vermiyordu. Belgeye "İstek gövdeleri" bölümü eklendi:
+her JSON uç için alan adları, zorunluluk, sınırlar, enum değerleri ve giriş kilidinin tam eşiği.
+
+| Karar | Gerekçe |
+|---|---|
+| Sorunu talimatta değil, belgede çözmek | LLM alan adlarını tahmin ediyordu; doğru bilgiyi vermek, "tahmin etme" demekten etkilidir. Bölüm insan okuyucuya da API'nin sözleşmesini gösterir |
+| Alanlar DTO'lardaki doğrulama kurallarından alındı | Belge kodla aynı şeyi söylemeli; sınırlar (ör. sulama 1–60 gün) doğrudan `@Min`/`@Max`/`@Size` değerleri |
