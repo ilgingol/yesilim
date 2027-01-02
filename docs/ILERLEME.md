@@ -1116,7 +1116,8 @@ ayrıntıları ve düzeltmeleri [AI_AJAN.md](AI_AJAN.md#githubdaki-ilk-çalışm
   olarak LLM'e veriyor ve raporda gösteriyor. Talimata "önce değişen koda bak", "başka testlerin bilerek ürettiği hata
   kayıtlarını neden sayma" ve "farkta `-` eski, `+` yeni hâl" kuralları eklendi.
 - Aynı kanıtla yerel modelle (Ollama) beş deneme: beşinde de neden doğru (`F01`, `D01`, yüksek güven). Küçük model
-  düzeltme cümlesini bazen ters kurdu; CI'daki büyük modelle sonuç prova yeniden çalıştırılınca belgelenecek.
+  düzeltme cümlesini bazen ters kurdu. CI'da (`openai/gpt-oss-120b`) prova yeniden çalıştırılınca tek ve doğru neden
+  bulundu: yüksek güven, kanıt `D01` + `F01`, düzeltme `>=`'ye geri dönmek (bkz. AI_AJAN.md).
 - Ajan testleri 231'den 241'e çıktı (yeni `CodeChangesTest` ve mevcut testlere kod değişikliği senaryoları);
   kapsam %96,7 satır, %91,6 dal.
 

@@ -365,8 +365,21 @@ neden sayma. Farkta hangi satırın eski, hangisinin yeni hâl olduğu da açık
 **Yerel deneme:** Aynı hata, aynı test raporu ve günlükle yerel modelle (Ollama, `qwen2.5:7b`) beş kez denendi.
 Beşinde de en olası neden doğru bulundu: yüksek güvenle, kanıt olarak kırılan test ve değişen satır (`F01`, `D01`),
 tür "beklenen sonuç tutmadı". Küçük model düzeltme cümlesini ise her seferinde doğru kuramadı (bazen "`>=`'yi `>` ile
-değiştirin" gibi ters yazdı); eski ve yeni satırı ayırt etme kuralı bunun üzerine eklendi. CI'daki büyük model
-(`openai/gpt-oss-120b`) ile sonuç, prova PR'ı yeniden çalıştırılınca burada belgelenir.
+değiştirin" gibi ters yazdı); eski ve yeni satırı ayırt etme kuralı bunun üzerine eklendi.
+
+**CI'da yeniden prova:** Düzeltme `main`'e girdikten sonra prova PR'ı aynı hatayla yeniden çalıştırıldı
+([çalıştırma](https://github.com/ilgingol/yesilim/actions/runs/53275750095)). Pipeline yine Unit Test'te durdu;
+hata analizi (`openai/gpt-oss-120b`) bu kez tek bir neden gösterdi ve doğruydu: 🔴 yüksek güven, tür "kod hatası",
+kanıt `D01` + `F01`; "`isRainy` metodundaki karşılaştırma `>=` yerine `>` yapılmış; yağış tam eşikteyken RAIN yerine
+NORMAL dönüyor". Önerilen düzeltme doğru yöndeydi (satırı `>=` hâline geri döndürmek) ve değişen dosyanın yolunu
+verdi; iş kuralı gerçekten değiştiyse testi güncelleme seçeneğini de ekledi. Önceki yanlış neden (hava servisi
+mock'u) artık listede yoktu.
+
+| | İlk prova | Düzeltmeden sonra |
+|---|---|---|
+| En olası neden | Testte hava servisi mock'lanmamış (yanlış) | Yağmur eşiği `>=` → `>` değişmiş (doğru) |
+| Kanıt | `F01`, `L01` (başka testin bilerek yazdığı günlük) | `D01` (değişen satır), `F01` (kırılan test) |
+| Düzeltme önerisi | Teste mock eklemek | `WateringScheduler.java`'da `>=`'ye geri dönmek |
 
 **Ders:** Bir kırılmanın nedenini bulmak için "ne bozuldu" kadar "ne değişti" de gerekir; bir insan geliştirici de
 önce son değişikliğe bakar. Günlükteki her `ERROR` satırı hatanın nedeni değildir, hata durumlarını deneyen testler
