@@ -67,7 +67,7 @@ flowchart LR
 
 | Aşama | Ajan ne yapar | Pipeline'ı durdurur mu? |
 |---|---|---|
-| AI Agent Unit Test | Ajanın kendi 249 testi (Unit Test ile paralel) | Evet, test kırılır ya da kapsam < %80 olursa |
+| AI Agent Unit Test | Ajanın kendi 251 testi (Unit Test ile paralel) | Evet, test kırılır ya da kapsam < %80 olursa |
 | AI Agent Test | Senaryo testi (Build'in ürettiği jar'ın aynısına karşı, E2E ile aynı yalıtılmış ortamda), ardından eksik test analizi | Kritik bulguda evet; LLM'den senaryo alınamazsa da evet (PR'lar dahil). Eksik test analizi hayır (tavsiye) |
 | Hata Analizi (AI) | Yalnızca bir aşama kırılınca: nedenini yorumlar | Hayır; pipeline zaten kırılmıştır, deploy yapılmaz |
 
@@ -185,6 +185,9 @@ flowchart LR
   sınandığını gösterir ve mesaj ücretsiz katmanın sınırına sığar.
 - Her öneri bir eksik kimliği (`G01` …) taşımak zorundadır; taşımayan, başka bir sınıfın testini öneren ya da sınırı
   aşan öneri atılır. Rapordaki her önerinin arkasında kapsam raporunda gerçekten testsiz bir kod vardır.
+- Her eksik için en az bir öneri istenir. LLM bazılarını atlarsa istek bir kez, yalnızca önerisiz kalan eksikler
+  sayılarak yinelenir ve ikinci yanıttan yalnızca onların önerileri alınır (CI'da sekiz eksikten yalnızca birine
+  öneri yazıldığı görüldü).
 - Öneriler test tasarım tekniğiyle etiketlenir (sınır değer, denklik sınıfı, karar tablosu, durum geçişi, hata durumu):
   projenin unit testlerinde kullanılan tekniklerin aynısı ([TEST_STRATEJISI.md](TEST_STRATEJISI.md#test-tasarım-teknikleri)).
 - Ajan testi **yazmaz**, neyin eksik olduğunu söyler. Testi insan yazar ve gözden geçirir.
@@ -270,7 +273,7 @@ flowchart LR
 Ajan da bir yazılımdır ve aynı kurallarla test edilir: pipeline'da ayrı bir iş (**AI Agent Unit Test**), Checkstyle ve
 %80 kapsam kapısı.
 
-- **249 test**, 29 test sınıfı; satır kapsamı %96,7, dal kapsamı %91,7.
+- **251 test**, 29 test sınıfı; satır kapsamı %96,8, dal kapsamı %91,6.
 - LLM ve uygulama yerine **WireMock** sahte sunucuları kullanılır: testler ağa çıkmaz, her seferinde aynı sonucu verir.
   LLM'in geçerli, bozuk, uydurma ve sınırı aşan cevapları ile 429/5xx hataları taklit edilir.
 - Sabit senaryo dosyasındaki her senaryonun geçerli olduğu bir testle denetlenir; senaryolar ayrıca gerçek uygulamaya

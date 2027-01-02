@@ -1185,3 +1185,11 @@ yazar ("Senaryo kaynağı: LLM yok"). Düzeltme: `Roller` bölümünden LLM'e ya
 | Az senaryoda istek bir kez, eksik sayısı söylenerek yinelenir; iki yanıttan daha çok çalıştırılabilir senaryo içeren kullanılır | LLM talimata her zaman uymaz; ajan LLM'in çıktısını saymadan kabul etmemeli. Yanıtları birleştirmek yerine iyisini seçmek aynı senaryonun iki kez çalışmasını önler |
 | Yineleme yalnızca bir kez; başarısız olursa ilk yanıtla devam | Groq'un ücretsiz katmanında dakikalık token sınırı var; üçüncü bir istek aşamayı sınıra takabilirdi |
 | Hiç çalıştırılabilir senaryo yoksa "LLM'den senaryo alınamadı" sayılır | Önceden LLM'in bütün senaryoları reddedilse de kaynak "LLM" görünüp aşama geçebiliyordu; bu da sessiz bir eksiklikti |
+
+**Üçüncü CI bulgusu:** Aynı çalıştırmada eksik test analizi sekiz testsiz metot verdiği hâlde LLM yalnızca birine
+(`CalendarService.planned`) iki öneri yazdı. Talimat "önemli olanları seç" diyordu; LLM bunu "birini seç" diye okudu.
+
+| Karar | Gerekçe |
+|---|---|
+| Talimat "her eksik için en az 1, en fazla 2 öneri; hiçbirini atlama" oldu | Ajana verilen sekiz metot zaten kapsam raporuna göre en önemlileri; LLM'in ikinci bir eleme yapmasına gerek yok |
+| Önerisiz eksik kalırsa istek bir kez, yalnızca o eksikler sayılarak yinelenir | Senaryo üretimindeki yaklaşımın aynısı: LLM'in çıktısı denetlenir, eksikse tamamlatılır; ikinci yanıttan yalnızca istenen eksiklerin önerileri alınır, böylece aynı metoda ikinci kez öneri eklenmez |
