@@ -25,7 +25,13 @@ import java.util.regex.Pattern;
 public class LlmClient {
 
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final int MAX_ATTEMPTS = 3;
+    private static final int MAX_ATTEMPTS = 4;
+    /**
+     * Kullanım sınırında ({@code 429}) bekleme, temel beklemenin bu katı kadar artar (3 sn → 30, 60, 60 sn). Ücretsiz
+     * katmanların dakikalık token sınırı bir dakikada sıfırlanır; servisin {@code Retry-After} değeri bundan kısa
+     * olabiliyor ve birkaç saniyelik yeniden denemeler CI'da hepsi yine sınıra takıldı.
+     */
+    static final int RATE_LIMIT_FACTOR = 10;
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(90);
     private static final long MAX_WAIT_SECONDS = 60;
     private static final String INVALID_JSON = "json_validate_failed";
@@ -67,10 +73,10 @@ public class LlmClient {
                 if (!retryable(status, code)) {
                     throw last;
                 }
-                pause(response.headers().firstValue("retry-after").orElse(null), attempt);
+                pause(response.headers().firstValue("retry-after").orElse(null), attempt, status == 429);
             } catch (IOException e) {
                 last = new LlmException("LLM servisine ulaşılamadı (" + e.getClass().getSimpleName() + ")", e);
-                pause(null, attempt);
+                pause(null, attempt, false);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new LlmException("LLM isteği yarıda kesildi", e);
@@ -142,20 +148,30 @@ public class LlmClient {
         };
     }
 
-    /** Yeniden denemeden önce bekler: servis {@code Retry-After} verdiyse o kadar (en çok 60 sn), yoksa giderek artan süre. */
-    private void pause(String retryAfter, int attempt) {
+    /**
+     * Yeniden denemeden önce bekler: giderek artan süre, kullanım sınırında {@link #RATE_LIMIT_FACTOR} katı; servis daha
+     * uzun bir {@code Retry-After} verdiyse o kadar. Her durumda en çok 60 sn.
+     */
+    private void pause(String retryAfter, int attempt, boolean rateLimited) {
         if (attempt == MAX_ATTEMPTS || retryBackoff.isZero()) {
             return;
         }
-        Duration wait = retryBackoff.multipliedBy(attempt);
-        if (retryAfter != null && retryAfter.matches("\\d+")) {
-            wait = Duration.ofSeconds(Math.min(Long.parseLong(retryAfter), MAX_WAIT_SECONDS));
-        }
+        Duration wait = waitBefore(retryBackoff, attempt, rateLimited, retryAfter);
         try {
             Thread.sleep(wait);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new LlmException("LLM isteği yarıda kesildi", e);
         }
+    }
+
+    static Duration waitBefore(Duration backoff, int attempt, boolean rateLimited, String retryAfter) {
+        Duration wait = backoff.multipliedBy((long) attempt * (rateLimited ? RATE_LIMIT_FACTOR : 1));
+        if (retryAfter != null && retryAfter.matches("\\d+")) {
+            Duration asked = Duration.ofSeconds(Math.min(Long.parseLong(retryAfter), MAX_WAIT_SECONDS));
+            wait = asked.compareTo(wait) > 0 ? asked : wait;
+        }
+        Duration max = Duration.ofSeconds(MAX_WAIT_SECONDS);
+        return wait.compareTo(max) > 0 ? max : wait;
     }
 }

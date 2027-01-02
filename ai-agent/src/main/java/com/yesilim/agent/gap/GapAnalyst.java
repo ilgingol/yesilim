@@ -3,6 +3,7 @@ package com.yesilim.agent.gap;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.yesilim.agent.llm.JsonText;
 import com.yesilim.agent.llm.LlmClient;
+import com.yesilim.agent.llm.LlmException;
 import com.yesilim.agent.prompt.PromptLibrary;
 
 import java.nio.file.Path;
@@ -43,16 +44,46 @@ public class GapAnalyst {
         }
     }
 
+    /**
+     * LLM talimattaki "her eksik için en az bir öneri" kuralına her zaman uymaz (CI'da sekiz eksikten yalnızca birine
+     * öneri yazdığı oldu). Önerisiz eksik kalırsa istek bir kez, yalnızca o eksikler istenerek yinelenir; ikinci yanıttan
+     * yalnızca o eksiklere ait öneriler alınır. İkinci istek başarısız olursa ilk yanıtın önerileriyle devam edilir.
+     */
     public Result analyze(List<CoverageGap> gaps, TestCatalog tests, Path sourceRoot, String rules) {
         String message = message(gaps, tests, sourceRoot, rules);
-        JsonNode root = llm.completeJson(
-                PromptLibrary.load("eksik-test", Map.of("maxFindings", String.valueOf(MAX_FINDINGS))), message);
+        String system = PromptLibrary.load("eksik-test", Map.of("maxFindings", String.valueOf(MAX_FINDINGS)));
+        JsonNode root = llm.completeJson(system, message);
         Map<String, CoverageGap> byRef = gaps.stream().collect(Collectors.toMap(CoverageGap::ref, g -> g));
         Map<String, Integer> perGap = new HashMap<>();
         List<GapFinding> findings = new ArrayList<>();
+        int rejected = collect(root, byRef, null, perGap, findings);
+        List<String> uncovered = gaps.stream().map(CoverageGap::ref).filter(ref -> !perGap.containsKey(ref)).toList();
+        if (!uncovered.isEmpty() && findings.size() < MAX_FINDINGS) {
+            try {
+                JsonNode more = llm.completeJson(system, message + "\n\n# Ek istek\n\nÖnceki yanıtında şu eksikler için öneri "
+                        + "yoktu: " + String.join(", ", uncovered) + ". Yalnızca bunlar için, kurallara uyarak öneri yaz.");
+                rejected += collect(more, byRef, Set.copyOf(uncovered), perGap, findings);
+            } catch (LlmException e) {
+                // İlk yanıtın önerileri yeterince değerli; ek istek başarısızlığı analizi düşürmez.
+            }
+        }
+        findings.sort(Comparator.comparingInt(GapFinding::rank).thenComparing(GapFinding::ref));
+        return new Result(findings, root.path("summary").asText("").trim(), rejected);
+    }
+
+    /**
+     * Yanıttaki önerileri denetleyip {@code findings}'e ekler; dayanaksız olanların sayısını döner. Ek istekte
+     * ({@code only} verilmişse) yalnızca istenen eksiklerin önerileri değerlendirilir, gerisi sayılmadan atlanır:
+     * ilk yanıtta zaten sayılmış olabilirler.
+     */
+    private static int collect(JsonNode root, Map<String, CoverageGap> byRef, Set<String> only,
+                               Map<String, Integer> perGap, List<GapFinding> findings) {
         int rejected = 0;
         for (JsonNode node : JsonText.requireArray(root, "missingTests")) {
             String ref = node.path("ref").asText("").trim();
+            if (only != null && !only.contains(ref)) {
+                continue;
+            }
             String missingCase = node.path("case").asText("").trim();
             String test = node.path("test").asText("").trim();
             boolean grounded = byRef.containsKey(ref) && !missingCase.isEmpty() && belongsTo(test, byRef.get(ref));
@@ -67,8 +98,7 @@ public class GapAnalyst {
                     node.path("why").asText("").trim(), test,
                     TECHNIQUES.contains(technique) ? technique : "DIGER"));
         }
-        findings.sort(Comparator.comparingInt(GapFinding::rank).thenComparing(GapFinding::ref));
-        return new Result(findings, root.path("summary").asText("").trim(), rejected);
+        return rejected;
     }
 
     /** Önerilen test (ör. {@code CalendarServiceTest.x}) eksiği olan sınıfa mı ait? Test adı verilmediyse sorun yok. */

@@ -97,8 +97,10 @@ class ScenarioAgentTest {
         assertThat(report.source()).isEqualTo("localhost · " + AgentConfig.DEFAULT_LLM_MODEL);
         assertThat(report.startedAt()).hasToString("2026-12-24T12:00");
         assertThat(Files.readString(output.resolve(ScenarioAgent.SCENARIO_FILE))).contains("Başkasının bitkisi");
-        // Bütün sonuçlar beklendiği gibi: yorumlatacak bir şey yok, LLM'e ikinci istek gitmez
-        LLM.verify(1, postRequestedFor(urlEqualTo("/v1/chat/completions")));
+        // Tek çalıştırılabilir senaryo (en az 6 istenir): üretim bir kez yinelenir. Bütün sonuçlar beklendiği gibi
+        // olduğundan yorumlatma isteği gitmez.
+        LLM.verify(2, postRequestedFor(urlEqualTo("/v1/chat/completions")));
+        assertThat(report.notes()).singleElement().asString().contains("yalnızca 1 çalıştırılabilir senaryo");
         LLM.verify(postRequestedFor(urlEqualTo("/v1/chat/completions"))
                 .withRequestBody(containing("REST API")).withRequestBody(containing("2026-12-24")));
     }
@@ -156,7 +158,7 @@ class ScenarioAgentTest {
         AgentReport report = run(config(Map.of()), null);
 
         assertThat(report.verdict()).isEqualTo(Verdict.PASSED);
-        assertThat(report.notes()).singleElement().asString().contains("yorumlatılamadı").contains("HTTP 500");
+        assertThat(report.notes()).anySatisfy(note -> assertThat(note).contains("yorumlatılamadı").contains("HTTP 500"));
     }
 
     @Test
@@ -191,6 +193,19 @@ class ScenarioAgentTest {
     }
 
     @Test
+    void replyWithoutUsableScenarioIsIncompleteWhenLlmIsRequired() throws Exception {
+        llmGenerates("{\"scenarios\":[{\"id\":\"S01\",\"steps\":[{\"actor\":\"USER\",\"method\":\"GET\","
+                + "\"path\":\"http://kotu.com\",\"expectStatus\":200}]}]}");
+        APP.stubFor(get("/api/plants/42").willReturn(FakeApp.problem(404)));
+
+        AgentReport report = run(config(with(fixedFile(), "AGENT_REQUIRE_LLM", "true")), null);
+
+        assertThat(report.verdict()).isEqualTo(Verdict.INCOMPLETE);
+        assertThat(report.results()).extracting(r -> r.scenario().id()).containsExactly("R01");
+        assertThat(report.rejected()).hasSize(1);
+    }
+
+    @Test
     void reportsEnvironmentErrorWhenApplicationIsDown() {
         llmGenerates(SCENARIOS);
 
@@ -221,7 +236,7 @@ class ScenarioAgentTest {
         assertThat(report.verdict()).isEqualTo(Verdict.PASSED);
         assertThat(report.results()).extracting(r -> r.scenario().id()).containsExactly("R01", "S01");
         assertThat(report.source()).isEqualTo("localhost · " + AgentConfig.DEFAULT_LLM_MODEL + " + 1 sabit senaryo");
-        assertThat(report.notes()).isEmpty();
+        assertThat(report.notes()).singleElement().asString().contains("en az 6 istendi");
     }
 
     @Test

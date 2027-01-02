@@ -22,6 +22,25 @@ class ProjectDocsTest {
         assertThat(context).contains("/api/plants/{id}", "RFC 7807").doesNotContain("## Arayüz");
     }
 
+    /** Belge büyüdükçe bağlam LLM'in tek istek sınırını aşmasın (aşarsa CI'da senaryo hiç üretilmez). */
+    @Test
+    void scenarioContextStaysWithinTheLlmRequestBudget() {
+        String context = ProjectDocs.forScenarios(Path.of("../docs/MIMARI.md"));
+
+        assertThat(context).hasSizeLessThanOrEqualTo(ProjectDocs.SCENARIO_BUDGET)
+                .contains("### İstek gövdeleri", "`wateringIntervalDays`*", "Kullanıcı (`USER`)")
+                .doesNotContain("Girişte rol seçimi");
+    }
+
+    @Test
+    void summaryOnlySectionKeepsTheFirstTable() {
+        String section = "## Roller\n\n| Rol | Yetki |\n|---|---|\n| A | b |\n\n| Konu | Karar |\n|---|---|\n| X | y |";
+
+        assertThat(ProjectDocs.firstTable(section)).isEqualTo("## Roller\n\n| Rol | Yetki |\n|---|---|\n| A | b |");
+        assertThat(ProjectDocs.firstTable("## Roller\nmetin")).isEqualTo("## Roller\nmetin");
+        assertThat(ProjectDocs.firstTable("## Roller\n\n| A |\n|---|")).isEqualTo("## Roller\n\n| A |\n|---|");
+    }
+
     @Test
     void gapAnalysisGetsOnlyRulesAndSecurityNotTheApiTable() {
         String context = ProjectDocs.forGapAnalysis(Path.of("../docs/MIMARI.md"));

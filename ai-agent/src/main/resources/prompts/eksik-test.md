@@ -27,7 +27,8 @@ adları verildi. Her eksik için, hangi **test durumunun** eksik olduğunu belir
    veya `DIGER`.
 5. Önerilen testin adını mevcut testlerin biçiminde yaz: `SinifTest.ingilizceCamelCaseAd` (birim testi) ya da
    `SinifIT.ingilizceCamelCaseAd` (entegrasyon testi).
-6. Bir eksik için en fazla 2, toplamda en fazla {{maxFindings}} öneri. Önemli olanları seç.
+6. Her eksik (`G01`, `G02` …) için en az 1, en fazla 2 öneri; toplamda en fazla {{maxFindings}} öneri. Hiçbir eksiği
+   atlama: mesajdaki eksiklerin hepsi kapsam raporuna göre önemli olanlardır.
 7. Önerilen test, eksiği olan sınıfın testi olmalı (`G01` `CalendarService` ise `CalendarServiceTest` ya da
    `Calendar...IT`). Başka bir sınıfın testini önerme.
 8. Aşağıdaki örnek yalnızca **biçimi** gösterir ve başka bir uygulamadan alınmıştır; içeriğini kopyalama. Her öneri

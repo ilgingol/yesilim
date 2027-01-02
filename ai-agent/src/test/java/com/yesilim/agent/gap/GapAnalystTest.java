@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
@@ -78,7 +79,10 @@ class GapAnalystTest {
 
     @Test
     void dropsSuggestionsThatProposeAnotherClassesTest() throws Exception {
-        // Ollama (Qwen 2.5 7B) denemesinde görüldü: doğru kimlik, ama başka bir sınıfın testi.
+        // Ollama (Qwen 2.5 7B) denemesinde görüldü: doğru kimlik, ama başka bir sınıfın testi. G02 önerisiz kalır;
+        // ek istek boş döner.
+        LLM.stubFor(post("/v1/chat/completions").withRequestBody(containing("Ek istek")).atPriority(1)
+                .willReturn(okJson(completion("{\"missingTests\":[]}"))));
         GapAnalyst.Result result = analyze("""
                 {"missingTests":[
                   {"ref":"G02","case":"Boylam -180 ile 180 arasında olmalı","test":"AccountApiControllerTest.checkLongitude"},
@@ -101,6 +105,35 @@ class GapAnalystTest {
         assertThat(GapAnalyst.belongsTo("TodayServiceTest.x", calendar)).isFalse();
         assertThat(TestCatalog.stem("AccountApiController")).isEqualTo("Account");
         assertThat(TestCatalog.stem("Service")).isEqualTo("Service");
+    }
+
+    @Test
+    void gapsWithoutSuggestionAreRequestedOnceMoreAndOnlyTheirSuggestionsAreTaken() throws Exception {
+        LLM.stubFor(post("/v1/chat/completions").withRequestBody(containing("Ek istek")).atPriority(1)
+                .willReturn(okJson(completion("""
+                        {"missingTests":[{"ref":"G01","case":"tekrar"},{"ref":"G02","case":"ikinci eksik"}]}"""))));
+
+        GapAnalyst.Result result = analyze("""
+                {"missingTests":[{"ref":"G01","case":"ilk eksik"}],"summary":"özet"}""");
+
+        assertThat(result.findings()).extracting(GapFinding::ref, GapFinding::missingCase)
+                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("G01", "ilk eksik"),
+                        org.assertj.core.groups.Tuple.tuple("G02", "ikinci eksik"));
+        assertThat(result.rejected()).isZero();
+        assertThat(result.summary()).isEqualTo("özet");
+        LLM.verify(postRequestedFor(urlEqualTo("/v1/chat/completions"))
+                .withRequestBody(containing("şu eksikler için öneri yoktu: G02")));
+    }
+
+    @Test
+    void failedFollowUpKeepsTheFirstSuggestions() throws Exception {
+        LLM.stubFor(post("/v1/chat/completions").withRequestBody(containing("Ek istek")).atPriority(1)
+                .willReturn(aResponse().withStatus(413)));
+
+        GapAnalyst.Result result = analyze("""
+                {"missingTests":[{"ref":"G01","case":"ilk eksik"}]}""");
+
+        assertThat(result.findings()).singleElement().extracting(GapFinding::ref).isEqualTo("G01");
     }
 
     @Test

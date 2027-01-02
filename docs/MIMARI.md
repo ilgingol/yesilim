@@ -273,6 +273,32 @@ ulaşmayan istekler (`404`, `405`) `RoutingExceptionHandler` ile aynı biçime �
 | GET | `/api/me/forecast` | Kullanıcının şehri için günlük hava tahmini |
 | DELETE | `/api/plants/{id}` | Bitkiyi sil (`204`) |
 
+### İstek gövdeleri
+
+JSON gövde alan uçların alanları ve kuralları. `*` zorunlu alan; kurala uymayan istek `400` alır ve `errors` nesnesinde
+alanın adıyla Türkçe mesaj döner. Tarihler `YYYY-MM-DD`. Oluşturan uçlar (`201`) yanıtta kaydın `id`'sini döner.
+
+| Uç | Gövde |
+|---|---|
+| `POST /api/auth/register` | `email`* (geçerli e-posta, ≤254), `password`* (8–72 karakter), `displayName`* (≤100) |
+| `POST /api/auth/login` | `email`*, `password`*. Aynı e-postayla 15 dakikada 5 hatalı denemeye kadar `401`; kilit 6. denemeden itibaren `429` (doğru şifreyle de) |
+| `PUT /api/me/name` | `displayName`* (≤100) |
+| `PUT /api/me/password` | `currentPassword`*, `newPassword`* (8–72, eskisinden farklı) |
+| `PUT /api/me/location` | `cityName`* (≤100), `latitude`* (−90…90), `longitude`* (−180…180) |
+| `POST /api/plants`, `PUT /api/plants/{id}` | `name`* (≤100), `wateringIntervalDays`* (1–60), `lastWatered`* (bugün ya da geçmiş), `outdoor` (true/false, yoksa false), `species` (≤150), `speciesId` (katalogdaki tür), `fertilizingIntervalDays` (7–180), `lastFertilized` (bugün ya da geçmiş) |
+| `POST /api/plants/{id}/notes` | `body`* (≤500), `health` (`HEALTHY`, `NEEDS_ATTENTION`, `SICK`) |
+| `PUT /api/plants/{id}/health` | `health`* (`HEALTHY`, `NEEDS_ATTENTION`, `SICK`) |
+| `POST /api/plants/{id}/questions` | `body`* (soru metni, ≤1000). Aynı bitkide yanıt bekleyen soru varken `409` |
+| `PUT /api/gardener/questions/{id}/answer` | `diagnosis`* (≤100), `answer`* (≤2000), `suggestedIntervalDays` (1–60, isteğe bağlı). Yanıtlanmış soruya `409` |
+| `PUT /api/admin/users/{id}/role` | `role`* (`USER`, `GARDENER`, `ADMIN`) |
+| `POST /api/catalog/species`, `PUT /api/catalog/species/{id}` | `commonName`* (≤100), `scientificName`* (≤150), `category`* (`HERB`, `VEGETABLE`, `SUCCULENT`, `CACTUS`, `FOLIAGE`, `FLOWERING`, `FERN`, `HANGING`, `TREE`), `wateringIntervalDays`* (1–60), `fertilizingIntervalDays` (7–180), `light`* (`LOW`, `MEDIUM`, `BRIGHT`, `DIRECT`), `difficulty`* (`EASY`, `MEDIUM`, `HARD`), `toxicToPets`, `outdoorFriendly`, `careTip`* (≤300) |
+
+Örnek (bitki ekleme):
+
+```json
+{ "name": "Salon kauçuğu", "wateringIntervalDays": 7, "lastWatered": "2027-01-01", "outdoor": false }
+```
+
 ## Arayüz
 
 React 19 + TypeScript (Vite). Her katalog türü için kendine özgü SVG bitki çizimi (dış görsel yok; aşağıya bakın), açık/karanlık tema

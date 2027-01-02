@@ -1116,7 +1116,8 @@ ayrıntıları ve düzeltmeleri [AI_AJAN.md](AI_AJAN.md#githubdaki-ilk-çalışm
   olarak LLM'e veriyor ve raporda gösteriyor. Talimata "önce değişen koda bak", "başka testlerin bilerek ürettiği hata
   kayıtlarını neden sayma" ve "farkta `-` eski, `+` yeni hâl" kuralları eklendi.
 - Aynı kanıtla yerel modelle (Ollama) beş deneme: beşinde de neden doğru (`F01`, `D01`, yüksek güven). Küçük model
-  düzeltme cümlesini bazen ters kurdu; CI'daki büyük modelle sonuç prova yeniden çalıştırılınca belgelenecek.
+  düzeltme cümlesini bazen ters kurdu. CI'da (`openai/gpt-oss-120b`) prova yeniden çalıştırılınca tek ve doğru neden
+  bulundu: yüksek güven, kanıt `D01` + `F01`, düzeltme `>=`'ye geri dönmek (bkz. AI_AJAN.md).
 - Ajan testleri 231'den 241'e çıktı (yeni `CodeChangesTest` ve mevcut testlere kod değişikliği senaryoları);
   kapsam %96,7 satır, %91,6 dal.
 
@@ -1150,3 +1151,53 @@ alınıyordu.
 | GIF, JDK'nın kendi ImageIO'suyla | Ek kütüphane ya da video aracı (ffmpeg, Selenium Grid kaydı) gerekmez; GitHub'da da indirip doğrudan açılır |
 | Alan içeriği açıklamaya yazılmaz | Tıklanan bir şifre alanının değeri karenin altına düşmesin |
 | Kayıt kodunun ayrı unit testi yok | Test altyapısıdır ve her E2E çalıştırmasında kullanılır; CI özeti senaryo sayısıyla kayıt sayısını yan yana yazar, eksik kayıt görünür |
+
+### AI ajanına istek gövdeleri
+
+PR #29'un AI yorumunda LLM'in ürettiği dört senaryo "incelenmesi gerekenler"e düştü; ajanın kendi değerlendirmesine
+göre dördünde de hata LLM'in beklentisindeydi, uygulamada değil (ör. soruyu `body` yerine başka alan adıyla göndermek,
+bitki eklerken zorunlu alanları unutmak, giriş kilidini bir deneme erken beklemek). Kaynak: LLM'e verilen
+`docs/MIMARI.md` uçları listeliyor ama gövdelerin alanlarını vermiyordu. Belgeye "İstek gövdeleri" bölümü eklendi:
+her JSON uç için alan adları, zorunluluk, sınırlar, enum değerleri ve giriş kilidinin tam eşiği.
+
+| Karar | Gerekçe |
+|---|---|
+| Sorunu talimatta değil, belgede çözmek | LLM alan adlarını tahmin ediyordu; doğru bilgiyi vermek, "tahmin etme" demekten etkilidir. Bölüm insan okuyucuya da API'nin sözleşmesini gösterir |
+| Alanlar DTO'lardaki doğrulama kurallarından alındı | Belge kodla aynı şeyi söylemeli; sınırlar (ör. sulama 1–60 gün) doğrudan `@Min`/`@Max`/`@Size` değerleri |
+
+**CI'da çıkan yan etki ve düzeltmesi:** Bölüm eklendikten sonraki ilk çalıştırmada (PR #33) senaryo üretilemedi:
+Groq `413 rate_limit_exceeded` döndürdü, yani LLM'e giden bağlam ücretsiz katmanın tek istek sınırını aştı (11.558 →
+13.753 karakter). Pipeline yine yeşildi, çünkü LLM yokken ajan 16 sabit senaryoyla devam eder ve bunu yorumda açıkça
+yazar ("Senaryo kaynağı: LLM yok"). Düzeltme: `Roller` bölümünden LLM'e yalnızca rol → yetki özet tablosu verilir
+(ayrıntı tablosu çoğunlukla arayüz kararları; uçların rolleri zaten API tablosunda). Bağlam 11.191 karaktere indi.
+
+| Karar | Gerekçe |
+|---|---|
+| Belgeyi kısaltmak yerine LLM'e giden bölümü seçmek | Belge insan okuyucu için eksiksiz kalmalı; LLM'in senaryo yazmak için arayüz kararlarına ihtiyacı yok |
+| Bağlam bütçesi (12.000 karakter) ve onu denetleyen birim testi | Bu hata sessizdi: pipeline yeşil kaldı, yalnızca LLM senaryoları eksildi. Belge bir gün yine büyürse test kırılır ve sorun CI'dan önce görülür |
+| CI'da LLM her zaman zorunlu (`AGENT_REQUIRE_LLM: true`, önceden yalnızca `main`) | #33'teki gibi bir sorunda PR yeşil görünüp AI aşaması asıl işini (LLM senaryoları) yapmamış oluyordu; sorun ancak `main`'de, birleştirmeden sonra yakalanırdı. Artık PR'da kırılır ve birleştirme kilitlenir. Kullanım sınırı gibi geçici hatalarda ajan zaten bekleyip yeniden dener; yine de geçmezse iş yeniden çalıştırılır |
+
+**İkinci CI bulgusu:** Bağlam düzeltmesinden sonra Groq cevap verdi ve uyarılar 7'den 0'a indi, ama LLM talimattaki
+"en az 6 senaryo" yerine yalnızca 2 senaryo döndürmüştü; ajan bunu denetlemiyordu.
+
+| Karar | Gerekçe |
+|---|---|
+| Az senaryoda istek bir kez, eksik sayısı söylenerek yinelenir; iki yanıttan daha çok çalıştırılabilir senaryo içeren kullanılır | LLM talimata her zaman uymaz; ajan LLM'in çıktısını saymadan kabul etmemeli. Yanıtları birleştirmek yerine iyisini seçmek aynı senaryonun iki kez çalışmasını önler |
+| Yineleme yalnızca bir kez; başarısız olursa ilk yanıtla devam | Groq'un ücretsiz katmanında dakikalık token sınırı var; üçüncü bir istek aşamayı sınıra takabilirdi |
+| Hiç çalıştırılabilir senaryo yoksa "LLM'den senaryo alınamadı" sayılır | Önceden LLM'in bütün senaryoları reddedilse de kaynak "LLM" görünüp aşama geçebiliyordu; bu da sessiz bir eksiklikti |
+
+**Üçüncü CI bulgusu:** Aynı çalıştırmada eksik test analizi sekiz testsiz metot verdiği hâlde LLM yalnızca birine
+(`CalendarService.planned`) iki öneri yazdı. Talimat "önemli olanları seç" diyordu; LLM bunu "birini seç" diye okudu.
+
+| Karar | Gerekçe |
+|---|---|
+| Talimat "her eksik için en az 1, en fazla 2 öneri; hiçbirini atlama" oldu | Ajana verilen sekiz metot zaten kapsam raporuna göre en önemlileri; LLM'in ikinci bir eleme yapmasına gerek yok |
+| Önerisiz eksik kalırsa istek bir kez, yalnızca o eksikler sayılarak yinelenir | Senaryo üretimindeki yaklaşımın aynısı: LLM'in çıktısı denetlenir, eksikse tamamlatılır; ikinci yanıttan yalnızca istenen eksiklerin önerileri alınır, böylece aynı metoda ikinci kez öneri eklenmez |
+
+**Dördüncü CI bulgusu:** LLM zorunlu hâle geldikten sonraki ilk çalıştırmada senaryo isteği Groq'un dakikalık sınırına
+takıldı (HTTP 429) ve aşama kırıldı. Ajan 3 ve 6 saniye bekleyerek üç kez denemişti; dakikalık sınır bu sürede
+sıfırlanmıyor. Hemen ardından çalışan eksik test analizi başarılı oldu, yani günlük kota dolmamıştı.
+
+| Karar | Gerekçe |
+|---|---|
+| 429'da bekleme 30 sn'den başlayıp 60 sn'ye çıkar, deneme sayısı 4 | Dakikalık pencere en geç bir dakikada sıfırlanır; en kötü durumda iş 2,5 dakika uzar, iş zaman aşımı (20 dk) içinde kalır. LLM zorunlu olduğuna göre geçici bir sınır pipeline'ı durdurmamalı |

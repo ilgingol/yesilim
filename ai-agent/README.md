@@ -17,7 +17,8 @@ docs/MIMARI.md ──► LLM: senaryo üret ──► denetle ──► uygulama
                                               beklenmeyen kodlar ──► LLM: yorumla (prompts/sonuc-analiz.md)
 ```
 
-1. **Bağlam:** Ajan ayrı bir kopya tutmaz; `docs/MIMARI.md`'den API tablosunu, rolleri, güvenlik ve iş kurallarını okur.
+1. **Bağlam:** Ajan ayrı bir kopya tutmaz; `docs/MIMARI.md`'den API tablosunu, istek gövdelerini, rolleri, güvenlik ve iş kurallarını okur
+   (en çok 12.000 karakter; aşarsa birim testi kırılır).
    Belge güncellendikçe senaryolar da güncel belgeye göre üretilir.
 2. **Senaryo üretimi:** LLM'den dört kategoride senaryo istenir: `GUVENLIK`, `DOGRULAMA`, `IS_KURALI`, `SAGLAMLIK`.
 3. **Denetim:** LLM'in ürettiği şey körü körüne çalıştırılmaz. Bilinmeyen rol, desteklenmeyen metot, `/api/` dışına ya
@@ -61,9 +62,10 @@ OpenAI uyumlu her sohbet API'siyle çalışır; sağlayıcı yalnızca ayarla de
 
 Anahtar yalnızca ortam değişkeninden okunur; hiçbir dosyaya, günlüğe ya da rapora yazılmaz.
 Anahtar yoksa veya LLM'e ulaşılamazsa ajan **yalnızca sabit senaryoları** çalıştırır ve bunu raporda not olarak
-yazar; aşama yine gerçekten test yapmış olur. `AGENT_REQUIRE_LLM=true` ise (CI'da `main`, yani deploy öncesi) LLM'den
-senaryo alınamaması aşamayı **eksik** sayar: sabit senaryolar çalışır ve raporlanır, ama pipeline durur ve deploy
-yapılmaz. Pull request'lerde LLM'e ulaşılamaması (ör. kullanım sınırı) pipeline'ı durdurmaz.
+yazar; bu yalnızca yerel çalıştırma içindir. CI'da `AGENT_REQUIRE_LLM=true`dur (PR'lar ve `main`): LLM'den senaryo
+alınamaması aşamayı **eksik** sayar; sabit senaryolar çalışır ve raporlanır, ama pipeline durur, PR birleştirilemez
+ve deploy yapılmaz. Geçici kullanım sınırında (`429`) ajan dakikalık sınır sıfırlanana kadar (30–60 sn) bekleyip
+yeniden dener (en fazla 4 deneme).
 
 LLM'in cevabı istenen biçimde değilse (ör. öneri listesi yerine yalnızca bir özet) bu sessizce "bulgu yok" sayılmaz;
 raporda "LLM yanıtı beklenen biçimde değil" diye not düşülür.
@@ -194,7 +196,7 @@ mvn -q compile exec:java -Dexec.args="senaryo --senaryolar target/ai-agent/senar
 | `AGENT_DOCS` | `../docs/MIMARI.md` | Bağlam olarak okunan belge |
 | `AGENT_OUTPUT_DIR` | `target/ai-agent` | Rapor klasörü |
 | `AGENT_FIXED_SCENARIOS` | `senaryolar/sabit-senaryolar.json` | Sabit senaryo dosyası; boş bırakılırsa sabit senaryo çalışmaz |
-| `AGENT_REQUIRE_LLM` | `false` | `true` ise LLM'den senaryo alınamaması aşamayı durdurur (CI'da `main`) |
+| `AGENT_REQUIRE_LLM` | `false` | `true` ise LLM'den senaryo alınamaması aşamayı durdurur (CI'da her zaman `true`) |
 | `AGENT_COVERAGE` | `../backend/target/site/jacoco-merged/jacoco.xml` | Eksik test analizi: kapsam raporu |
 | `AGENT_TEST_REPORTS` | `../backend/target/surefire-reports,../backend/target/failsafe-reports` | Eksik test analizi: JUnit rapor klasörleri |
 | `AGENT_SOURCES` | `../backend/src/main/java` | Eksik test analizi: kaynak kökü |
@@ -210,5 +212,5 @@ mvn -q compile exec:java -Dexec.args="senaryo --senaryolar target/ai-agent/senar
 mvn test
 ```
 
-241 test; LLM servisi ve uygulama yerine WireMock sahte sunucuları kullanılır, testler ağa çıkmaz. Checkstyle ve
+252 test; LLM servisi ve uygulama yerine WireMock sahte sunucuları kullanılır, testler ağa çıkmaz. Checkstyle ve
 %80 kapsam kapısı backend ile aynıdır.

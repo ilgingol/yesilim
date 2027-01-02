@@ -122,11 +122,24 @@ class LlmClientTest {
     }
 
     @Test
-    void givesUpAfterThreeServerErrors() {
+    void givesUpAfterFourServerErrors() {
         LLM.stubFor(post("/v1/chat/completions").willReturn(aResponse().withStatus(503)));
 
         assertThatThrownBy(() -> client(KEY).completeJson("s", "u")).isInstanceOf(LlmException.class).hasMessageContaining("503");
-        LLM.verify(3, postRequestedFor(urlEqualTo("/v1/chat/completions")));
+        LLM.verify(4, postRequestedFor(urlEqualTo("/v1/chat/completions")));
+    }
+
+    @Test
+    void rateLimitWaitsLongEnoughForAPerMinuteLimitToReset() {
+        Duration base = Duration.ofSeconds(3);
+
+        assertThat(LlmClient.waitBefore(base, 1, true, null)).hasSeconds(30);
+        assertThat(LlmClient.waitBefore(base, 2, true, null)).hasSeconds(60);
+        assertThat(LlmClient.waitBefore(base, 3, true, "5")).hasSeconds(60);
+        assertThat(LlmClient.waitBefore(base, 1, true, "45")).hasSeconds(45);
+        assertThat(LlmClient.waitBefore(base, 1, false, null)).hasSeconds(3);
+        assertThat(LlmClient.waitBefore(base, 1, false, "600")).hasSeconds(60);
+        assertThat(LlmClient.waitBefore(base, 2, false, "tarih")).hasSeconds(6);
     }
 
     @Test
