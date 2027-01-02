@@ -24,7 +24,7 @@ Araçların neden seçildiği ve alternatifleri: [ARAC_SECIMLERI.md](ARAC_SECIML
 | Madde | Karşılığı | Durum |
 |---|---|---|
 | Akış: Code Commit → Build → Unit → Integration → E2E → AI Agent → Deploy | Pipeline'da her aşama ayrı job; sıra `needs:` ile zorunlu; paket Build'de bir kez üretilir, sonraki aşamalar aynı jar'ı sınar | ✅ Yedi aşama GitHub'da uçtan uca çalıştı; ilk canlı deploy 29 Aralık |
-| Herhangi bir aşamada hata → süreç durur, deploy edilmez | `needs:` zinciri: önceki job kırılırsa sonrakiler çalışmaz; deploy en sonda ve yalnızca `main`'de | ✅ GitHub'da görüldü: `main`'de LLM'den senaryo alınamayınca AI aşaması kırıldı ve sonrası çalışmadı; Render ayarları eksikken Deploy kırıldı, yayın yapılmadı |
+| Herhangi bir aşamada hata → süreç durur, deploy edilmez | `needs:` zinciri: önceki job kırılırsa sonrakiler çalışmaz; deploy en sonda ve yalnızca `main`'de | ✅ GitHub'da görüldü: `main`'de LLM'den senaryo alınamayınca AI aşaması kırıldı ve sonrası çalışmadı; Render ayarları eksikken Deploy kırıldı, yayın yapılmadı; "bilerek hata" provasında Unit Test kırılınca sonraki aşamalar çalışmadı ve branch koruma birleştirmeyi kilitledi |
 | Hatanın raporlanması | GitHub Actions'ta kırmızı aşama + her aşamanın sonuç tablosu + test raporu artifact'ları + PR'a AI ajanı yorumu | ✅ PR'larda ajanın senaryo, eksik test ve hata analizi yorumları |
 
 ### 2.1 Code Commit
@@ -72,7 +72,7 @@ Araçların neden seçildiği ve alternatifleri: [ARAC_SECIMLERI.md](ARAC_SECIML
 | Senaryoları uygulama üzerinde çalıştırmak | LLM'in senaryolarını ve 16 sabit senaryoyu çalışan uygulamanın API'sinde, her senaryo için yeni hesaplarla yürütür | ✅ Gün 10–11 |
 | Beklenmeyen davranış / potansiyel hata tespiti | 8 değişmez kural (5 kritik: 500, iç hata ayrıntısı, girişsiz erişim, rol ihlali, başkasının verisi); sapmaları LLM yorumlar. İlk çalıştırmada gerçek bir hata buldu (boş 401/403 yanıtları), düzeltildi | ✅ Gün 10 |
 | Sonuçları analiz edip anlamlı rapor üretmek | Markdown raporlar: çalıştırmanın özet sayfası, artifact ve PR yorumu (her commit'te güncellenir) | ✅ Gün 11–12 |
-| Hata durumunda logları inceleyip nedeni değerlendirmek | Bir aşama kırılınca ayrı iş: kırılan testleri, uygulama ve iş günlüklerini toplar, gizli değerleri maskeler, LLM'e olası nedenleri ve düzeltmeleri sordurur; kanıta dayanmayan öneriyi atar | ✅ Gün 13; GitHub'da kırılan AI aşaması için çalıştı ([bulunanlar](AI_AJAN.md#githubdaki-ilk-çalışma-groq)) |
+| Hata durumunda logları inceleyip nedeni değerlendirmek | Bir aşama kırılınca ayrı iş: kırılan testleri, uygulama ve iş günlüklerini toplar, gizli değerleri maskeler, LLM'e olası nedenleri ve düzeltmeleri sordurur; kanıta dayanmayan öneriyi atar | ✅ Gün 13; GitHub'da kırılan aşamalar için çalıştı. "Bilerek hata" provası nedeni yanlış bulduğunu gösterdi; kod değişikliği de kanıt olarak eklendi ([prova](AI_AJAN.md#bilerek-hata-provası)) |
 | Ücretsiz LLM API veya yerel model | Groq (CI'da, ücretsiz) + Ollama (yerelde, anahtarsız); OpenAI uyumlu tek istemci, sağlayıcı ayarla değişir | ✅ CI'da Groq, yerelde Ollama; iki denemede bulunan sorunlar düzeltildi |
 | "Kod üretim aracı değil, aktif test ajanı" | Ajan pipeline'ın bir aşaması: kendisi senaryo üretir, çalıştırır, karar verir; kritik bulguda pipeline durur ve deploy yapılmaz | ✅ |
 

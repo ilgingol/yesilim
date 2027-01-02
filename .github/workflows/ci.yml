@@ -12,7 +12,7 @@
 #        main'de (deploy öncesi) LLM'den senaryo alınamaması da durdurur. Ardından kapsam raporunu ve mevcut
 #        testleri inceleyip eksik test durumlarını önerir (tavsiye; durdurmaz). PR'larda iki rapor PR'a yorum olur.
 # Hata Analizi (AI): yukarıdaki aşamalardan biri kırılırsa çalışır. Kırılan aşamaların test raporlarını, hata
-#        kanıtlarını ve iş günlüklerini toplar; ajan gizli değerleri maskeleyip olası nedenleri ve düzeltmeleri
+#        kanıtlarını, iş günlüklerini ve bu çalıştırmadaki kod değişikliğini toplar; ajan gizli değerleri maskeleyip olası nedenleri ve düzeltmeleri
 #        önerir. Pipeline zaten kırılmıştır, deploy yapılmaz; bu iş yalnızca nedeni bulmaya yardım eder.
 # Deploy: yalnızca main'de ve bütün aşamalar yeşilse. Sınanan jar Docker imajına konur, ghcr.io'ya gönderilir,
 #        Render'a yayına aldırılır; ardından yeni commit'in yayında ve sağlıklı olduğu doğrulanır
@@ -515,7 +515,10 @@ jobs:
       actions: read          # kırılan işlerin günlüklerini okumak için
       pull-requests: write   # yalnızca hata analizinin PR yorumu için
     steps:
+      # Bütün geçmiş: kırılmaya yol açan kod değişikliğini çıkarmak için önceki commit'e ihtiyaç var.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -542,10 +545,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/hata_kanitlari.sh kanit/is-gunlukleri
+      # Hatanın en güçlü ipucu çoğu zaman az önce değişen koddur: PR'da GitHub birleştirme commit'ini sınar ve ilk
+      # ebeveyni hedef daldır; main'e push'ta bir önceki commit alınır.
+      - name: Bu çalıştırmadaki kod değişikliğini al
+        continue-on-error: true
+        working-directory: .
+        env:
+          ONCEKI_COMMIT: ${{ github.event_name == 'push' && github.event.before || '' }}
+        run: |
+          taban="${ONCEKI_COMMIT:-}"
+          if [ -z "$taban" ] || ! git cat-file -e "$taban^{commit}" 2>/dev/null; then
+            taban="HEAD^1"
+          fi
+          git diff --no-color "$taban" HEAD > kanit/degisiklik.diff
+          echo "Değişen dosya: $(git diff --name-only "$taban" HEAD | wc -l)"
       - name: Hata analizi (kanıt topla, maskele, LLM'e yorumlat)
         working-directory: ai-agent
         env:
           AGENT_EVIDENCE: ../kanit
+          AGENT_CHANGES: ../kanit/degisiklik.diff
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
