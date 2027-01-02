@@ -1,7 +1,7 @@
 # 🌿 Yeşilim – Bitki Bakım ve Takip Sistemi
 
 [![CI/CD](https://github.com/ilgingol/yesilim/actions/workflows/ci.yml/badge.svg)](https://github.com/ilgingol/yesilim/actions/workflows/ci.yml)
-![Testler](https://img.shields.io/badge/testler-549_uygulama_%2B_243_ajan-2e7d32)
+![Testler](https://img.shields.io/badge/testler-549_uygulama_%2B_249_ajan-2e7d32)
 ![Kapsam](https://img.shields.io/badge/kapsam-%2598.7-2e7d32)
 ![Java](https://img.shields.io/badge/Java-21-5382a1)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.5-6db33f)

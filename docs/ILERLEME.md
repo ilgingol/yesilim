@@ -1176,3 +1176,12 @@ yazar ("Senaryo kaynağı: LLM yok"). Düzeltme: `Roller` bölümünden LLM'e ya
 | Belgeyi kısaltmak yerine LLM'e giden bölümü seçmek | Belge insan okuyucu için eksiksiz kalmalı; LLM'in senaryo yazmak için arayüz kararlarına ihtiyacı yok |
 | Bağlam bütçesi (12.000 karakter) ve onu denetleyen birim testi | Bu hata sessizdi: pipeline yeşil kaldı, yalnızca LLM senaryoları eksildi. Belge bir gün yine büyürse test kırılır ve sorun CI'dan önce görülür |
 | CI'da LLM her zaman zorunlu (`AGENT_REQUIRE_LLM: true`, önceden yalnızca `main`) | #33'teki gibi bir sorunda PR yeşil görünüp AI aşaması asıl işini (LLM senaryoları) yapmamış oluyordu; sorun ancak `main`'de, birleştirmeden sonra yakalanırdı. Artık PR'da kırılır ve birleştirme kilitlenir. Kullanım sınırı gibi geçici hatalarda ajan zaten bekleyip yeniden dener; yine de geçmezse iş yeniden çalıştırılır |
+
+**İkinci CI bulgusu:** Bağlam düzeltmesinden sonra Groq cevap verdi ve uyarılar 7'den 0'a indi, ama LLM talimattaki
+"en az 6 senaryo" yerine yalnızca 2 senaryo döndürmüştü; ajan bunu denetlemiyordu.
+
+| Karar | Gerekçe |
+|---|---|
+| Az senaryoda istek bir kez, eksik sayısı söylenerek yinelenir; iki yanıttan daha çok çalıştırılabilir senaryo içeren kullanılır | LLM talimata her zaman uymaz; ajan LLM'in çıktısını saymadan kabul etmemeli. Yanıtları birleştirmek yerine iyisini seçmek aynı senaryonun iki kez çalışmasını önler |
+| Yineleme yalnızca bir kez; başarısız olursa ilk yanıtla devam | Groq'un ücretsiz katmanında dakikalık token sınırı var; üçüncü bir istek aşamayı sınıra takabilirdi |
+| Hiç çalıştırılabilir senaryo yoksa "LLM'den senaryo alınamadı" sayılır | Önceden LLM'in bütün senaryoları reddedilse de kaynak "LLM" görünüp aşama geçebiliyordu; bu da sessiz bir eksiklikti |

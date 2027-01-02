@@ -67,7 +67,7 @@ flowchart LR
 
 | Aşama | Ajan ne yapar | Pipeline'ı durdurur mu? |
 |---|---|---|
-| AI Agent Unit Test | Ajanın kendi 243 testi (Unit Test ile paralel) | Evet, test kırılır ya da kapsam < %80 olursa |
+| AI Agent Unit Test | Ajanın kendi 249 testi (Unit Test ile paralel) | Evet, test kırılır ya da kapsam < %80 olursa |
 | AI Agent Test | Senaryo testi (Build'in ürettiği jar'ın aynısına karşı, E2E ile aynı yalıtılmış ortamda), ardından eksik test analizi | Kritik bulguda evet; LLM'den senaryo alınamazsa da evet (PR'lar dahil). Eksik test analizi hayır (tavsiye) |
 | Hata Analizi (AI) | Yalnızca bir aşama kırılınca: nedenini yorumlar | Hayır; pipeline zaten kırılmıştır, deploy yapılmaz |
 
@@ -125,7 +125,9 @@ flowchart TD
    Bağlamın bir bütçesi var (12.000 karakter): ücretsiz LLM katmanı tek istekteki token sayısını sınırlar ve aşan
    istek hiç yanıtlanmaz. Belge büyüyüp bütçeyi aşarsa ajanın birim testi kırılır; sorun CI'da senaryosuz bir
    çalıştırmayla değil, yerelde fark edilir.
-2. **Üretim:** LLM'den dört kategoride senaryo istenir: güvenlik, doğrulama, iş kuralı, sağlamlık.
+2. **Üretim:** LLM'den dört kategoride en az 6 senaryo istenir: güvenlik, doğrulama, iş kuralı, sağlamlık. LLM daha
+   az çalıştırılabilir senaryo döndürürse istek bir kez, eksik sayısı söylenerek yinelenir ve iki yanıttan iyisi
+   kullanılır; hiç çalıştırılabilir senaryo gelmezse bu "LLM'den senaryo alınamadı" sayılır (CI'da aşama kırılır).
 3. **Denetim:** LLM'in çıktısı körü körüne çalıştırılmaz. Bilinmeyen rol, desteklenmeyen HTTP metodu, `/api/` dışına ya
    da başka bir sunucuya giden yol, bilinmeyen yer tutucu, gövdeli `GET`/`DELETE` isteği, 5'ten fazla adım reddedilir.
 4. **Sabit senaryolar:** Repodaki 16 senaryo (54 adım) her çalıştırmada LLM'in ürettiklerine ek olarak yürütülür. LLM her
@@ -268,7 +270,7 @@ flowchart LR
 Ajan da bir yazılımdır ve aynı kurallarla test edilir: pipeline'da ayrı bir iş (**AI Agent Unit Test**), Checkstyle ve
 %80 kapsam kapısı.
 
-- **243 test**, 28 test sınıfı; satır kapsamı %96,7, dal kapsamı %91,6.
+- **249 test**, 29 test sınıfı; satır kapsamı %96,7, dal kapsamı %91,7.
 - LLM ve uygulama yerine **WireMock** sahte sunucuları kullanılır: testler ağa çıkmaz, her seferinde aynı sonucu verir.
   LLM'in geçerli, bozuk, uydurma ve sınırı aşan cevapları ile 429/5xx hataları taklit edilir.
 - Sabit senaryo dosyasındaki her senaryonun geçerli olduğu bir testle denetlenir; senaryolar ayrıca gerçek uygulamaya

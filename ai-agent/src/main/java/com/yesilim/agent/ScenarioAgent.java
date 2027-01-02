@@ -87,13 +87,19 @@ public class ScenarioAgent {
                     JsonNode generated = new ScenarioGenerator(llm).generate(documentation, config.maxScenarios(),
                             LocalDate.now(clock));
                     writeJson(generated);
-                    add(ScenarioParser.parse(generated, config.maxScenarios()), scenarios, rejected);
+                    int usable = add(ScenarioParser.parse(generated, config.maxScenarios()), scenarios, rejected);
+                    if (usable == 0) {
+                        llmProblem = "LLM'in yanıtında çalıştırılabilir senaryo yok";
+                    } else if (usable < ScenarioGenerator.MIN_SCENARIOS) {
+                        notes.add("LLM yalnızca " + usable + " çalıştırılabilir senaryo üretti (en az "
+                                + ScenarioGenerator.MIN_SCENARIOS + " istendi, istek bir kez yinelendi).");
+                    }
                 } catch (LlmException e) {
                     llmProblem = e.getMessage();
                 }
             }
             source = (llmProblem == null ? llmSource : "LLM yok") + (fixed > 0 ? " + " + fixed + " sabit senaryo" : "");
-            if (llmProblem != null && fixed == 0) {
+            if (llmProblem != null && fixed == 0 && rejected.isEmpty()) {
                 return AgentReport.withoutResults(config.requireLlm() ? Verdict.INCOMPLETE : Verdict.SKIPPED, source,
                         startedAt, llmProblem + "; senaryo üretilemedi, uygulama sınanmadı");
             }
@@ -103,7 +109,8 @@ public class ScenarioAgent {
         }
 
         if (scenarios.isEmpty()) {
-            return new AgentReport(Verdict.SKIPPED, source, startedAt, "Çalıştırılabilir senaryo yok", List.of(),
+            Verdict verdict = llmProblem != null && config.requireLlm() ? Verdict.INCOMPLETE : Verdict.SKIPPED;
+            return new AgentReport(verdict, source, startedAt, "Çalıştırılabilir senaryo yok", List.of(),
                     rejected, Analysis.NONE, notes);
         }
 
