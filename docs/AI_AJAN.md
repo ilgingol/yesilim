@@ -67,8 +67,8 @@ flowchart LR
 
 | Aşama | Ajan ne yapar | Pipeline'ı durdurur mu? |
 |---|---|---|
-| AI Agent Unit Test | Ajanın kendi 241 testi (Unit Test ile paralel) | Evet, test kırılır ya da kapsam < %80 olursa |
-| AI Agent Test | Senaryo testi (Build'in ürettiği jar'ın aynısına karşı, E2E ile aynı yalıtılmış ortamda), ardından eksik test analizi | Kritik bulguda evet; `main`'de LLM'den senaryo alınamazsa da evet. Eksik test analizi hayır (tavsiye) |
+| AI Agent Unit Test | Ajanın kendi 243 testi (Unit Test ile paralel) | Evet, test kırılır ya da kapsam < %80 olursa |
+| AI Agent Test | Senaryo testi (Build'in ürettiği jar'ın aynısına karşı, E2E ile aynı yalıtılmış ortamda), ardından eksik test analizi | Kritik bulguda evet; LLM'den senaryo alınamazsa da evet (PR'lar dahil). Eksik test analizi hayır (tavsiye) |
 | Hata Analizi (AI) | Yalnızca bir aşama kırılınca: nedenini yorumlar | Hayır; pipeline zaten kırılmıştır, deploy yapılmaz |
 
 ## Bileşenler
@@ -121,7 +121,10 @@ flowchart TD
 ```
 
 1. **Bağlam:** Ajan, uygulamanın belgesinin ayrı bir kopyasını tutmaz; `docs/MIMARI.md`'den API tablosunu, rolleri,
-   güvenlik ve iş kurallarını okur. Belge değişince senaryolar da yeni belgeye göre üretilir.
+   istek gövdelerini, rolleri, güvenlik ve iş kurallarını okur. Belge değişince senaryolar da yeni belgeye göre üretilir.
+   Bağlamın bir bütçesi var (12.000 karakter): ücretsiz LLM katmanı tek istekteki token sayısını sınırlar ve aşan
+   istek hiç yanıtlanmaz. Belge büyüyüp bütçeyi aşarsa ajanın birim testi kırılır; sorun CI'da senaryosuz bir
+   çalıştırmayla değil, yerelde fark edilir.
 2. **Üretim:** LLM'den dört kategoride senaryo istenir: güvenlik, doğrulama, iş kuralı, sağlamlık.
 3. **Denetim:** LLM'in çıktısı körü körüne çalıştırılmaz. Bilinmeyen rol, desteklenmeyen HTTP metodu, `/api/` dışına ya
    da başka bir sunucuya giden yol, bilinmeyen yer tutucu, gövdeli `GET`/`DELETE` isteği, 5'ten fazla adım reddedilir.
@@ -154,7 +157,7 @@ flowchart TD
 | ❌ Kaldı | En az bir kritik ihlal; pipeline durur | 1 |
 | ⏭️ Atlandı | Çalıştırılabilir senaryo yok | 0 |
 | ⚠️ Hata | Uygulamaya ulaşılamadı (test ortamı sorunu) | 2 |
-| ⛔ Eksik | LLM zorunluyken (`main`) senaryo alınamadı | 3 |
+| ⛔ Eksik | LLM zorunluyken (CI'da her zaman) senaryo alınamadı | 3 |
 
 ## Görev 2: Eksik test analizi
 
@@ -244,7 +247,7 @@ flowchart LR
 | LLM her seferinde farklı sonuç verir | 16 sabit senaryo her çalıştırmada aynı; üretilen senaryolar dosyaya yazılır ve birebir yeniden oynatılabilir |
 | Gizli bilgi LLM'e ya da rapora sızar | Anahtarlar yalnızca ortam değişkeninden okunur, hiçbir yere yazılmaz; hata analizinde kanıt okunurken maskelenir |
 | Fork'tan gelen PR anahtarı ele geçirmeye çalışır | GitHub fork PR'larına secret vermez; ajan o zaman sabit senaryolarla çalışır ve PR'a yorum yazmaz (token salt okunur) |
-| Anahtar eksikken pipeline sessizce "geçer" | `main`'de (deploy öncesi) LLM'den senaryo alınamazsa aşama kırılır |
+| Anahtar eksikken pipeline sessizce "geçer" | CI'da (PR'lar ve `main`) LLM'den senaryo alınamazsa aşama kırılır |
 | Kötü niyetli rapor dosyası (XXE) | XML raporları dış DTD ve varlık yüklenmeden okunur |
 | Testler birbirini etkiler | Her senaryo yeni hesaplarla başlar; ajan E2E testlerinden ayrı bir yönetici hesabı kullanır |
 
@@ -252,7 +255,7 @@ flowchart LR
 
 | Durum | Senaryo testi | Eksik test analizi | Hata analizi |
 |---|---|---|---|
-| LLM anahtarı yok | Sabit senaryolar çalışır, not düşülür (`main`'de aşama kırılır) | Testsiz metotlar listelenir | Kanıt ve ilk bakış listelenir |
+| LLM anahtarı yok | Sabit senaryolar çalışır, not düşülür (CI'da aşama kırılır) | Testsiz metotlar listelenir | Kanıt ve ilk bakış listelenir |
 | LLM'e ulaşılamıyor / kullanım sınırı | Yeniden dener; olmazsa yukarıdaki gibi | Yukarıdaki gibi, not düşülür | Yukarıdaki gibi, not düşülür |
 | LLM bozuk JSON döndürür | Senaryo alınamadı sayılır | Yukarıdaki gibi | Yukarıdaki gibi |
 | LLM talimatı görmezden gelir (istenen liste yerine özet) | Senaryo alınamadı sayılır, nedeni raporda | "Beklenen biçimde değil" notu; eksikler yine listelenir | "Beklenen biçimde değil" notu; kanıt yine listelenir |
@@ -265,7 +268,7 @@ flowchart LR
 Ajan da bir yazılımdır ve aynı kurallarla test edilir: pipeline'da ayrı bir iş (**AI Agent Unit Test**), Checkstyle ve
 %80 kapsam kapısı.
 
-- **241 test**, 28 test sınıfı; satır kapsamı %96,7, dal kapsamı %91,6.
+- **243 test**, 28 test sınıfı; satır kapsamı %96,7, dal kapsamı %91,6.
 - LLM ve uygulama yerine **WireMock** sahte sunucuları kullanılır: testler ağa çıkmaz, her seferinde aynı sonucu verir.
   LLM'in geçerli, bozuk, uydurma ve sınırı aşan cevapları ile 429/5xx hataları taklit edilir.
 - Sabit senaryo dosyasındaki her senaryonun geçerli olduğu bir testle denetlenir; senaryolar ayrıca gerçek uygulamaya

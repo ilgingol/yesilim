@@ -1164,3 +1164,15 @@ her JSON uç için alan adları, zorunluluk, sınırlar, enum değerleri ve giri
 |---|---|
 | Sorunu talimatta değil, belgede çözmek | LLM alan adlarını tahmin ediyordu; doğru bilgiyi vermek, "tahmin etme" demekten etkilidir. Bölüm insan okuyucuya da API'nin sözleşmesini gösterir |
 | Alanlar DTO'lardaki doğrulama kurallarından alındı | Belge kodla aynı şeyi söylemeli; sınırlar (ör. sulama 1–60 gün) doğrudan `@Min`/`@Max`/`@Size` değerleri |
+
+**CI'da çıkan yan etki ve düzeltmesi:** Bölüm eklendikten sonraki ilk çalıştırmada (PR #33) senaryo üretilemedi:
+Groq `413 rate_limit_exceeded` döndürdü, yani LLM'e giden bağlam ücretsiz katmanın tek istek sınırını aştı (11.558 →
+13.753 karakter). Pipeline yine yeşildi, çünkü LLM yokken ajan 16 sabit senaryoyla devam eder ve bunu yorumda açıkça
+yazar ("Senaryo kaynağı: LLM yok"). Düzeltme: `Roller` bölümünden LLM'e yalnızca rol → yetki özet tablosu verilir
+(ayrıntı tablosu çoğunlukla arayüz kararları; uçların rolleri zaten API tablosunda). Bağlam 11.191 karaktere indi.
+
+| Karar | Gerekçe |
+|---|---|
+| Belgeyi kısaltmak yerine LLM'e giden bölümü seçmek | Belge insan okuyucu için eksiksiz kalmalı; LLM'in senaryo yazmak için arayüz kararlarına ihtiyacı yok |
+| Bağlam bütçesi (12.000 karakter) ve onu denetleyen birim testi | Bu hata sessizdi: pipeline yeşil kaldı, yalnızca LLM senaryoları eksildi. Belge bir gün yine büyürse test kırılır ve sorun CI'dan önce görülür |
+| CI'da LLM her zaman zorunlu (`AGENT_REQUIRE_LLM: true`, önceden yalnızca `main`) | #33'teki gibi bir sorunda PR yeşil görünüp AI aşaması asıl işini (LLM senaryoları) yapmamış oluyordu; sorun ancak `main`'de, birleştirmeden sonra yakalanırdı. Artık PR'da kırılır ve birleştirme kilitlenir. Kullanım sınırı gibi geçici hatalarda ajan zaten bekleyip yeniden dener; yine de geçmezse iş yeniden çalıştırılır |
